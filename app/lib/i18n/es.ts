@@ -142,6 +142,8 @@ const EXPOSURE_KIND_LABELS: Record<ExposureKind, string> = {
 export const es = {
   common: {
     close: "Cerrar",
+    cancel: "Cancelar",
+    save: "Guardar",
     marketDataUnavailable:
       "No se ha podido consultar la fuente de precios. Inténtalo de nuevo.",
     halted: (cause: string): string =>
@@ -199,7 +201,6 @@ export const es = {
     allocation: "Asignación",
     movements: "Movimientos",
     instruments: "Instrumentos",
-    soon: "Pronto",
     version: (v: string): string => `v${v}`,
     groups: {
       portfolio: "Cartera",
@@ -616,14 +617,6 @@ export const es = {
           `Todos los años, reexpresado en euros de ${period}. El resultado fiscal (FIFO) está en Realizado`,
       },
       positions: { label: "Posiciones", sub: "Abiertas y valoradas" },
-      opportunity: {
-        label: "Frente al índice",
-        sub: (symbol: string): string => `Frente a ${symbol}`,
-      },
-      ter: {
-        label: "TER ponderado",
-        sub: (annual: string): string => `${annual} al año en gestión`,
-      },
     },
     returns: {
       twr: "TWR",
@@ -851,7 +844,6 @@ export const es = {
     previous: "Anterior",
     next: "Siguiente",
     finish: "Cerrar",
-    goToStep: (label: string): string => `Volver a «${label}»`,
     volatile:
       "El fichero no sobrevive a un refresco de la página: si recargas ahora, vuelves al primer paso.",
     drop: "Arrastra aquí el CSV de tu bróker",
@@ -1869,7 +1861,6 @@ export const es = {
   },
   a11y: {
     mainNav: "Principal",
-    breadcrumb: "Ruta",
   },
   labels: {
     thesis: THESIS_LABELS,

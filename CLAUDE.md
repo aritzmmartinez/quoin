@@ -1501,8 +1501,13 @@ read from the URL, never a hand-kept list** (`carriedParams`). The list version 
 a smaller version of this: it works until someone adds a param elsewhere on the page and
 never thinks about that form, which is exactly how submitting the rebalance split started
 throwing the user back to the exposure tab. No context, no state lifting, and the view stays
-shareable. A route opts into the header's range selector with `handle = { range: true }`;
-`handle.title` sets the header title and is a `(t: Copy, data) => string`, not a string.
+shareable.
+
+**The page header is drawn by the shell from the route's `handle`** (`nav/AppHeader`):
+`title` and `subtitle` are `(t: Copy, data, f?) => string`, `actions` is a component that
+receives the loader data, `basis: true` adds the nominal/real toggle and `parent` the back
+link. A route renders no `<h1>` of its own. Controls that belong to one block (a chart's
+range, a table's filters) live in that block, not in the header.
 
 ## Route modules
 
@@ -1533,20 +1538,38 @@ shareable. A route opts into the header's range selector with `handle = { range:
 unknown token and raises nothing, so **typecheck, lint and build all pass** and the element
 simply renders unstyled. Check `app/app.css` for the real tokens before inventing one:
 
-- surfaces — `--color-bg`, `--color-surface`, `--color-surface-2`
+- surfaces — `--color-bg`, `--color-surface`, `--color-surface-2`, `--color-panel` (menu
+  and dialogs), `--color-tooltip` / `--color-tooltip-border`
 - lines — `--color-border`, `--color-border-subtle`
-- text, lightest to faintest — `--color-text`, `--color-body`, `--color-muted`,
-  `--color-faint`
+- text, lightest to faintest — `--color-text`, `--color-body`, `--color-muted`. **`--color-faint`
+  is decorative only** (a rail, a disabled glyph): it is under 3:1 in both themes, so it is
+  never text and never a chart mark
 - the inverted pair — `--color-accent` and `--color-on-accent`, always together: accent is
   near-white on dark and near-black on light, so anything painted `bg-accent` needs
   `text-on-accent` or it disappears in one theme
 - signals — `--color-positive`, `--color-negative`
-- the ramp — `--color-dn-1..5`
+- the ramp — `--color-dn-1..5`, and the `hatch` utility
 - non-colour — `--font-sans`, `--font-mono`, `--spacing-gutter`, `--spacing-row`,
-  `--spacing-header`, `--radius-card`
+  `--spacing-header`, `--radius-card`, `--radius-tile`, `--radius-chart`,
+  `--radius-dialog`, `--radius-panel`, `--shadow-panel`
 
 `dn-1..5` is a **greyscale ramp**, not a categorical palette. The design is monochrome and
-green/red are reserved as semantic signals — a category is not a warning.
+green/red are reserved as semantic signals — a category is not a warning. `dn-1..4` each
+clear 3:1 on `bg` in both themes (WCAG for graphics), and `dn-3`/`dn-4` are too close to
+tell apart by tone, so the fourth category is drawn **hatched** (`categoryFill` in
+`charts/palette.ts`). The light theme's `positive` and `negative` are darker than the
+dark theme's because small text needs 4.5:1 on a light background.
+
+**No boxes.** A screen is open sections (`ui/Section`: a fine `border-subtle` rule above,
+`gap-12` between blocks from the shell). A surface with a background survives only where
+it means something: a chart area (hatched), a control, a drop zone, a dialog. Buttons,
+segmented controls, fields and chips are pills; dialogs and panels use `--radius-dialog`.
+
+**Icons come from `ui/icons` and nowhere else** — Hugeicons stroke rounded, the set
+quoin-mobile uses. ESLint refuses `@hugeicons/*` outside that module. A primitive's icon
+prop is typed `IconComponent`, structural, so it never names the package. An instrument's
+mark is `ui/InstrumentMark`, the same rule as `instrumentMark` on mobile: a stock is a
+circle with its initial, a crypto a coin, a fund a tile with its effective category.
 
 **Every figure carries `font-mono`** (Geist Mono, `TABLE_NUM` in `app/components/ui/table.ts`
 for table cells). Amounts are read down a column, and a proportional face makes the digits
@@ -1619,10 +1642,10 @@ agree on both and nothing catches it when they drift:
 
 - `px-gutter` (`--spacing-gutter`, 20px) — horizontal inset of any band, row or panel
   inside a card. One number, so a card header lines up with the column beneath it.
-- `py-row` (`--spacing-row`, 10px) — vertical padding of a data-table row and of the
-  header above it. 10px is not `py-2.5` under another name: it is a **decision** that these
-  tables are read daily on a desktop with dozens of rows on screen, so density beats air.
-  Right-aligned numeric columns are what carry scannability here, not row height.
+- `py-row` (`--spacing-row`, 13px) — vertical padding of a data-table row. 13px is a
+  **decision** of the 2026-11 redesign: rows carry an instrument mark and the tables sit in
+  open sections, not cards. It was 10px before, when density beat air; change it here and
+  every table follows. Right-aligned numeric columns still carry scannability.
 
 Drift in these two is not cosmetic — it is a misalignment bug that passes typecheck, lint
 and build, exactly like an unknown Tailwind class. It has happened twice: `TaxSaleItem`
@@ -1716,6 +1739,11 @@ The image is **public**. Everything below was found by running it, not by readin
 - **`prisma` and `tsx` are `dependencies`, not `devDependencies`.** The runtime stage installs
   `--prod`, and it needs `prisma migrate deploy` and `tsx` for `db-backup`. Move either back
   and the image builds fine and fails at start.
+- **The icon set is a `devDependency` bundled into the server** (`ssr.noExternal` in
+  `vite.config.ts`). Vite leaves every other package external, so the server imports it at
+  run time and the image must install it; `@hugeicons/core-free-icons` alone is about
+  80 MB. A package moved to `devDependencies` without its `noExternal` entry builds fine
+  and fails at start — the Docker smoke step is what catches it.
 - **`*.sh` is forced to LF by `.gitattributes`.** With `core.autocrlf=true` a Windows
   checkout hands `sh` a `\r` on every line.
 - **arm64 builds on a native runner (`ubuntu-24.04-arm`), never under QEMU.** Emulated on

@@ -1,10 +1,10 @@
-import { Laptop, Network, QrCode, Smartphone, Unplug } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useFetcher } from "react-router";
 import { toast } from "sonner";
 
 import { Button } from "~/components/ui/Button";
-import { Modal } from "~/components/ui/Modal";
+import { Icon } from "~/components/ui/icons";
+import { Modal, ModalActions } from "~/components/ui/Modal";
 import {
   formatCountdown,
   parsePort,
@@ -27,7 +27,7 @@ const ENDPOINT = "/api/devices";
 const POLL_MS = 1000;
 const LIST_REFRESH_MS = 15_000;
 const FIELD =
-  "w-48 max-w-full rounded-md border border-border bg-surface px-2 py-1.5 text-[13px]";
+  "h-9 w-52 max-w-full rounded-full border border-border bg-transparent px-4 text-[14px] text-text outline-none focus:border-muted";
 
 type DevicesCopy = Copy["settings"]["devices"];
 
@@ -50,7 +50,7 @@ function errorText(
 function Failure({ text }: { text: string | null }) {
   if (!text) return null;
   return (
-    <span role="alert" className="text-[11px] text-negative">
+    <span role="alert" className="text-[12px] text-negative">
       {text}
     </span>
   );
@@ -101,7 +101,6 @@ function FieldForm({
   intent,
   dirty,
   saved,
-  icon,
   label,
   hint,
   children,
@@ -110,7 +109,6 @@ function FieldForm({
   intent: string;
   dirty: boolean;
   saved: string;
-  icon: typeof Laptop;
   label: string;
   hint: string;
   children: ReactNode;
@@ -126,18 +124,13 @@ function FieldForm({
     >
       <input type="hidden" name="intent" value={intent} />
       <Row
-        icon={icon}
         label={label}
         hint={hint}
         detail={<Failure text={errorText(copy, fetcher.data)} />}
       >
         <div className="flex flex-wrap items-center gap-2">
           {children}
-          <Button
-            type="submit"
-            size="sm"
-            disabled={!dirty || fetcher.state !== "idle"}
-          >
+          <Button type="submit" disabled={!dirty || fetcher.state !== "idle"}>
             {copy.address.save}
           </Button>
         </div>
@@ -153,7 +146,6 @@ function NameForm({ copy, view }: { copy: DevicesCopy; view: DevicesView }) {
       intent="save-name"
       dirty={parseServerName(name) !== view.name}
       saved={copy.saved.name}
-      icon={Laptop}
       label={copy.name.label}
       hint={copy.name.hint}
       copy={copy}
@@ -179,7 +171,6 @@ function HostForm({ copy, view }: { copy: DevicesCopy; view: DevicesView }) {
       intent="save-host"
       dirty={host.trim() !== shown}
       saved={copy.saved.host}
-      icon={Network}
       label={text.label}
       hint={view.proposals.length === 0 ? text.hintManual : text.hint}
       copy={copy}
@@ -210,7 +201,6 @@ function PortForm({ copy, view }: { copy: DevicesCopy; view: DevicesView }) {
       intent="save-port"
       dirty={parsePort(port) !== view.port}
       saved={copy.saved.port}
-      icon={Unplug}
       label={text.label}
       hint={
         view.database
@@ -225,7 +215,7 @@ function PortForm({ copy, view }: { copy: DevicesCopy; view: DevicesView }) {
         inputMode="numeric"
         value={port}
         onChange={(event) => setPort(event.target.value)}
-        className="w-24 rounded-md border border-border bg-surface px-2 py-1.5 font-mono text-[13px]"
+        className="h-9 w-28 rounded-full border border-border bg-transparent px-4 font-mono text-[14px] text-text outline-none focus:border-muted"
       />
     </FieldForm>
   );
@@ -283,82 +273,114 @@ function Pairing({ copy }: { copy: DevicesCopy }) {
     void act.submit({ intent }, { method: "post", action: ENDPOINT });
 
   const busy = act.state !== "idle";
+  const dialog = useRef<HTMLDialogElement>(null);
+  const shown = open || state.status === "expired";
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    if (shown && !element.open) element.showModal();
+    if (!shown && element.open) element.close();
+  }, [shown]);
 
   return (
-    <Row
-      icon={QrCode}
-      label={copy.pair.start}
-      detail={
-        <>
+    <>
+      <Row
+        label={copy.pair.start}
+        detail={<Failure text={errorText(copy, response)} />}
+      >
+        <Button
+          variant="primary"
+          disabled={busy || open}
+          onClick={() => send("pair-start")}
+        >
+          <Icon.pair size={16} />
+          {copy.pair.start}
+        </Button>
+      </Row>
+      <Modal
+        ref={dialog}
+        title={copy.pair.start}
+        description={copy.pair.scan}
+        width="md"
+        onCloseAttempt={() => {
+          if (open) send("pair-cancel");
+          else setState({ status: "idle" });
+          return true;
+        }}
+        footer={
+          state.status === "confirming" ? (
+            <ModalActions>
+              <Button
+                variant="dangerOutline"
+                disabled={busy}
+                onClick={() => send("pair-reject")}
+              >
+                {copy.pair.reject}
+              </Button>
+              <Button
+                variant="primary"
+                disabled={busy}
+                onClick={() => send("pair-confirm")}
+              >
+                {copy.pair.confirm}
+              </Button>
+            </ModalActions>
+          ) : state.status === "expired" ? (
+            <ModalActions>
+              <Button
+                variant="primary"
+                disabled={busy}
+                onClick={() => send("pair-start")}
+              >
+                {copy.pair.again}
+              </Button>
+            </ModalActions>
+          ) : (
+            <ModalActions>
+              <Button variant="ghost" onClick={() => send("pair-cancel")}>
+                {copy.pair.cancel}
+              </Button>
+            </ModalActions>
+          )
+        }
+      >
+        <div className="flex flex-col items-center gap-5">
           <Failure text={errorText(copy, response)} />
           {state.status === "waiting" && session && (
-            <div className="flex flex-col gap-2 pt-2">
-              <p className="text-[12px] text-body">{copy.pair.scan}</p>
+            <>
               <div
                 role="img"
                 aria-label={copy.pair.qrLabel}
-                className="w-56 rounded-md bg-white p-2"
+                className="w-60 rounded-[18px] bg-white p-3"
                 dangerouslySetInnerHTML={{ __html: session.svg }}
               />
-              <p className="font-mono text-[12px] text-muted">
+              <span className="rounded-full border border-border px-3 py-1 font-mono text-[13px] text-muted">
                 {copy.pair.expiresIn(formatCountdown(session.deadline - now))}
-              </p>
-              <div>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => send("pair-cancel")}
-                >
-                  {copy.pair.cancel}
-                </Button>
-              </div>
-            </div>
+              </span>
+            </>
           )}
           {state.status === "confirming" && (
-            <div className="flex flex-col gap-2 pt-2">
-              <p className="text-[13px] font-medium">
+            <div className="flex w-full flex-col gap-3">
+              <p className="text-[16px] text-text">
                 {copy.pair.confirmTitle(state.name)}
               </p>
-              <p className="text-[12px] text-body">{copy.pair.confirmBody}</p>
-              <p className="text-[12px] text-muted">
-                {copy.pair.code}{" "}
-                <span className="font-mono text-[20px] font-semibold tracking-widest text-text">
+              <p className="text-[14px] text-body">{copy.pair.confirmBody}</p>
+              <div className="flex flex-col items-center gap-2 rounded-[18px] bg-surface-2 py-5">
+                <span className="text-[12px] text-muted">{copy.pair.code}</span>
+                <span className="font-mono text-[36px] font-light tracking-[0.2em] text-text">
                   {state.code}
                 </span>
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant="primary"
-                  disabled={busy}
-                  onClick={() => send("pair-confirm")}
-                >
-                  {copy.pair.confirm}
-                </Button>
-                <Button
-                  size="sm"
-                  disabled={busy}
-                  onClick={() => send("pair-reject")}
-                >
-                  {copy.pair.reject}
-                </Button>
               </div>
             </div>
           )}
           {state.status === "expired" && (
-            <p role="status" className="text-[12px] text-muted">
+            <p role="status" className="text-[14px] text-muted">
               {copy.pair.expired}
             </p>
           )}
-        </>
-      }
-    >
-      {!open && (
-        <Button size="sm" disabled={busy} onClick={() => send("pair-start")}>
-          {state.status === "expired" ? copy.pair.again : copy.pair.start}
-        </Button>
-      )}
-    </Row>
+        </div>
+      </Modal>
+    </>
   );
 }
 
@@ -377,7 +399,7 @@ function DeviceList({
 
   if (devices.length === 0) {
     return (
-      <p className="border-t border-border-subtle px-4 py-3 text-[12px] text-muted">
+      <p className="border-t border-border-subtle py-4 text-[13px] text-muted">
         {copy.list.empty}
       </p>
     );
@@ -390,17 +412,16 @@ function DeviceList({
         return (
           <Row
             key={device.deviceId}
-            icon={Smartphone}
             label={device.name}
             hint={copy.list.pairedAt(format.formatInstant(device.pairedAt))}
             detail={
               device.revokedAt ? (
-                <span className="text-[11px] text-muted">
+                <span className="text-[12px] text-muted">
                   {copy.list.revoked(format.formatInstant(device.revokedAt))}
                 </span>
               ) : (
                 <>
-                  <span className="text-[11px] text-muted">
+                  <span className="text-[12px] text-muted">
                     {device.lastSyncAt
                       ? copy.list.lastSync(
                           format.formatInstant(device.lastSyncAt),
@@ -409,17 +430,17 @@ function DeviceList({
                       : copy.list.neverSynced}
                   </span>
                   {device.lastSyncAt && (
-                    <span className="text-[11px] text-muted">
+                    <span className="text-[12px] text-muted">
                       {summary.changes.join(", ")}
                     </span>
                   )}
                   {summary.failedPrices > 0 && (
-                    <span className="text-[11px] text-negative">
+                    <span className="text-[12px] text-negative">
                       {copy.failedPrices(summary.failedPrices)}
                     </span>
                   )}
                   {summary.failedRates > 0 && (
-                    <span className="text-[11px] text-negative">
+                    <span className="text-[12px] text-negative">
                       {copy.failedRates(summary.failedRates)}
                     </span>
                   )}
@@ -429,7 +450,7 @@ function DeviceList({
           >
             {!device.revokedAt && (
               <Button
-                size="sm"
+                variant="dangerOutline"
                 onClick={() => {
                   setRevoking(device);
                   dialog.current?.showModal();
@@ -441,22 +462,22 @@ function DeviceList({
           </Row>
         );
       })}
-      <Modal ref={dialog} title={copy.list.revoke}>
-        <div className="py-4 text-[13px]">
-          <p className="text-body">
-            {revoking && copy.list.confirmRevoke(revoking.name)}
-          </p>
-          <div className="mt-4 flex justify-end gap-2">
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => dialog.current?.close()}
-            >
+      <Modal
+        ref={dialog}
+        title={copy.list.revoke}
+        width="sm"
+        icon={
+          <span className="flex size-13 items-center justify-center rounded-full bg-negative/12 text-negative">
+            <Icon.unpair size={24} />
+          </span>
+        }
+        footer={
+          <ModalActions>
+            <Button variant="ghost" onClick={() => dialog.current?.close()}>
               {copy.pair.cancel}
             </Button>
             <Button
-              size="sm"
-              variant="primary"
+              variant="danger"
               onClick={() => {
                 if (revoking) {
                   void fetcher.submit(
@@ -469,8 +490,12 @@ function DeviceList({
             >
               {copy.list.revoke}
             </Button>
-          </div>
-        </div>
+          </ModalActions>
+        }
+      >
+        <p className="text-[14px] leading-relaxed text-body">
+          {revoking && copy.list.confirmRevoke(revoking.name)}
+        </p>
       </Modal>
     </>
   );

@@ -115,6 +115,8 @@ const EXPOSURE_KIND_LABELS: Record<ExposureKind, string> = {
 export const en: Copy = {
   common: {
     close: "Close",
+    cancel: "Cancel",
+    save: "Save",
     marketDataUnavailable: "The price source could not be reached. Try again.",
     halted: (cause: string): string =>
       `Stopped before finishing: ${cause.replace(/\.+$/, "")}. This is not a problem with one instrument, so the others were not tried.`,
@@ -171,7 +173,6 @@ export const en: Copy = {
     allocation: "Allocation",
     movements: "Movements",
     instruments: "Instruments",
-    soon: "Soon",
     version: (v: string): string => `v${v}`,
     groups: {
       portfolio: "Portfolio",
@@ -587,14 +588,6 @@ export const en: Copy = {
           `All years, restated in ${period} euros. The tax result (FIFO) is under Realized`,
       },
       positions: { label: "Positions", sub: "Open and priced" },
-      opportunity: {
-        label: "Against the index",
-        sub: (symbol: string): string => `Against ${symbol}`,
-      },
-      ter: {
-        label: "Weighted TER",
-        sub: (annual: string): string => `${annual} a year in management`,
-      },
     },
     returns: {
       twr: "TWR",
@@ -822,7 +815,6 @@ export const en: Copy = {
     previous: "Back",
     next: "Next",
     finish: "Close",
-    goToStep: (label: string): string => `Back to «${label}»`,
     volatile:
       "The file does not survive a page refresh: reload now and you go back to the first step.",
     drop: "Drop your broker's CSV here",
@@ -1858,7 +1850,6 @@ export const en: Copy = {
   },
   a11y: {
     mainNav: "Main",
-    breadcrumb: "Breadcrumb",
   },
   labels: {
     thesis: THESIS_LABELS,

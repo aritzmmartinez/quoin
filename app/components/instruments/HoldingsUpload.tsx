@@ -66,7 +66,7 @@ export function HoldingsUpload({
   }
 
   return (
-    <div className="border-t border-border bg-surface px-gutter py-4">
+    <div className="flex flex-col gap-4">
       {preview === null ? (
         <FileDropzone
           accept=".csv,.xlsx,text/csv"
@@ -100,7 +100,7 @@ export function HoldingsUpload({
       )}
 
       {(error ?? fetcher.data?.error) && (
-        <p className="mt-3 text-[12px] text-negative">
+        <p className="text-[13px] text-negative">
           {error ?? fetcher.data?.error}
         </p>
       )}
@@ -236,12 +236,12 @@ function Preview({
           onChange={(e) => setFilter(e.target.value)}
           placeholder={copy.filter}
           aria-label={copy.filter}
-          className="mb-2 w-full rounded-md border border-border bg-surface px-2 py-1.5 text-[12px]"
+          className="mb-2 h-9 w-full rounded-full border border-border bg-transparent px-4 text-[13px] outline-none focus:border-muted"
         />
       )}
 
       <ul
-        className={`mb-2 overflow-y-auto rounded-md border border-border ${
+        className={`mb-2 overflow-y-auto rounded-[18px] border border-border-subtle ${
           expanded || needle !== "" ? "max-h-80" : "max-h-40"
         }`}
       >
@@ -253,13 +253,13 @@ function Preview({
         {shown.map((h) => (
           <li
             key={h.identity}
-            className="flex items-center gap-3 border-b border-border px-3 py-1.5 text-[12px] last:border-b-0"
+            className="flex items-center gap-3 border-b border-border-subtle px-4 py-2 text-[13px] last:border-b-0"
           >
             <span className="w-32 shrink-0 truncate font-mono text-[11px] text-muted">
               {h.identity}
             </span>
             <span className="flex-1 truncate">{h.name}</span>
-            <span className="tabular-nums">
+            <span className="font-mono">
               {formatPercent(h.weight, 2, { floorNonZero: true })}
             </span>
           </li>

@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { ChevronDown, Layers, Upload } from "lucide-react";
+import { useRef, useState } from "react";
 import { useFetcher } from "react-router";
 
 import {
@@ -21,6 +20,9 @@ import {
 import { IngestModal } from "../ingest/IngestModal";
 import { Checkbox } from "../ui/Checkbox";
 import { EmptyState } from "../ui/EmptyState";
+import { Icon } from "../ui/icons";
+import { InstrumentMark } from "../ui/InstrumentMark";
+import { Modal } from "../ui/Modal";
 import { HoldingsUpload } from "./HoldingsUpload";
 import { SymbolPanel } from "./SymbolPanel";
 import { Button } from "../ui/Button";
@@ -35,14 +37,18 @@ import {
 const KINDS = exposureKindSchema.options;
 const THESES = thesisSchema.options;
 const GRID =
-  "grid-cols-[minmax(0,1.4fr)_124px_150px_120px_78px_136px_168px_minmax(0,160px)_112px] items-center gap-2";
+  "grid-cols-[minmax(0,1.5fr)_132px_164px_120px_84px_144px_176px_minmax(0,170px)_112px] items-center gap-2";
 
 export function InstrumentsTable({ items }: { items: InstrumentListItem[] }) {
   const copy = useCopy().instruments;
 
   if (items.length === 0) {
     return (
-      <EmptyState icon={Layers} title={copy.empty.title} body={copy.empty.body}>
+      <EmptyState
+        icon={Icon.instruments}
+        title={copy.empty.title}
+        body={copy.empty.body}
+      >
         <IngestModal variant="primary" size="md" />
       </EmptyState>
     );
@@ -84,6 +90,7 @@ function InstrumentRow({ item }: { item: InstrumentListItem }) {
   const [hedged, setHedged] = useState<boolean>(item.hedgedToBase);
   const [thesis, setThesis] = useState<Thesis>(item.thesis);
   const [uploading, setUploading] = useState(false);
+  const composition = useRef<HTMLDialogElement>(null);
   const [mapping, setMapping] = useState(false);
 
   const needsLeaf = KINDS_NEEDING_LEAF.some((k) => k === kind);
@@ -101,16 +108,19 @@ function InstrumentRow({ item }: { item: InstrumentListItem }) {
 
   return (
     <li className={TABLE_DIVIDER}>
-      <div className={`${TABLE_CELLS} ${GRID} min-h-14 text-[13px]`}>
-        <div className="min-w-0">
-          <div className="truncate font-semibold">{item.name}</div>
-          <div className="font-mono text-[11px] text-muted">
-            {item.id}
-            {item.isClosed && (
-              <span className="ml-2 rounded-full border border-border px-1.5 py-0.5 text-[10px] tracking-wide">
-                {copy.closed}
-              </span>
-            )}
+      <div className={`${TABLE_CELLS} ${GRID} min-h-16 text-[13px]`}>
+        <div className="flex min-w-0 items-center gap-3">
+          <InstrumentMark instrument={item} />
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="truncate text-[14px] text-text">{item.name}</span>
+            <span className="flex min-w-0 items-center gap-2 text-[12px] text-muted">
+              <span className="truncate font-mono">{item.id}</span>
+              {item.isClosed && (
+                <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[11px]">
+                  {copy.closed}
+                </span>
+              )}
+            </span>
           </div>
         </div>
 
@@ -118,12 +128,10 @@ function InstrumentRow({ item }: { item: InstrumentListItem }) {
           type="button"
           onClick={() => setMapping((v) => !v)}
           aria-expanded={mapping}
-          className="flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-[12px] transition-colors hover:bg-surface-2"
+          className="flex h-9 min-w-0 items-center gap-1.5 rounded-full border border-border px-3 text-left text-[13px] transition-colors hover:bg-surface-2"
         >
-          <ChevronDown
-            size={13}
-            strokeWidth={1.75}
-            aria-hidden
+          <Icon.chevronDown
+            size={14}
             className={`shrink-0 text-muted transition-transform ${mapping ? "" : "-rotate-90"}`}
           />
           {item.quoteSymbol ? (
@@ -168,7 +176,7 @@ function InstrumentRow({ item }: { item: InstrumentListItem }) {
             required={needsLeaf}
             aria-label={copy.columns.leaf}
             placeholder={needsLeaf ? copy.leafPlaceholder : DASH}
-            className="w-full rounded-md border border-border bg-surface px-2 py-1.5 text-[12px] disabled:opacity-40"
+            className="h-9 w-full rounded-full border border-border bg-transparent px-3 text-[13px] outline-none focus:border-muted disabled:opacity-40"
           />
 
           {hasTer ? (
@@ -178,10 +186,10 @@ function InstrumentRow({ item }: { item: InstrumentListItem }) {
               onChange={(e) => setTer(e.target.value)}
               inputMode="decimal"
               aria-label={copy.columns.ter}
-              className="w-full rounded-md border border-border bg-surface px-2 py-1.5 text-right font-mono text-[12px] tabular-nums"
+              className="h-9 w-full rounded-full border border-border bg-transparent px-3 text-right font-mono text-[13px] outline-none focus:border-muted"
             />
           ) : (
-            <span className="text-right text-[12px] text-faint">
+            <span className="text-right text-[13px] text-muted">
               <input type="hidden" name="ter" value={ter} />
               {DASH}
             </span>
@@ -205,7 +213,7 @@ function InstrumentRow({ item }: { item: InstrumentListItem }) {
               name="hedgedToBase"
               checked={hedged}
               onChange={setHedged}
-              className="px-2 py-1.5"
+              className="px-3"
             >
               {copy.hedgedShort}
             </Checkbox>
@@ -221,8 +229,10 @@ function InstrumentRow({ item }: { item: InstrumentListItem }) {
           ) : canImport ? (
             <Composition
               item={item}
-              open={uploading}
-              onToggle={() => setUploading((v) => !v)}
+              onOpen={() => {
+                setUploading(true);
+                composition.current?.showModal();
+              }}
             />
           ) : (
             <span
@@ -237,45 +247,49 @@ function InstrumentRow({ item }: { item: InstrumentListItem }) {
           )}
         </div>
 
-        <span className="text-right text-[12px] tabular-nums text-muted">
+        <span className="text-right font-mono text-[13px] text-muted">
           {item.value === null ? DASH : formatMoney(item.value)}
         </span>
       </div>
 
       {item.noDailyHistory && !mapping && (
-        <p className="px-gutter pb-3 text-[12px] text-body">
+        <p className="pb-3 text-[12px] text-body">
           {item.type === "CRYPTO"
             ? copy.noDailyHistoryCrypto(item.id)
             : copy.noDailyHistory}
         </p>
       )}
 
-      {item.obsoleteVenues && !uploading && (
-        <p className="px-gutter pb-3 text-[12px] text-body">
-          {copy.obsoleteVenues}
-        </p>
+      {item.obsoleteVenues && (
+        <p className="pb-3 text-[12px] text-body">{copy.obsoleteVenues}</p>
       )}
 
       {mapping && <SymbolPanel item={item} />}
 
-      {uploading && (
-        <HoldingsUpload
-          instrumentId={item.id}
-          onDone={() => setUploading(false)}
-        />
-      )}
+      <Modal
+        ref={composition}
+        title={allCopy.holdings.import}
+        description={`${item.name} · ${item.id}`}
+        width="lg"
+        onClose={() => setUploading(false)}
+      >
+        {uploading && (
+          <HoldingsUpload
+            instrumentId={item.id}
+            onDone={() => composition.current?.close()}
+          />
+        )}
+      </Modal>
     </li>
   );
 }
 
 function Composition({
   item,
-  open,
-  onToggle,
+  onOpen,
 }: {
   item: InstrumentListItem;
-  open: boolean;
-  onToggle: () => void;
+  onOpen: () => void;
 }) {
   const { formatCalendarDate, formatPercent } = useFormat();
   const copy = useCopy().holdings;
@@ -283,18 +297,12 @@ function Composition({
   return (
     <button
       type="button"
-      onClick={onToggle}
-      aria-expanded={open}
-      className="flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-surface-2"
+      onClick={onOpen}
+      aria-haspopup="dialog"
+      className="flex h-9 w-full items-center gap-1.5 rounded-full px-3 text-left transition-colors hover:bg-surface-2"
     >
       {item.holdingsCount > 0 ? (
         <>
-          <ChevronDown
-            size={13}
-            strokeWidth={1.75}
-            aria-hidden
-            className={`shrink-0 text-muted transition-transform ${open ? "" : "-rotate-90"}`}
-          />
           <span className="truncate">
             {copy.summary(
               item.holdingsCount,
@@ -302,19 +310,14 @@ function Composition({
             )}
           </span>
           {item.holdingsAsOf && (
-            <span className="shrink-0 text-[11px] text-muted">
+            <span className="shrink-0 font-mono text-[11px] text-muted">
               {formatCalendarDate(item.holdingsAsOf)}
             </span>
           )}
         </>
       ) : (
         <>
-          <Upload
-            size={13}
-            strokeWidth={1.75}
-            aria-hidden
-            className="shrink-0 text-muted"
-          />
+          <Icon.upload size={15} className="shrink-0 text-muted" />
           <span className="text-muted">{copy.import}</span>
         </>
       )}

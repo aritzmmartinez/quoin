@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Redesign
+- A new look for every screen: open sections instead of boxes, pill buttons and fields, large thin figures, and charts with a soft gradient, the highest and lowest point marked and a label on hover. No figure changes.
+- The menu floats on the left and folds into round buttons that show their name on hover or keyboard focus. Each screen has its own title, with its actions beside it and a link back from a sub-view.
+- Every instrument carries a mark: a circle with the initial for a stock, a coin for crypto, a tile with the category for a fund.
+- Better contrast in both themes: the green, the red and the greys of the light theme are darker, and the fourth category of a breakdown is hatched.
+- The glossary opens as a side panel with a search that ignores accents. A new plan version is written in a side panel too.
+- A fund's composition is imported in a dialog, and pairing a phone shows the code in one. The concentration threshold is changed in a dialog and saved on purpose.
+- Portfolio no longer has a type column: the type is shown under each name.
+
 ## [0.17.0] - 2026-11-23
 
 ### Upgrading

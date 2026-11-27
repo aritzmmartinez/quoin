@@ -79,8 +79,8 @@ export function SymbolPanel({ item }: { item: InstrumentListItem }) {
   }
 
   return (
-    <div className="border-t border-border-subtle bg-surface-2 px-gutter py-4 text-[12px]">
-      <p className="mb-1 text-[13px] font-semibold">{copy.title}</p>
+    <div className="mb-4 rounded-[18px] bg-surface-2 px-gutter py-4 text-[13px]">
+      <p className="mb-1 text-[15px]">{copy.title}</p>
       <p className="mb-3 max-w-3xl text-muted">{t.ingest.map.warning}</p>
 
       <div className="flex flex-wrap items-end gap-4">
@@ -108,7 +108,7 @@ export function SymbolPanel({ item }: { item: InstrumentListItem }) {
       </div>
 
       {pending && (
-        <div className="mt-3 max-w-3xl rounded-md border border-border bg-surface px-3 py-2">
+        <div className="mt-3 max-w-3xl rounded-[14px] border border-border bg-surface px-4 py-3">
           <p>{copy.confirmReplace(pending)}</p>
           {lost && earliest && pending !== item.quoteSymbol && (
             <p className="mt-1 text-negative">

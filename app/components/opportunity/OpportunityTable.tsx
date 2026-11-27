@@ -31,27 +31,21 @@ export function OpportunityTable({
           {rows.map((row) => (
             <li
               key={row.instrumentId}
-              className={`${TABLE_ROW} ${GRID} min-h-11 hover:bg-surface-2`}
+              className={`${TABLE_ROW} ${GRID} min-h-13 hover:bg-surface-2/50`}
             >
               <Link
                 to={`/instrument/${encodeURIComponent(row.instrumentId)}`}
-                className="truncate text-[13px] transition-colors hover:text-text"
+                className="truncate text-text transition-colors hover:underline"
               >
                 {row.name}
               </Link>
-              <span
-                className={`${TABLE_NUM} text-right font-normal text-muted`}
-              >
+              <span className={`${TABLE_NUM} text-right text-body`}>
                 {formatMoney(row.contributed)}
               </span>
-              <span
-                className={`${TABLE_NUM} text-right font-normal text-muted`}
-              >
+              <span className={`${TABLE_NUM} text-right text-body`}>
                 {formatMoney(row.realValue)}
               </span>
-              <span
-                className={`${TABLE_NUM} text-right font-normal text-muted`}
-              >
+              <span className={`${TABLE_NUM} text-right text-body`}>
                 {formatMoney(row.benchmarkValue)}
               </span>
               <span className={`${TABLE_NUM} text-right`}>

@@ -1,10 +1,10 @@
-import { Upload } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useRevalidator } from "react-router";
 
 import { useCopy } from "~/lib";
 import { Button, type ButtonProps } from "../ui/Button";
 import { asFocusable, returnFocus, type Focusable } from "../ui/focus-return";
+import { Icon } from "../ui/icons";
 import { Modal } from "../ui/Modal";
 import { ingestRequestPending } from "./api";
 import {
@@ -67,7 +67,7 @@ export function IngestModal({
         onClick={() => dialog.current?.showModal()}
         aria-label={copy.open}
       >
-        <Upload size={13} strokeWidth={1.75} aria-hidden />
+        <Icon.upload size={16} />
         {copy.open}
       </Button>
 
@@ -114,12 +114,12 @@ export function IngestModal({
               role="alertdialog"
               aria-modal="true"
               aria-describedby={confirmId}
-              className="flex w-full max-w-sm flex-col items-center gap-3 rounded-card border border-border bg-surface px-6 py-4 text-center"
+              className="flex w-full max-w-sm flex-col items-center gap-3 rounded-dialog border border-border-subtle bg-panel px-7 py-6 text-center shadow-panel"
             >
-              <p id={confirmId} className="text-[13px]">
+              <p id={confirmId} className="text-[15px]">
                 {copy.closeConfirm.body(status.importedCount)}
               </p>
-              <p className="text-[12px] text-muted">{copy.closeConfirm.hint}</p>
+              <p className="text-[13px] text-muted">{copy.closeConfirm.hint}</p>
               <div className="mt-1 flex gap-2">
                 <Button ref={keepButton} variant="primary" onClick={keep}>
                   {copy.closeConfirm.keep}

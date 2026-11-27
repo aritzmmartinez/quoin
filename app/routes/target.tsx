@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 
 import Decimal from "decimal.js";
-import { Crosshair } from "lucide-react";
 import { Link } from "react-router";
 import { z } from "zod";
 
@@ -13,12 +12,15 @@ import {
   PrismaTargetRepository,
 } from "~/adapters/persistence";
 import {
-  Card,
+  buttonClass,
   EmptyState,
-  TargetForm,
+  Explainer,
+  Icon,
+  Section,
   TargetLines,
   TargetVersions,
 } from "~/components";
+import { NewTargetVersion } from "~/components/target/NewTargetVersion";
 import {
   findIdMismatches,
   getActiveTarget,
@@ -39,6 +41,7 @@ import {
   toTargetRows,
   toTargetVersionRows,
   useCopy,
+  useFormat,
 } from "~/lib";
 import { loadResidence } from "~/lib/residence.server";
 
@@ -50,7 +53,27 @@ export function meta({ matches }: Route.MetaArgs) {
   ];
 }
 
-export const handle = { title: (t: Copy) => t.target.title };
+type TargetData = Awaited<ReturnType<typeof loader>>;
+
+function TargetActions({ data }: { data: unknown }) {
+  const t = useCopy();
+  const { active, defaultLines, today } = data as TargetData;
+  return (
+    <>
+      {active && (
+        <Link to="/projection" className={buttonClass()}>
+          {t.projection.fromTarget}
+        </Link>
+      )}
+      <NewTargetVersion defaultLines={defaultLines} today={today} />
+    </>
+  );
+}
+
+export const handle = {
+  title: (t: Copy) => t.target.title,
+  actions: TargetActions,
+};
 
 export async function loader(_: Route.LoaderArgs) {
   const [targets, instruments, events, { jurisdiction }] = await Promise.all([
@@ -183,52 +206,62 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function Target({ loaderData }: Route.ComponentProps) {
   const t = useCopy();
-  const { active, rows, versions, defaultLines, today } = loaderData;
+  const { formatMoney, formatCalendarDate } = useFormat();
+  const { active, rows, versions } = loaderData;
   const copy = t.target;
 
   return (
     <>
-      <header className="mb-4">
-        <p className="text-[13px] text-muted">{copy.intro}</p>
-        {active && (
-          <Link
-            to="/projection"
-            className="mt-2 inline-block text-[12.5px] text-muted underline decoration-dotted underline-offset-2 transition-colors hover:text-text"
-          >
-            {t.projection.fromTarget}
-          </Link>
-        )}
-      </header>
+      <Explainer tone="intro">{copy.intro}</Explainer>
 
-      <Card className="mb-6">
+      <div className="flex flex-wrap gap-x-12 gap-y-11">
         {active ? (
-          <TargetLines
-            rows={rows}
-            total={active.total}
-            activeFrom={active.activeFrom}
-            note={active.note}
-          />
+          <Section label={active.name} className="min-w-0 flex-[2_1_620px]">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-2.5">
+                  <h2 className="text-[18px] font-medium tracking-tight">
+                    {active.name}
+                  </h2>
+                  <span className="rounded-full bg-accent px-2.5 py-0.5 text-[12px] font-medium text-on-accent">
+                    {copy.history.active}
+                  </span>
+                </div>
+                <span className="text-[13px] text-muted">
+                  {copy.activeFrom(formatCalendarDate(active.activeFrom))}
+                </span>
+                {active.note && (
+                  <span className="text-[13px] text-muted">{active.note}</span>
+                )}
+              </div>
+              <div className="flex flex-col items-end gap-1">
+                <span className="text-[12px] text-muted">{copy.total}</span>
+                <span className="font-mono text-[28px] font-light">
+                  {formatMoney(active.total)}
+                </span>
+              </div>
+            </div>
+            <TargetLines rows={rows} />
+          </Section>
         ) : (
-          <EmptyState
-            icon={Crosshair}
-            {...(versions.length === 0 ? copy.none : copy.notYetActive)}
-          />
+          <div className="min-w-0 flex-[2_1_620px]">
+            <EmptyState
+              icon={Icon.target}
+              {...(versions.length === 0 ? copy.none : copy.notYetActive)}
+            />
+          </div>
         )}
-      </Card>
 
-      <h2 className="mb-2 text-[13px] text-muted">{copy.form.title}</h2>
-      <Card className="mb-6">
-        <TargetForm defaultLines={defaultLines} today={today} />
-      </Card>
-
-      {versions.length > 0 && (
-        <>
-          <h2 className="mb-2 text-[13px] text-muted">{copy.history.title}</h2>
-          <Card>
+        {versions.length > 0 && (
+          <Section
+            title={copy.history.title}
+            label={copy.history.title}
+            className="min-w-0 flex-[1_1_300px]"
+          >
             <TargetVersions versions={versions} />
-          </Card>
-        </>
-      )}
+          </Section>
+        )}
+      </div>
     </>
   );
 }

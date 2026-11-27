@@ -8,11 +8,7 @@ export function TargetVersions({ versions }: { versions: TargetVersionRow[] }) {
   const copy = t.target.history;
 
   if (versions.length === 0) {
-    return (
-      <p className="px-gutter py-8 text-center text-[13px] text-muted">
-        {copy.empty}
-      </p>
-    );
+    return <p className="py-6 text-[13px] text-muted">{copy.empty}</p>;
   }
 
   return (
@@ -32,25 +28,23 @@ function VersionRow({ version }: { version: TargetVersionRow }) {
   const busy = fetcher.state !== "idle";
 
   return (
-    <li className="flex items-center gap-3 border-b border-border px-gutter py-row text-[13px] last:border-b-0">
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <span className="truncate">{version.name}</span>
-          {version.isActive && (
-            <span className="shrink-0 rounded-full border border-border px-1.5 py-0.5 text-[10px] tracking-wide">
-              {copy.active}
-            </span>
-          )}
-        </div>
-        <div className="text-[11px] text-muted">
+    <li className="flex items-center gap-3 border-t border-border-subtle py-4 first:border-t-0 first:pt-0">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate text-[14px] text-text">{version.name}</span>
+        <span className="text-[12px] text-muted">
           {formatCalendarDate(version.activeFrom)} ·{" "}
           {copy.summary(version.lineCount, formatMoney(version.monthlyTotal))}
-        </div>
+        </span>
         {version.note && (
-          <div className="mt-0.5 text-[11px] text-muted">{version.note}</div>
+          <span className="text-[12px] text-muted">{version.note}</span>
         )}
       </div>
 
+      {version.isActive && (
+        <span className="shrink-0 rounded-full bg-accent px-3 py-1 text-[12px] font-medium text-on-accent">
+          {copy.active}
+        </span>
+      )}
       <fetcher.Form method="post">
         <input type="hidden" name="intent" value="delete" />
         <input type="hidden" name="id" value={version.id} />

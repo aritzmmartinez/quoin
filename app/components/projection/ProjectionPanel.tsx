@@ -1,5 +1,4 @@
 import Decimal from "decimal.js";
-import { Info } from "lucide-react";
 import { Form, useSearchParams } from "react-router";
 
 import {
@@ -17,14 +16,17 @@ import {
 } from "~/lib";
 import type { ProjectionResult } from "~/core/projections";
 
-import { Card } from "../ui/Card";
 import { Checkbox } from "../ui/Checkbox";
 import { Hint } from "../ui/Hint";
+import { Icon } from "../ui/icons";
+import { Section } from "../ui/Section";
 import { NoteLink } from "../ui/NoteLink";
 import { Button } from "../ui/Button";
 
 const FIELD =
-  "rounded-md border border-border bg-surface px-2 py-1.5 text-[13px] tabular-nums";
+  "h-9 w-full rounded-full border border-border bg-transparent px-4 font-mono text-[14px] text-text outline-none focus:border-muted";
+
+const LABEL = "flex flex-col gap-1.5 text-[12px] text-muted";
 
 const OWNED: readonly string[] = [
   HORIZON_PARAM,
@@ -38,94 +40,104 @@ export function ProjectionPanel({ view }: { view: ProjectionView }) {
   const copy = t.projection;
   const [params] = useSearchParams();
 
+  if (view.problem === "no-target") {
+    return (
+      <>
+        <Intro />
+        <p className="text-[14px] text-muted">{copy.noTarget}</p>
+      </>
+    );
+  }
+
   return (
-    <div className="flex flex-col gap-4">
-      <Card className="min-w-0 p-6">
-        <h2 className="mb-1 text-[14px] font-semibold">{copy.title}</h2>
-        <p className="mb-4 text-[12.5px] leading-[1.6] text-muted">
-          {copy.intro}
-        </p>
+    <>
+      <Intro />
+      <div className="flex flex-wrap gap-x-12 gap-y-11">
+        <Section label={copy.title} className="min-w-0 flex-[1_1_260px]">
+          <Form method="get" className="flex flex-col gap-4">
+            {carriedParams(params, OWNED).map(([key, value], index) => (
+              <input key={index} type="hidden" name={key} value={value} />
+            ))}
+            <label className={LABEL}>
+              {copy.form.horizon}
+              <input
+                name={HORIZON_PARAM}
+                type="number"
+                min="1"
+                max={MAX_HORIZON_YEARS}
+                step="1"
+                autoComplete="off"
+                defaultValue={view.horizonYears}
+                className={FIELD}
+              />
+            </label>
+            <label className={LABEL}>
+              {copy.form.contribution}
+              <input
+                name={CONTRIBUTION_PARAM}
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                defaultValue={view.contribution}
+                className={FIELD}
+              />
+            </label>
+            <label className={LABEL}>
+              {copy.form.goal}
+              <input
+                name={GOAL_PARAM}
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                defaultValue={view.goal ?? ""}
+                placeholder={copy.form.goalPlaceholder}
+                className={FIELD}
+              />
+            </label>
+            <div className="flex items-center gap-1.5">
+              <Checkbox name={DETAIL_PARAM} defaultChecked={view.extended}>
+                {copy.form.detail}
+              </Checkbox>
+              <Hint
+                label={copy.form.detailHint}
+                name={copy.form.detail}
+                className="shrink-0 text-muted"
+              >
+                <Icon.info size={16} />
+              </Hint>
+            </div>
+            <Button type="submit" variant="primary" className="self-start">
+              {copy.form.submit}
+            </Button>
+          </Form>
+        </Section>
 
-        {view.problem === "no-target" ? (
-          <p className="text-[13px] text-muted">{copy.noTarget}</p>
-        ) : (
-          <>
-            <Form method="get" className="mb-5 flex flex-wrap items-end gap-3">
-              {carriedParams(params, OWNED).map(([key, value], index) => (
-                <input key={index} type="hidden" name={key} value={value} />
-              ))}
-              <label className="grid gap-1 text-[12px] text-muted">
-                {copy.form.horizon}
-                <input
-                  name={HORIZON_PARAM}
-                  type="number"
-                  min="1"
-                  max={MAX_HORIZON_YEARS}
-                  step="1"
-                  autoComplete="off"
-                  defaultValue={view.horizonYears}
-                  className={`${FIELD} w-24`}
-                />
-              </label>
-              <label className="grid gap-1 text-[12px] text-muted">
-                {copy.form.contribution}
-                <input
-                  name={CONTRIBUTION_PARAM}
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  defaultValue={view.contribution}
-                  className={`${FIELD} w-40`}
-                />
-              </label>
-              <label className="grid gap-1 text-[12px] text-muted">
-                {copy.form.goal}
-                <input
-                  name={GOAL_PARAM}
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  defaultValue={view.goal ?? ""}
-                  placeholder={copy.form.goalPlaceholder}
-                  className={`${FIELD} w-44`}
-                />
-              </label>
-              <Button type="submit" variant="primary">
-                {copy.form.submit}
-              </Button>
-              <div className="flex items-center gap-1.5">
-                <Checkbox name={DETAIL_PARAM} defaultChecked={view.extended}>
-                  {copy.form.detail}
-                </Checkbox>
-                <Hint
-                  label={copy.form.detailHint}
-                  name={copy.form.detail}
-                  className="shrink-0 text-muted"
-                >
-                  <Info size={12} strokeWidth={1.75} aria-hidden />
-                </Hint>
-              </div>
-            </Form>
+        <div className="flex min-w-0 flex-[2_1_620px] flex-col gap-11">
+          {view.problem === "thin-window" ? (
+            <ThinWindow view={view} />
+          ) : view.problem !== null || view.result === null ? (
+            <p className="border-t border-border-subtle pt-6 text-[14px] text-negative">
+              {view.problem === "no-history" ? copy.noHistory : copy.noWindow}
+            </p>
+          ) : (
+            <Bands view={view} />
+          )}
+          {view.result !== null && view.goalAnswer !== null && (
+            <GoalCard view={view} />
+          )}
+          <Notes view={view} />
+        </div>
+      </div>
+    </>
+  );
+}
 
-            {view.problem === "thin-window" ? (
-              <ThinWindow view={view} />
-            ) : view.problem !== null || view.result === null ? (
-              <p className="text-[13px] text-negative">
-                {view.problem === "no-history" ? copy.noHistory : copy.noWindow}
-              </p>
-            ) : (
-              <Bands view={view} />
-            )}
-
-            <Notes view={view} />
-          </>
-        )}
-      </Card>
-
-      {view.result !== null && view.goalAnswer !== null && (
-        <GoalCard view={view} />
-      )}
-    </div>
+function Intro() {
+  const copy = useCopy().projection;
+  return (
+    <p className="max-w-[80ch] text-[13px] leading-relaxed text-muted">
+      {copy.intro}
+    </p>
   );
 }
 
@@ -134,9 +146,9 @@ function ThinWindow({ view }: { view: ProjectionView }) {
   const copy = t.projection.thinWindow;
 
   return (
-    <div className="rounded-md border border-border bg-surface-2 px-4 py-3.5">
-      <h3 className="text-[13px] font-semibold">{copy.title}</h3>
-      <div className="mt-2 flex flex-col gap-2 text-[12.5px] leading-[1.6] text-muted">
+    <div className="flex flex-col gap-3 rounded-[18px] bg-surface-2 px-5 py-4">
+      <h3 className="text-[15px]">{copy.title}</h3>
+      <div className="flex flex-col gap-2 text-[13px] leading-relaxed text-muted">
         <p>
           {copy.body(view.windowMonths, MIN_WINDOW_MONTHS, view.limitingName)}
         </p>
@@ -201,37 +213,29 @@ function Bands({ view }: { view: ProjectionView }) {
   ];
 
   return (
-    <div>
-      <div className="mb-3 text-[11px] uppercase tracking-[0.08em] text-muted">
-        {copy.bands.title(view.horizonYears)}
-      </div>
-
-      <div
-        className={`grid gap-3 sm:grid-cols-3 ${
-          view.extended ? "lg:grid-cols-5" : ""
-        }`}
-      >
+    <Section
+      title={copy.bands.title(view.horizonYears)}
+      label={copy.bands.title(view.horizonYears)}
+    >
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,170px),1fr))] gap-x-10 gap-y-6">
         {bands.map((band) => (
-          <div
-            key={band.label}
-            className="rounded-md border border-border px-4 py-3.5"
-          >
+          <div key={band.label} className="flex flex-col gap-2">
             <Hint
               label={band.hint}
-              className="text-[11px] text-muted underline decoration-dotted underline-offset-2"
+              className="w-fit text-[12px] text-muted underline decoration-dotted underline-offset-2"
             >
               {band.label}
             </Hint>
             <div
-              className={`mt-1 tabular-nums tracking-tight ${
+              className={`font-mono leading-none tracking-tight ${
                 band.strong
-                  ? "text-[22px] font-semibold"
-                  : "text-[18px] font-medium text-muted"
+                  ? "text-[40px] font-extralight"
+                  : "text-[24px] font-light text-body"
               }`}
             >
               {formatMoney(band.value)}
             </div>
-            <div className="mt-0.5 text-[11px] text-muted">
+            <div className="text-[12px] text-muted">
               {band.real === null
                 ? copy.bands.noReal
                 : copy.bands.real(formatMoney(band.real))}
@@ -240,10 +244,10 @@ function Bands({ view }: { view: ProjectionView }) {
         ))}
       </div>
 
-      <p className="mt-3 text-[12px] leading-[1.6] text-muted">
+      <p className="text-[13px] leading-relaxed text-muted">
         {copy.contributed(formatMoney(result.contributed))}
       </p>
-    </div>
+    </Section>
   );
 }
 
@@ -257,7 +261,7 @@ function Notes({ view }: { view: ProjectionView }) {
   );
 
   return (
-    <div className="mt-4 flex flex-col gap-2 text-[12px] leading-[1.6]">
+    <div className="flex max-w-[80ch] flex-col gap-2 text-[12px] leading-relaxed">
       {view.excluded.length > 0 && (
         <p className="text-negative">
           {copy.excluded(
@@ -299,12 +303,11 @@ function GoalCard({ view }: { view: ProjectionView }) {
   if (answer === null) return null;
 
   return (
-    <Card className="min-w-0 p-6">
-      <h2 className="mb-3 text-[14px] font-semibold">
-        {copy.title(formatMoney(answer.amount))}
-      </h2>
-
-      <ul className="flex flex-col gap-2 text-[13px] leading-[1.6]">
+    <Section
+      title={copy.title(formatMoney(answer.amount))}
+      label={copy.title(formatMoney(answer.amount))}
+    >
+      <ul className="flex flex-col gap-2 text-[14px] leading-relaxed text-body">
         <li>
           {answer.monthlyContribution === null
             ? copy.contributionUnreachable
@@ -325,8 +328,8 @@ function GoalCard({ view }: { view: ProjectionView }) {
         </li>
       </ul>
 
-      <p className="mt-3 text-[12px] leading-[1.6] text-muted">{copy.caveat}</p>
-    </Card>
+      <p className="text-[12px] leading-relaxed text-muted">{copy.caveat}</p>
+    </Section>
   );
 }
 
@@ -353,7 +356,7 @@ function MethodDialog({ view }: { view: ProjectionView }) {
 
   return (
     <NoteLink title={copy.title} className="self-start">
-      <ul className="flex flex-col gap-2 py-4 text-[12px] leading-[1.6] text-muted">
+      <ul className="flex flex-col gap-2 text-[14px] leading-relaxed text-body">
         <li>{copy.window(result.windowMonths, view.limitingName)}</li>
         <li>
           {copy.drift(

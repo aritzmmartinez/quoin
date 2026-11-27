@@ -47,7 +47,6 @@
     "decimal.js": "^10.6.0",
     "dotenv": "^18.0.8",
     "isbot": "^5.2.2",
-    "lucide-react": "^1.58.0",
     "papaparse": "^5.7.0",
     "prisma": "^7.10.1",
     "react": "^19.3.1",

@@ -1,9 +1,8 @@
-import { TrendingUp } from "lucide-react";
 import { data } from "react-router";
 
 import type { Route } from "./+types/projection";
 
-import { Card, ProjectionPanel, SetupChecklist } from "~/components";
+import { ProjectionPanel, SetupChecklist } from "~/components";
 import { UnratedNotice } from "~/components/ui/UnratedNotice";
 import {
   computeProjection,
@@ -180,20 +179,17 @@ export default function Projection({ loaderData }: Route.ComponentProps) {
 
   if (setupPending(setup)) {
     return (
-      <Card>
-        <SetupChecklist
-          icon={TrendingUp}
-          title={t.setup.screens.projection.title}
-          body={t.setup.screens.projection.body}
-          steps={setup}
-        />
-      </Card>
+      <SetupChecklist
+        title={t.setup.screens.projection.title}
+        body={t.setup.screens.projection.body}
+        steps={setup}
+      />
     );
   }
 
   return (
     <>
-      <UnratedNotice unrated={unrated} className="mb-4" />
+      <UnratedNotice unrated={unrated} />
       <ProjectionPanel view={view} />
     </>
   );

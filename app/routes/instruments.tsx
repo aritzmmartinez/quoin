@@ -12,7 +12,7 @@ import {
   PrismaLedgerRepository,
   PrismaPriceRepository,
 } from "~/adapters/persistence";
-import { Card, InstrumentsTable, RebuildHistories } from "~/components";
+import { InstrumentsTable, RebuildHistories, Section } from "~/components";
 import { UnratedNotice } from "~/components/ui/UnratedNotice";
 import { today } from "~/core/calendar";
 import {
@@ -46,7 +46,27 @@ export function meta({ matches }: Route.MetaArgs) {
   ];
 }
 
-export const handle = { title: (t: Copy) => t.instruments.title };
+function InstrumentsActions({ data }: { data: unknown }) {
+  const { items } = data as Awaited<ReturnType<typeof loader>>;
+  const rebuildable = items.flatMap((item) =>
+    item.quoteSymbol
+      ? [
+          {
+            id: item.id,
+            name: item.name,
+            symbol: item.quoteSymbol,
+            historyStart: item.historyStart,
+          },
+        ]
+      : [],
+  );
+  return <RebuildHistories targets={rebuildable} />;
+}
+
+export const handle = {
+  title: (t: Copy) => t.instruments.title,
+  actions: InstrumentsActions,
+};
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { jurisdiction, calendarZone } = await loadResidence();
@@ -205,44 +225,27 @@ export default function Instruments({ loaderData }: Route.ComponentProps) {
   const t = useCopy();
   const { items, unmapped, unrated } = loaderData;
   const coarse = items.filter((item) => item.coarseHistory);
-  const rebuildable = items.flatMap((item) =>
-    item.quoteSymbol
-      ? [
-          {
-            id: item.id,
-            name: item.name,
-            symbol: item.quoteSymbol,
-            historyStart: item.historyStart,
-          },
-        ]
-      : [],
-  );
 
   return (
     <>
-      <header className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-        <div className="space-y-2 text-[13px] text-muted">
-          <p>{t.instruments.intro}</p>
-          {coarse.length > 0 && (
-            <p>
-              {t.instruments.history.coarse(
-                coarse.length,
-                coarse.map((item) => item.name).join(", "),
-              )}
-            </p>
-          )}
-          {unmapped > 0 && <p>{t.instruments.unmappedHint(unmapped)}</p>}
-        </div>
-        <div className="shrink-0">
-          <RebuildHistories targets={rebuildable} />
-        </div>
-      </header>
+      <div className="flex max-w-[80ch] flex-col gap-2 text-[13px] leading-relaxed text-muted">
+        <p>{t.instruments.intro}</p>
+        {coarse.length > 0 && (
+          <p>
+            {t.instruments.history.coarse(
+              coarse.length,
+              coarse.map((item) => item.name).join(", "),
+            )}
+          </p>
+        )}
+        {unmapped > 0 && <p>{t.instruments.unmappedHint(unmapped)}</p>}
+      </div>
 
-      <UnratedNotice unrated={unrated} className="mb-4" />
+      <UnratedNotice unrated={unrated} />
 
-      <Card className="overflow-hidden">
+      <Section label={t.nav.instruments}>
         <InstrumentsTable items={items} />
-      </Card>
+      </Section>
     </>
   );
 }

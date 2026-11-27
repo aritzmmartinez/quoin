@@ -83,7 +83,7 @@ export function SymbolMapper({
           placeholder={copy.placeholder}
           aria-label={copy.placeholder}
           spellCheck={false}
-          className="w-44 rounded-md border border-border bg-surface px-2 py-1.5 font-mono text-[12px]"
+          className="h-9 w-48 rounded-full border border-border bg-transparent px-4 font-mono text-[13px] text-text outline-none focus:border-muted"
         />
         <Button
           size="sm"
@@ -144,8 +144,8 @@ function CheckDetail({
   const value = formatAmount(check.impliedValue, check.currency);
 
   return (
-    <div className="mt-2 rounded-md border border-border bg-surface-2 px-3 py-2 text-[12px]">
-      {check.name && <p className="mb-1 font-semibold">{check.name}</p>}
+    <div className="mt-3 rounded-[18px] bg-surface-2 px-4 py-3 text-[13px]">
+      {check.name && <p className="mb-1 text-text">{check.name}</p>}
       <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
         <span className="text-muted">
           {copy.price}{" "}
