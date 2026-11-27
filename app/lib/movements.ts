@@ -1,9 +1,11 @@
 import Decimal from "decimal.js";
 
 import {
+  type ExposureKind,
   isInKind,
   isSwapLeg,
   type Instrument,
+  type InstrumentType,
   type LedgerEvent,
   type LedgerEventType,
 } from "~/core/domain";
@@ -18,6 +20,8 @@ export interface MovementRow {
   swapRoute: string | null;
   instrumentId: string | null;
   instrumentName: string | null;
+  instrumentType: InstrumentType | null;
+  exposureKind: ExposureKind | null;
   quantity: string | null;
   price: string | null;
   costs: string | null;
@@ -121,6 +125,12 @@ export function toMovementRows(
         instrumentId,
         instrumentName: instrumentId
           ? (byId.get(instrumentId)?.name ?? instrumentId)
+          : null,
+        instrumentType: instrumentId
+          ? (byId.get(instrumentId)?.type ?? null)
+          : null,
+        exposureKind: instrumentId
+          ? (byId.get(instrumentId)?.exposureKind ?? null)
           : null,
         quantity,
         price,

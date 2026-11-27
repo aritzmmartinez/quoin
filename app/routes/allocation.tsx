@@ -1,4 +1,3 @@
-import { Coins, Layers2, type LucideIcon, PieChart, Scale } from "lucide-react";
 import { data, Link } from "react-router";
 
 import type { Route } from "./+types/allocation";
@@ -11,13 +10,13 @@ import {
   PrismaTargetRepository,
 } from "~/adapters/persistence";
 import {
-  Card,
   CurrencyPanel,
   SetupChecklist,
   ExposureBars,
   OverlapPanel,
   ReadingCard,
   RebalancePanel,
+  Section,
   ViewTabs,
 } from "~/components";
 import {
@@ -78,7 +77,15 @@ export function meta({ matches }: Route.MetaArgs) {
   ];
 }
 
-export const handle = { title: (t: Copy) => t.nav.allocation };
+function AllocationActions({ data }: { data: unknown }) {
+  const view = (data as { view?: AllocationView } | undefined)?.view;
+  return view ? <ViewTabs value={view} /> : null;
+}
+
+export const handle = {
+  title: (t: Copy) => t.nav.allocation,
+  actions: AllocationActions,
+};
 
 export function headers({ loaderHeaders }: Route.HeadersArgs) {
   return loaderHeaders;
@@ -268,13 +275,6 @@ export async function loader({ request }: Route.LoaderArgs) {
   );
 }
 
-const SETUP_ICONS: Record<AllocationView, LucideIcon> = {
-  exposure: PieChart,
-  currency: Coins,
-  overlap: Layers2,
-  rebalance: Scale,
-};
-
 export default function Allocation({ loaderData }: Route.ComponentProps) {
   const { formatMoney, formatPercent } = useFormat();
   const t = useCopy();
@@ -301,20 +301,14 @@ export default function Allocation({ loaderData }: Route.ComponentProps) {
       ? "0"
       : String(Number(summary.unresolved) / Number(summary.total));
 
+  const covered = Math.min(Math.max(1 - Number(unresolvedShare), 0), 1);
+
   if (setupPending(setup)) {
     const screen = t.setup.screens[view];
     return (
       <>
-        <ViewTabs value={view} />
-        <UnratedNotice unrated={unrated} className="mb-4" />
-        <Card>
-          <SetupChecklist
-            icon={SETUP_ICONS[view]}
-            title={screen.title}
-            body={screen.body}
-            steps={setup}
-          />
-        </Card>
+        <UnratedNotice unrated={unrated} />
+        <SetupChecklist title={screen.title} body={screen.body} steps={setup} />
       </>
     );
   }
@@ -322,8 +316,7 @@ export default function Allocation({ loaderData }: Route.ComponentProps) {
   if (view === "currency" && currency !== null) {
     return (
       <>
-        <ViewTabs value={view} />
-        <UnratedNotice unrated={unrated} className="mb-4" />
+        <UnratedNotice unrated={unrated} />
         <CurrencyPanel exposure={currency} hedgedCount={hedgedCount} />
       </>
     );
@@ -332,8 +325,7 @@ export default function Allocation({ loaderData }: Route.ComponentProps) {
   if (view === "overlap" && overlap !== null) {
     return (
       <>
-        <ViewTabs value={view} />
-        <UnratedNotice unrated={unrated} className="mb-4" />
+        <UnratedNotice unrated={unrated} />
         <OverlapPanel
           funds={overlap.funds}
           pairs={overlap.pairs}
@@ -347,8 +339,7 @@ export default function Allocation({ loaderData }: Route.ComponentProps) {
   if (view === "rebalance") {
     return (
       <>
-        <ViewTabs value={view} />
-        <UnratedNotice unrated={unrated} className="mb-4" />
+        <UnratedNotice unrated={unrated} />
         <RebalancePanel
           plan={plan}
           hasTarget={hasTarget}
@@ -360,59 +351,134 @@ export default function Allocation({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <ViewTabs value={view} />
-      <UnratedNotice unrated={unrated} className="mb-4" />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-4">
-          <ReadingCard reading={reading} threshold={threshold} />
-          <Card className="p-6">
-            <div className="mb-3.5 text-[11px] uppercase tracking-[0.08em] text-muted">
-              {copy.stats.total}
-            </div>
-            <div className="text-[22px] font-semibold tracking-[-0.02em]">
-              {formatMoney(summary.total)}
-            </div>
-            <div className="mt-4 flex flex-col gap-3">
-              <Line
-                label={copy.stats.leaves}
-                value={String(summary.resolvedLeafCount)}
-              />
-              <Line
-                label={copy.stats.unresolved}
-                value={`${formatPercent(unresolvedShare, 1)} · ${formatMoney(summary.unresolved)}`}
-              />
-              {tail.count > 0 && (
-                <Line
-                  label={copy.stats.tail(tail.count)}
-                  value={`${formatPercent(tail.weight ?? "0", 1)} · ${formatMoney(tail.value)}`}
-                />
-              )}
-            </div>
-            {Number(summary.unresolved) < 0 && (
-              <p className="mt-3 text-[11.5px] leading-normal text-muted">
-                {copy.stats.negativeUnresolved}
-              </p>
-            )}
-          </Card>
-        </div>
-
-        <Card className="min-w-0 p-6">
-          <div className="mb-1 flex flex-wrap items-baseline justify-between gap-3">
-            <h2 className="text-[14px] font-semibold">{copy.title}</h2>
+      <UnratedNotice unrated={unrated} />
+      <ReadingCard reading={reading} threshold={threshold} />
+      <div className="flex flex-wrap gap-x-12 gap-y-11">
+        <Section
+          title={copy.title}
+          label={copy.title}
+          className="min-w-0 flex-[2_1_620px]"
+          actions={
             <Link
               to="/settings"
               title={copy.thresholdEdit}
-              className="flex items-center gap-2 text-[11.5px] text-muted transition-colors hover:text-text"
+              className="flex items-center gap-2 text-[12px] text-muted transition-colors hover:text-text"
             >
               <span>{copy.thresholdMark}</span>
               <span className="font-mono">{formatPercent(threshold, 0)}</span>
             </Link>
-          </div>
-          <p className="mb-4 text-[12.5px] text-muted">{copy.intro}</p>
+          }
+        >
+          <p className="max-w-[80ch] text-[13px] leading-relaxed text-muted">
+            {copy.intro}
+          </p>
           <ExposureBars rows={rows} threshold={threshold} />
-        </Card>
+          <Link
+            to="/settings"
+            className="w-fit text-[13px] text-muted underline decoration-dotted underline-offset-4 transition-colors hover:text-text"
+          >
+            {copy.thresholdEdit}
+          </Link>
+        </Section>
+
+        <Section
+          title={copy.coverage.title}
+          label={copy.coverage.title}
+          className="min-w-0 flex-[1_1_300px]"
+        >
+          <div className="flex items-center gap-6">
+            <CoverageRing
+              share={covered}
+              label={copy.coverage.share(formatPercent(String(covered), 0))}
+              text={formatPercent(String(covered), 0)}
+            />
+            <div className="flex flex-col gap-1.5 text-[13px]">
+              <span>
+                <span className="font-mono">{formatMoney(summary.total)}</span>{" "}
+                <span className="text-muted">{copy.stats.total}</span>
+              </span>
+              <span>
+                <span className="font-mono">
+                  {formatMoney(summary.unresolved)}
+                </span>{" "}
+                <span className="text-muted">{copy.coverage.unresolved}</span>
+              </span>
+            </div>
+          </div>
+          <div className="flex flex-col gap-3 border-t border-border-subtle pt-4">
+            <Line
+              label={copy.stats.leaves}
+              value={String(summary.resolvedLeafCount)}
+            />
+            <Line
+              label={copy.stats.unresolved}
+              value={`${formatPercent(unresolvedShare, 1)} · ${formatMoney(summary.unresolved)}`}
+            />
+            {tail.count > 0 && (
+              <Line
+                label={copy.stats.tail(tail.count)}
+                value={`${formatPercent(tail.weight ?? "0", 1)} · ${formatMoney(tail.value)}`}
+              />
+            )}
+          </div>
+          {Number(summary.unresolved) < 0 && (
+            <p className="text-[12px] leading-relaxed text-muted">
+              {copy.stats.negativeUnresolved}
+            </p>
+          )}
+        </Section>
       </div>
     </>
+  );
+}
+
+function CoverageRing({
+  share,
+  label,
+  text,
+}: {
+  share: number;
+  label: string;
+  text: string;
+}) {
+  const circumference = 2 * Math.PI * 50;
+  return (
+    <svg
+      width="110"
+      height="110"
+      viewBox="0 0 120 120"
+      role="img"
+      aria-label={label}
+      className="shrink-0"
+    >
+      <circle
+        cx="60"
+        cy="60"
+        r="50"
+        fill="none"
+        strokeWidth="12"
+        className="stroke-border-subtle"
+      />
+      <circle
+        cx="60"
+        cy="60"
+        r="50"
+        fill="none"
+        strokeWidth="12"
+        strokeLinecap="round"
+        strokeDasharray={`${share * circumference} ${circumference}`}
+        transform="rotate(-90 60 60)"
+        className="stroke-dn-1"
+      />
+      <text
+        x="60"
+        y="66"
+        textAnchor="middle"
+        className="fill-text font-mono text-[20px]"
+      >
+        {text}
+      </text>
+    </svg>
   );
 }
 
@@ -420,7 +486,7 @@ function Line({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between gap-3 text-[13px]">
       <span className="text-muted">{label}</span>
-      <span className="font-medium tabular-nums">{value}</span>
+      <span className="font-mono">{value}</span>
     </div>
   );
 }

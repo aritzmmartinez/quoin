@@ -1,4 +1,3 @@
-import { Receipt } from "lucide-react";
 import { useNavigation } from "react-router";
 
 import type { Route } from "./+types/realized";
@@ -9,15 +8,17 @@ import {
 } from "~/adapters/persistence";
 import {
   BasisNotice,
-  Card,
   EmptyState,
   Explainer,
+  Icon,
   RealizedTable,
   RealizedViewTabs,
+  Section,
   TaxYearPanel,
   InfoHint,
   signClass,
 } from "~/components";
+import type { Residence } from "~/core/domain";
 import { fiscalYearOf, today } from "~/core/calendar";
 import { computeRealizedGains } from "~/core/projections";
 import { territoryRules } from "~/core/tax";
@@ -31,6 +32,7 @@ import {
   parseLocale,
   parseRealizedSort,
   parseRealizedView,
+  type RealizedView,
   parseTaxYear,
   realizedTotals,
   taxExclusions,
@@ -50,10 +52,21 @@ export function meta({ matches }: Route.MetaArgs) {
   ];
 }
 
+function RealizedActions({ data }: { data: unknown }) {
+  const loaded = data as
+    | { view?: RealizedView; fiscal?: { residence: Residence } }
+    | undefined;
+  if (!loaded?.view || !loaded.fiscal) return null;
+  return (
+    <RealizedViewTabs value={loaded.view} residence={loaded.fiscal.residence} />
+  );
+}
+
 export const handle = {
   title: (t: Copy) => t.realized.title,
   basis: true,
   parent: "/",
+  actions: RealizedActions,
 };
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -127,22 +140,21 @@ export default function Realized({ loaderData }: Route.ComponentProps) {
   if (view === "tax") {
     return (
       <>
-        <header className="mb-4">
-          <RealizedViewTabs value={view} residence={fiscal.residence} />
-        </header>
-        {fiscal.noRate.length > 0 && (
-          <Explainer tone="notice" className="mb-4">
-            {t.common.noRateTax(fiscal.noRate.join(", "))}
-          </Explainer>
-        )}
-        {fiscal.unclassified.length > 0 && (
-          <Explainer tone="notice" className="mb-4">
-            {t.common.unclassifiedTax(
-              fiscal.unclassified.join(", "),
-              territoryRules(fiscal.territory).citations.repurchase,
-            )}
-          </Explainer>
-        )}
+        <div className="flex flex-col gap-3 empty:hidden">
+          {fiscal.noRate.length > 0 && (
+            <Explainer tone="notice">
+              {t.common.noRateTax(fiscal.noRate.join(", "))}
+            </Explainer>
+          )}
+          {fiscal.unclassified.length > 0 && (
+            <Explainer tone="notice">
+              {t.common.unclassifiedTax(
+                fiscal.unclassified.join(", "),
+                territoryRules(fiscal.territory).citations.repurchase,
+              )}
+            </Explainer>
+          )}
+        </div>
         <TaxYearPanel
           years={fiscal.years}
           year={fiscal.year}
@@ -154,25 +166,33 @@ export default function Realized({ loaderData }: Route.ComponentProps) {
     );
   }
 
+  if (totals.count === 0) {
+    return (
+      <EmptyState
+        icon={Icon.realized}
+        title={t.realized.empty.title}
+        body={t.realized.empty.body}
+      />
+    );
+  }
+
   return (
-    <div className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <RealizedViewTabs value={view} residence={fiscal.residence} />
-        <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
-          {totals.count > 0 && (
-            <>
-              <span>
-                <span className="font-mono text-text">{totals.count}</span>{" "}
-                {t.realized.salesNoun(totals.count)}
-              </span>
-              <span
-                className={`font-mono font-medium ${signClass(totals.realizedPnL)}`}
-              >
-                {formatSignedMoney(totals.realizedPnL).text}
-              </span>
-              <span>{t.realized.resultNoun}</span>
-            </>
-          )}
+    <>
+      <BasisNotice {...real} />
+      <section className="flex flex-wrap items-end gap-x-16 gap-y-6">
+        <div className="flex flex-col gap-2">
+          <span className="text-[13px] text-muted">
+            {t.realized.resultNoun}
+          </span>
+          <span
+            className={`font-mono text-[44px] font-extralight leading-none tracking-[-0.03em] ${signClass(totals.realizedPnL)}`}
+          >
+            {formatSignedMoney(totals.realizedPnL).text}
+          </span>
+        </div>
+        <span className="flex items-center gap-2 pb-1 text-[13px] text-muted">
+          <span className="font-mono text-text">{totals.count}</span>
+          {t.realized.salesNoun(totals.count)}
           <InfoHint
             name={t.realized.about}
             label={
@@ -182,28 +202,12 @@ export default function Realized({ loaderData }: Route.ComponentProps) {
               </>
             }
           />
-        </div>
-      </header>
-
-      <BasisNotice {...real} />
-
-      <Card>
-        {totals.count === 0 ? (
-          <EmptyState
-            icon={Receipt}
-            title={t.realized.empty.title}
-            body={t.realized.empty.body}
-          />
-        ) : (
-          <RealizedTable
-            years={years}
-            totals={totals}
-            sort={sort}
-            busy={busy}
-          />
-        )}
-      </Card>
-    </div>
+        </span>
+      </section>
+      <Section label={t.realized.title}>
+        <RealizedTable years={years} totals={totals} sort={sort} busy={busy} />
+      </Section>
+    </>
   );
 }
 

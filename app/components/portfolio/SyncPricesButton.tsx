@@ -1,5 +1,3 @@
-import { RefreshCw } from "lucide-react";
-
 import { useCopy } from "~/lib";
 
 import {
@@ -7,6 +5,7 @@ import {
   type PriceRefreshTarget,
 } from "../settings/use-price-refresh";
 import { Button } from "../ui/Button";
+import { Icon } from "../ui/icons";
 
 export type SyncPricesTarget = PriceRefreshTarget;
 
@@ -21,13 +20,8 @@ export function SyncPricesButton({
   const { refresh, busy } = usePriceRefresh(targets, unmapped);
 
   return (
-    <Button size="sm" onClick={refresh} disabled={busy}>
-      <RefreshCw
-        size={13}
-        strokeWidth={1.75}
-        aria-hidden
-        className={busy ? "animate-spin" : undefined}
-      />
+    <Button onClick={refresh} disabled={busy}>
+      <Icon.sync size={16} className={busy ? "animate-spin" : undefined} />
       {t.instruments.sync.action}
     </Button>
   );

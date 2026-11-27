@@ -1,20 +1,22 @@
 import { useMemo, useState } from "react";
 import {
   Area,
-  CartesianGrid,
   ComposedChart,
-  Legend,
   Line,
+  ReferenceDot,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
+  type TooltipContentProps,
 } from "recharts";
 
-import { useFormat, useZones } from "~/lib";
+import { useCopy, useFormat, useZones } from "~/lib";
 
 import { ChartSkeleton } from "../ui/ChartSkeleton";
-import { legendOrder } from "./legend-order";
+import { AXIS, CURSOR, SERIES } from "./chart-style";
+import { ChartTooltipCard } from "./ChartTooltipCard";
+import { extremesOf } from "./extremes";
 import { startsYear, timeTicks } from "./time-ticks";
 import { useHydrated } from "./use-hydrated";
 
@@ -24,42 +26,18 @@ export interface InvestedVsValueDatum {
   value: number;
 }
 
-const LEGEND_ORDER = legendOrder(["value", "invested"]);
-
-const TOOLTIP_STYLE = {
-  background: "var(--color-surface)",
-  border: "1px solid var(--color-border)",
-  borderRadius: 10,
-  boxShadow: "0 8px 24px rgb(0 0 0 / 0.28)",
-  fontSize: 12,
-  padding: "8px 10px",
-} as const;
-
-const TOOLTIP_LABEL_STYLE = {
-  color: "var(--color-muted)",
-  fontSize: 11,
-  marginBottom: 4,
-} as const;
-
-const TOOLTIP_ITEM_STYLE = { paddingTop: 3, paddingBottom: 3 } as const;
-
-const CURSOR = {
-  stroke: "var(--color-border)",
-  strokeWidth: 1,
-  strokeDasharray: "3 3",
-} as const;
-
 let gradientSeq = 0;
 
 export function InvestedVsValueChart({
   data,
   labels,
-  height = 280,
+  height = 240,
 }: {
   data: readonly InvestedVsValueDatum[];
   labels: { value: string; invested: string };
   height?: number;
 }) {
+  const t = useCopy();
   const { formatMoney, formatInstant, formatTimeTick } = useFormat();
   const { displayZone } = useZones();
   const axisEur = (v: number) => formatMoney(String(v), 0);
@@ -72,88 +50,77 @@ export function InvestedVsValueChart({
       timeTicks(data[0]?.t ?? 0, data[data.length - 1]?.t ?? 0, displayZone),
     [data, displayZone],
   );
+  const extremes = useMemo(() => extremesOf(data, (d) => d.value), [data]);
 
   if (!hydrated) return <ChartSkeleton height={height} />;
+
+  const mark = (label: string, position: "top" | "bottom") => ({
+    value: label,
+    position,
+    fill: "var(--color-muted)",
+    fontSize: 11,
+    fontFamily: "var(--font-mono)",
+  });
+
+  function Card({ active, payload, label }: TooltipContentProps) {
+    const point = payload?.[0]?.payload as InvestedVsValueDatum | undefined;
+    if (!active || !point || typeof label !== "number") return null;
+    return (
+      <ChartTooltipCard title={formatInstant(label)}>
+        <span className="font-mono text-[15px]">
+          {formatMoney(String(point.value))}
+        </span>
+        <span className="font-mono text-[11px] text-muted">
+          {labels.invested} {formatMoney(String(point.invested))}
+        </span>
+      </ChartTooltipCard>
+    );
+  }
 
   return (
     <ResponsiveContainer width="100%" height={height}>
       <ComposedChart
         data={[...data]}
-        margin={{ top: 0, right: 8, bottom: 0, left: 8 }}
+        margin={{ top: 18, right: 12, bottom: 0, left: 4 }}
       >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop
-              offset="0%"
-              stopColor="var(--color-accent)"
-              stopOpacity={0.28}
-            />
-            <stop
-              offset="100%"
-              stopColor="var(--color-accent)"
-              stopOpacity={0}
-            />
+            <stop offset="0%" stopColor={SERIES.main} stopOpacity={0.22} />
+            <stop offset="100%" stopColor={SERIES.main} stopOpacity={0} />
           </linearGradient>
         </defs>
-        <CartesianGrid
-          stroke="var(--color-border)"
-          strokeDasharray="3 5"
-          vertical={false}
-        />
         <XAxis
           dataKey="t"
           type="number"
           scale="time"
           domain={["dataMin", "dataMax"]}
           ticks={ticks}
-          tickFormatter={(t: number, index: number) =>
-            formatTimeTick(t, unit, index === 0 || startsYear(t, displayZone))
+          tickFormatter={(tick: number, index: number) =>
+            formatTimeTick(
+              tick,
+              unit,
+              index === 0 || startsYear(tick, displayZone),
+            )
           }
-          stroke="var(--color-faint)"
-          fontSize={11}
-          fontFamily="var(--font-mono)"
-          tickLine={false}
-          axisLine={false}
+          {...AXIS}
           tickMargin={10}
-          minTickGap={24}
+          minTickGap={32}
         />
         <YAxis
           tickFormatter={axisEur}
-          stroke="var(--color-faint)"
-          fontSize={11}
-          fontFamily="var(--font-mono)"
-          width={64}
-          tickCount={5}
-          tickLine={false}
-          axisLine={false}
+          {...AXIS}
+          width={68}
+          tickCount={4}
           tickMargin={6}
-          domain={[0, "auto"]}
+          domain={["auto", "auto"]}
         />
-        <Tooltip
-          cursor={CURSOR}
-          contentStyle={TOOLTIP_STYLE}
-          labelStyle={TOOLTIP_LABEL_STYLE}
-          itemStyle={TOOLTIP_ITEM_STYLE}
-          labelFormatter={(t) =>
-            typeof t === "number" ? formatInstant(t) : ""
-          }
-          formatter={(value, name) => [formatMoney(String(value)), name]}
-        />
-        <Legend
-          verticalAlign="top"
-          align="left"
-          height={48}
-          iconType="plainline"
-          itemSorter={LEGEND_ORDER}
-          iconSize={14}
-          wrapperStyle={{ fontSize: 12, color: "var(--color-muted)" }}
-        />
+        <Tooltip cursor={CURSOR} content={Card} />
         <Area
           name={labels.value}
           dataKey="value"
           type="linear"
-          stroke="var(--color-accent)"
-          strokeWidth={1.75}
+          stroke={SERIES.main}
+          strokeWidth={2}
           fill={`url(#${gradientId})`}
           isAnimationActive={false}
         />
@@ -161,12 +128,38 @@ export function InvestedVsValueChart({
           name={labels.invested}
           dataKey="invested"
           type="stepAfter"
-          stroke="var(--color-muted)"
+          stroke={SERIES.second}
           strokeWidth={1.5}
-          strokeDasharray="4 4"
+          strokeDasharray={SERIES.dash}
           dot={false}
           isAnimationActive={false}
         />
+        {extremes && (
+          <>
+            <ReferenceDot
+              x={extremes.max.t}
+              y={extremes.max.value}
+              r={3}
+              fill={SERIES.main}
+              stroke="none"
+              label={mark(
+                t.chart.max(formatMoney(String(extremes.max.value), 0)),
+                "top",
+              )}
+            />
+            <ReferenceDot
+              x={extremes.min.t}
+              y={extremes.min.value}
+              r={3}
+              fill={SERIES.main}
+              stroke="none"
+              label={mark(
+                t.chart.min(formatMoney(String(extremes.min.value), 0)),
+                "bottom",
+              )}
+            />
+          </>
+        )}
       </ComposedChart>
     </ResponsiveContainer>
   );

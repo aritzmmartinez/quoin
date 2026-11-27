@@ -1,42 +1,40 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
-  CartesianGrid,
   ComposedChart,
-  Legend,
   Line,
+  ReferenceDot,
   ResponsiveContainer,
   Scatter,
   Tooltip,
   XAxis,
   YAxis,
+  type TooltipContentProps,
 } from "recharts";
 
 import { type Range, rangedSeries, useCopy, useFormat, useZones } from "~/lib";
 
-import { legendOrder } from "../charts/legend-order";
+import { AXIS, CHART_AREA, CURSOR, SERIES } from "../charts/chart-style";
+import { ChartLegend } from "../charts/ChartLegend";
+import { ChartTooltipCard } from "../charts/ChartTooltipCard";
+import { extremesOf } from "../charts/extremes";
 import { startsYear, timeTicks } from "../charts/time-ticks";
 import { useHydrated } from "../charts/use-hydrated";
-import { Card } from "../ui/Card";
 import { ChartSkeleton } from "../ui/ChartSkeleton";
 import { RangeSelector } from "../ui/RangeSelector";
+import { Section } from "../ui/Section";
 import type { PriceChartPoint } from "./price-chart-data";
 import { sinceFirstTrade } from "./since-first-trade";
 
-const LEGEND_ORDER = legendOrder(["price", "avgCost", "buy", "sell"]);
-
-const TOOLTIP_STYLE = {
-  background: "var(--color-surface)",
-  border: "1px solid var(--color-border)",
-  borderRadius: 8,
-  fontSize: 12,
-} as const;
+const HEIGHT = 280;
 
 export function InstrumentPriceChart({
   data,
   unrated = false,
+  className = "",
 }: {
   data: PriceChartPoint[];
   unrated?: boolean;
+  className?: string;
 }) {
   const { formatMoney, formatPrice, formatInstant, formatTimeTick } =
     useFormat();
@@ -54,119 +52,188 @@ export function InstrumentPriceChart({
     1,
   );
   const hasPrice = data.some((d) => d.price !== null);
-  const points = series.kind === "ready" ? series.points : [];
+  const points = useMemo(
+    () => (series.kind === "ready" ? series.points : []),
+    [series],
+  );
   const { unit, ticks } = timeTicks(
     points[0]?.t ?? 0,
     points[points.length - 1]?.t ?? 0,
     displayZone,
   );
+  const extremes = useMemo(
+    () =>
+      extremesOf(
+        points.filter((p) => p.price !== null),
+        (p) => p.price ?? Number.NaN,
+      ),
+    [points],
+  );
+  const lastAvgCost = [...points]
+    .reverse()
+    .find((p) => p.avgCost !== null)?.avgCost;
+
+  const mark = (label: string, position: "top" | "bottom") => ({
+    value: label,
+    position,
+    fill: "var(--color-muted)",
+    fontSize: 11,
+    fontFamily: "var(--font-mono)",
+  });
+
+  function Card({ active, payload, label }: TooltipContentProps) {
+    const point = payload?.[0]?.payload as PriceChartPoint | undefined;
+    if (!active || !point || typeof label !== "number") return null;
+    const trade = point.buy ?? point.sell;
+    return (
+      <ChartTooltipCard title={formatInstant(label)}>
+        {point.price !== null && (
+          <span className="font-mono text-[15px]">
+            {formatPrice(String(point.price))}
+          </span>
+        )}
+        {trade !== null && (
+          <span className="font-mono text-[12px]">
+            {point.buy !== null ? c.buy : c.sell} {formatPrice(String(trade))}
+          </span>
+        )}
+        {point.avgCost !== null && (
+          <span className="font-mono text-[11px] text-muted">
+            {c.avgCost} {formatPrice(String(point.avgCost))}
+          </span>
+        )}
+      </ChartTooltipCard>
+    );
+  }
 
   return (
-    <Card className="mb-6 p-4">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-[14px] font-semibold">{c.title}</h2>
+    <Section label={c.title} className={className}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-[18px] font-medium tracking-tight">{c.title}</h2>
         <RangeSelector value={range} onChange={setRange} />
       </div>
       {!hasPrice && (
-        <p className="mb-2 text-[12px] text-muted">
+        <p className="text-[12px] text-muted">
           {unrated ? t.fx.noClosesInBase : c.noPrice}
         </p>
       )}
-      {series.kind === "empty" ? (
-        <p className="py-10 text-center text-[13px] text-muted">{c.empty}</p>
-      ) : series.kind === "outOfRange" ? (
-        <p className="py-10 text-center text-[13px] text-muted">
-          {t.range.empty}
-        </p>
-      ) : !hydrated ? (
-        <ChartSkeleton height={280} />
-      ) : (
-        <ResponsiveContainer width="100%" height={280}>
-          <ComposedChart
-            data={series.points}
-            margin={{ top: 8, right: 8, bottom: 0, left: 8 }}
-          >
-            <CartesianGrid
-              stroke="var(--color-border)"
-              strokeDasharray="3 3"
-              vertical={false}
-            />
-            <XAxis
-              dataKey="t"
-              type="number"
-              scale="time"
-              domain={["dataMin", "dataMax"]}
-              ticks={ticks}
-              tickFormatter={(t: number, index: number) =>
-                formatTimeTick(
-                  t,
-                  unit,
-                  index === 0 || startsYear(t, displayZone),
-                )
-              }
-              minTickGap={24}
-              padding={{ left: 8 }}
-              stroke="var(--color-muted)"
-              fontSize={11}
-              tickLine={false}
-            />
-            <YAxis
-              tickFormatter={axisEur}
-              stroke="var(--color-muted)"
-              fontSize={11}
-              width={64}
-              tickLine={false}
-              axisLine={false}
-              domain={["auto", "auto"]}
-            />
-            <Tooltip
-              contentStyle={TOOLTIP_STYLE}
-              labelFormatter={(t) =>
-                typeof t === "number" ? formatInstant(t) : ""
-              }
-              formatter={(value, name, item) =>
-                item.dataKey === "t" || value == null
-                  ? null
-                  : [formatPrice(String(value)), name]
-              }
-            />
-            <Legend wrapperStyle={{ fontSize: 12 }} itemSorter={LEGEND_ORDER} />
-            <Line
-              name={c.price}
-              dataKey="price"
-              type="monotone"
-              stroke="var(--color-text)"
-              strokeWidth={1.5}
-              dot={false}
-              connectNulls
-              isAnimationActive={false}
-            />
-            <Line
-              name={c.avgCost}
-              dataKey="avgCost"
-              type="stepAfter"
-              stroke="var(--color-muted)"
-              strokeWidth={1.25}
-              strokeDasharray="4 3"
-              dot={false}
-              connectNulls={false}
-              isAnimationActive={false}
-            />
-            <Scatter
-              name={c.buy}
-              dataKey="buy"
-              fill="var(--color-positive)"
-              isAnimationActive={false}
-            />
-            <Scatter
-              name={c.sell}
-              dataKey="sell"
-              fill="var(--color-negative)"
-              isAnimationActive={false}
-            />
-          </ComposedChart>
-        </ResponsiveContainer>
-      )}
-    </Card>
+      <div className={`${CHART_AREA} relative`}>
+        {lastAvgCost != null && (
+          <span className="absolute left-4 top-3 font-mono text-[11px] text-muted">
+            {c.avgCostAt(formatPrice(String(lastAvgCost)))}
+          </span>
+        )}
+        {series.kind === "empty" ? (
+          <p className="py-24 text-center text-[13px] text-muted">{c.empty}</p>
+        ) : series.kind === "outOfRange" ? (
+          <p className="py-24 text-center text-[13px] text-muted">
+            {t.range.empty}
+          </p>
+        ) : !hydrated ? (
+          <ChartSkeleton height={HEIGHT} />
+        ) : (
+          <ResponsiveContainer width="100%" height={HEIGHT}>
+            <ComposedChart
+              data={series.points}
+              margin={{ top: 24, right: 12, bottom: 0, left: 4 }}
+            >
+              <XAxis
+                dataKey="t"
+                type="number"
+                scale="time"
+                domain={["dataMin", "dataMax"]}
+                ticks={ticks}
+                tickFormatter={(tick: number, index: number) =>
+                  formatTimeTick(
+                    tick,
+                    unit,
+                    index === 0 || startsYear(tick, displayZone),
+                  )
+                }
+                minTickGap={32}
+                padding={{ left: 8 }}
+                {...AXIS}
+                tickMargin={10}
+              />
+              <YAxis
+                tickFormatter={axisEur}
+                {...AXIS}
+                width={68}
+                tickCount={4}
+                domain={["auto", "auto"]}
+              />
+              <Tooltip cursor={CURSOR} content={Card} />
+              <Line
+                name={c.price}
+                dataKey="price"
+                type="monotone"
+                stroke={SERIES.main}
+                strokeWidth={1.5}
+                dot={false}
+                connectNulls
+                isAnimationActive={false}
+              />
+              <Line
+                name={c.avgCost}
+                dataKey="avgCost"
+                type="stepAfter"
+                stroke={SERIES.second}
+                strokeWidth={1.5}
+                strokeDasharray={SERIES.dash}
+                dot={false}
+                connectNulls={false}
+                isAnimationActive={false}
+              />
+              <Scatter
+                name={c.buy}
+                dataKey="buy"
+                fill={SERIES.main}
+                stroke="var(--color-bg)"
+                strokeWidth={1.5}
+                isAnimationActive={false}
+              />
+              <Scatter
+                name={c.sell}
+                dataKey="sell"
+                fill="var(--color-bg)"
+                stroke={SERIES.main}
+                strokeWidth={1.5}
+                isAnimationActive={false}
+              />
+              {extremes && (
+                <>
+                  <ReferenceDot
+                    x={extremes.max.t}
+                    y={extremes.max.value}
+                    r={0}
+                    label={mark(
+                      t.chart.max(formatPrice(String(extremes.max.value))),
+                      "top",
+                    )}
+                  />
+                  <ReferenceDot
+                    x={extremes.min.t}
+                    y={extremes.min.value}
+                    r={0}
+                    label={mark(
+                      t.chart.min(formatPrice(String(extremes.min.value))),
+                      "bottom",
+                    )}
+                  />
+                </>
+              )}
+            </ComposedChart>
+          </ResponsiveContainer>
+        )}
+      </div>
+      <ChartLegend
+        items={[
+          { label: c.price, mark: "line", color: SERIES.main },
+          { label: c.buy, mark: "dot", color: SERIES.main },
+          { label: c.sell, mark: "ring", color: SERIES.main },
+          { label: c.avgCost, mark: "dash", color: SERIES.second },
+        ]}
+      />
+    </Section>
   );
 }

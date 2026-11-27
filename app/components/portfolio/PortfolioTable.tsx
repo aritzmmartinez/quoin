@@ -41,7 +41,6 @@ export function PortfolioTable({
     >
       <div className={TABLE_MIN_WIDTH}>
         <div role="row" className={`${TABLE_HEAD} ${GRID_TEMPLATE}`}>
-          <span />
           {COLUMNS.map((col) => (
             <SortableHeader
               key={col.key}

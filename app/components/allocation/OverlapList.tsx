@@ -1,7 +1,6 @@
 import type { FundOverlapPair } from "~/core/projections";
 import { useCopy, useFormat } from "~/lib";
 
-import { Card } from "../ui/Card";
 import { MeterBar } from "../ui/MeterBar";
 import type { OverlapFund } from "./OverlapPanel";
 
@@ -25,34 +24,37 @@ export function OverlapList({
   );
 
   return (
-    <div className="flex flex-col gap-3">
+    <ul>
       {pairs.map((pair) => (
-        <Card key={`${pair.a}|${pair.b}`} className="min-w-0 p-5">
+        <li
+          key={`${pair.a}|${pair.b}`}
+          className="min-w-0 border-t border-border-subtle py-5"
+        >
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <div className="min-w-0 text-[13px] font-medium">
+            <div className="min-w-0 text-[15px] text-text">
               {copy.contributorPair(
                 nameOf.get(pair.a) ?? pair.a,
                 nameOf.get(pair.b) ?? pair.b,
               )}
             </div>
-            <div className="text-[18px] font-semibold tabular-nums tracking-tight">
+            <div className="font-mono text-[22px] font-light tracking-tight">
               {formatPercent(pair.overlap, 1, { floorNonZero: true })}
             </div>
           </div>
 
-          <div className="mt-2.5">
+          <div className="mt-3">
             <MeterBar
               className="h-2.5"
               segments={[
                 {
                   width: peak === 0 ? 0 : (Number(pair.overlap) / peak) * 100,
-                  color: "var(--color-text)",
+                  color: "var(--color-dn-1)",
                 },
               ]}
             />
           </div>
 
-          <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[11.5px] text-muted">
+          <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[12px] text-muted">
             <span>
               {pair.shared === 0 ? copy.none : copy.shared(pair.shared)}
             </span>
@@ -69,8 +71,8 @@ export function OverlapList({
               </span>
             )}
           </div>
-        </Card>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

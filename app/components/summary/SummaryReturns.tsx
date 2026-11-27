@@ -13,10 +13,7 @@ export interface SummaryReturnsProps {
 
 export function SummaryReturns({
   period,
-  pricedCount,
-  openCount,
-  realBasis = false,
-}: SummaryReturnsProps) {
+}: Pick<SummaryReturnsProps, "period">) {
   const t = useCopy();
   const format = useFormat();
   const r = t.summary.returns;
@@ -24,26 +21,34 @@ export function SummaryReturns({
   const mwr = periodReturnTile(period, "mwr", format, t);
 
   return (
-    <section className="flex flex-col gap-3">
-      <div className="grid grid-cols-2 gap-3">
-        <StatTile
-          label={r.twr}
-          sub={twr.sub}
-          value={twr.value}
-          valueClass={signClass(twr.sign)}
-        />
-        <StatTile
-          label={r.mwr}
-          sub={mwr.sub}
-          value={mwr.value}
-          valueClass={signClass(mwr.sign)}
-        />
-      </div>
-      <p className="text-[12px] leading-relaxed text-muted">
-        {pricedCount < openCount && `${r.coverage(pricedCount, openCount)}. `}
-        {r.note}
-        {realBasis && ` ${r.nominal}`}
-      </p>
-    </section>
+    <>
+      <StatTile
+        label={r.twr}
+        sub={twr.sub}
+        value={twr.value}
+        valueClass={signClass(twr.sign)}
+      />
+      <StatTile
+        label={r.mwr}
+        sub={mwr.sub}
+        value={mwr.value}
+        valueClass={signClass(mwr.sign)}
+      />
+    </>
+  );
+}
+
+export function SummaryReturnsNote({
+  pricedCount,
+  openCount,
+  realBasis = false,
+}: Omit<SummaryReturnsProps, "period">) {
+  const r = useCopy().summary.returns;
+  return (
+    <p className="max-w-[90ch] text-[12px] leading-relaxed text-muted">
+      {pricedCount < openCount && `${r.coverage(pricedCount, openCount)}. `}
+      {r.note}
+      {realBasis && ` ${r.nominal}`}
+    </p>
   );
 }

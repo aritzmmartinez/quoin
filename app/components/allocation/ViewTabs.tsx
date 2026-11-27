@@ -7,7 +7,7 @@ import {
   viewHref,
 } from "~/lib";
 
-import { PillLinks } from "../ui/Segmented";
+import { SegmentedLinks } from "../ui/Segmented";
 
 export function ViewTabs({ value }: { value: AllocationView }) {
   const t = useCopy();
@@ -15,10 +15,9 @@ export function ViewTabs({ value }: { value: AllocationView }) {
   const copy = t.allocation.views;
 
   return (
-    <PillLinks
+    <SegmentedLinks
       label={copy.label}
       value={value}
-      className="mb-4"
       segments={ALLOCATION_VIEWS.map((view) => ({
         key: view,
         label: copy[view],

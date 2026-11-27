@@ -178,7 +178,13 @@ describe("buildRebalancePlan", () => {
     );
 
     expect(plan.offPlan).toEqual([
-      { instrumentId: "OLD", name: "Fondo retirado", value: "250.00" },
+      {
+        instrumentId: "OLD",
+        name: "Fondo retirado",
+        type: "ETF",
+        exposureKind: null,
+        value: "250.00",
+      },
     ]);
     expect(plan.rows.map((r) => r.instrumentId)).toEqual(["A"]);
   });

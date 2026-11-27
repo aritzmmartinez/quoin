@@ -28,10 +28,10 @@ export function movementColumns(showInstrument: boolean): MovementColumnDef[] {
 
 export function movementsGrid(showInstrument: boolean): string {
   return showInstrument
-    ? "grid-cols-[104px_128px_minmax(0,1.4fr)_96px_104px_92px_128px]"
-    : "grid-cols-[104px_minmax(84px,1fr)_96px_104px_92px_128px]";
+    ? "grid-cols-[112px_152px_minmax(0,1.4fr)_112px_112px_96px_128px]"
+    : "grid-cols-[112px_minmax(120px,1fr)_112px_112px_96px_128px]";
 }
 
 export function movementsMinWidth(showInstrument: boolean): string {
-  return showInstrument ? "min-w-[884px]" : "min-w-[688px]";
+  return showInstrument ? "min-w-[920px]" : "min-w-[700px]";
 }

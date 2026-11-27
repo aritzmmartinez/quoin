@@ -71,7 +71,7 @@ export function RealizedTable({
             <TotalsBand
               label={String(year.year)}
               totals={year.totals}
-              className="bg-surface-2 text-muted"
+              className="pt-6 text-muted"
             />
             <ul>
               {year.rows.map((row) => (
@@ -85,7 +85,7 @@ export function RealizedTable({
           <TotalsBand
             label={t.realized.total}
             totals={totals}
-            className="border-t-2 border-border font-medium"
+            className="border-t border-border text-text"
           />
         )}
       </div>
@@ -106,7 +106,7 @@ function TotalsBand({
   const t = useCopy();
   return (
     <div
-      className={`${TABLE_CELLS} ${REALIZED_GRID} min-h-10 border-b border-border-subtle font-mono text-[12.5px] ${className}`}
+      className={`${TABLE_CELLS} ${REALIZED_GRID} min-h-10 border-b border-border-subtle font-mono text-[13px] ${className}`}
     >
       <span className="font-semibold text-text">{label}</span>
       <span className="truncate">{t.realized.sales(totals.count)}</span>
@@ -145,7 +145,7 @@ function RealizedRowItem({ row }: { row: RealizedRow }) {
     <li className={TABLE_DIVIDER}>
       <Link
         to={`/instrument/${encodeURIComponent(row.instrumentId)}`}
-        className={`${TABLE_CELLS} ${REALIZED_GRID} min-h-11 hover:bg-surface-2`}
+        className={`${TABLE_CELLS} ${REALIZED_GRID} min-h-13 hover:bg-surface-2/50`}
       >
         <span className={`${TABLE_NUM} font-normal text-muted`}>
           {formatInstant(row.t)}
@@ -153,7 +153,7 @@ function RealizedRowItem({ row }: { row: RealizedRow }) {
 
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="truncate text-[13px] font-semibold">
+            <span className="truncate text-text">
               {row.name}
             </span>
             <ThesisChip thesis={row.thesis} />

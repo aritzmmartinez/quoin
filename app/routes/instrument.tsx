@@ -3,15 +3,15 @@ import { isRouteErrorResponse, Link } from "react-router";
 import type { Route } from "./+types/instrument";
 
 import Decimal from "decimal.js";
-import { SearchX } from "lucide-react";
 
 import { ErrorBoundary as SharedErrorBoundary } from "~/components/ui/ErrorBoundary";
 import { buttonClass } from "~/components/ui/Button";
 import { ErrorState } from "~/components/ui/ErrorState";
+import { Icon } from "~/components/ui/icons";
 import { Explainer } from "~/components/ui/Explainer";
 import { UnratedNotice } from "~/components/ui/UnratedNotice";
 import {
-  Card,
+  Section,
   InstrumentHeader,
   InstrumentStats,
   MovementsTable,
@@ -139,6 +139,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
       id: instrument.id,
       name: instrument.name,
       type: instrument.type,
+      exposureKind: instrument.exposureKind ?? null,
       thesis: instrument.thesis,
       quantity: quantity.toFixed(),
       price: latest
@@ -173,25 +174,42 @@ export default function Instrument({ loaderData }: Route.ComponentProps) {
   return (
     <>
       <InstrumentHeader instrument={instrument} />
-      <UnratedNotice unrated={unrated} className="mb-4" />
-      <InstrumentStats kpis={kpis} />
-      {unratedCloses > 0 && (
-        <Explainer tone="notice" className="mb-4">
-          {t.fx.unratedCloses(unratedCloses)}
-        </Explainer>
-      )}
-      <InstrumentPriceChart data={priceChartData} unrated={unratedCloses > 0} />
+      <div className="flex flex-col gap-3 empty:hidden">
+        <UnratedNotice unrated={unrated} />
+        {unratedCloses > 0 && (
+          <Explainer tone="notice">
+            {t.fx.unratedCloses(unratedCloses)}
+          </Explainer>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-x-12 gap-y-11">
+        <InstrumentPriceChart
+          data={priceChartData}
+          unrated={unratedCloses > 0}
+          className="min-w-0 flex-[2_1_620px]"
+        />
+        <InstrumentStats
+          kpis={kpis}
+          title={t.instrument.position}
+          className="min-w-0 flex-[1_1_300px]"
+        />
+      </div>
       <InstrumentValueChart data={ivvData} />
-      <Card className="overflow-hidden">
-        <div className="px-gutter pb-3 pt-4 text-[14px] font-semibold">
-          {t.instrument.movements.title}
-        </div>
+      <Section
+        title={t.instrument.movements.title}
+        label={t.instrument.movements.title}
+        actions={
+          <Link to="/movements" className={buttonClass()}>
+            {t.instrument.movements.seeAll}
+          </Link>
+        }
+      >
         <MovementsTable
           rows={movements}
           info={movementsPage}
           showInstrument={false}
         />
-      </Card>
+      </Section>
     </>
   );
 }
@@ -204,7 +222,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 
   return (
     <ErrorState
-      icon={SearchX}
+      icon={Icon.notFound}
       tone="neutral"
       title={t.instrument.notFound.title}
       body={t.instrument.notFound.body}

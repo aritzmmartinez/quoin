@@ -9,12 +9,12 @@ import {
   useRouteLoaderData,
 } from "react-router";
 
-import { SearchX, TriangleAlert } from "lucide-react";
 import { Toaster } from "sonner";
 
 import type { Route } from "./+types/root";
 import { buttonClass } from "~/components/ui/Button";
 import { ErrorState } from "~/components/ui/ErrorState";
+import { Icon } from "~/components/ui/icons";
 import { parseBasis } from "~/lib/basis";
 import { useCopy } from "~/lib/i18n";
 import { parseLocale } from "~/lib/locale";
@@ -35,7 +35,7 @@ export const links: Route.LinksFunction = () => [
   },
   {
     rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap",
+    href: "https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600;700&family=Geist+Mono:wght@200;300;400;500;600;700&display=swap",
   },
 ];
 
@@ -91,7 +91,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   return (
     <main>
       <ErrorState
-        icon={notFound ? SearchX : TriangleAlert}
+        icon={notFound ? Icon.notFound : Icon.alert}
         tone={notFound ? "neutral" : "negative"}
         frame="viewport"
         title={copy.title}

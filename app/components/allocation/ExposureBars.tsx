@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
 
 import { type ExposureRow, isConcentrated, useCopy, useFormat } from "~/lib";
 
+import { Icon } from "../ui/icons";
 import { MeterBar } from "../ui/MeterBar";
 import { TABLE_DIVIDER } from "../ui/table";
 
-const GRID = "grid-cols-[minmax(120px,180px)_minmax(0,1fr)_74px]";
+const GRID = "grid-cols-[minmax(120px,200px)_minmax(0,1fr)_84px]";
 
 export function ExposureBars({
   rows,
@@ -19,9 +19,7 @@ export function ExposureBars({
   const copy = t.allocation;
 
   if (rows.length === 0) {
-    return (
-      <p className="py-10 text-center text-[13px] text-muted">{copy.empty}</p>
-    );
+    return <p className="py-10 text-[13px] text-muted">{copy.empty}</p>;
   }
 
   const peak = rows.reduce((max, r) => Math.max(max, Number(r.weight ?? 0)), 0);
@@ -82,7 +80,7 @@ function Row({
         role={expandable ? "button" : undefined}
         tabIndex={expandable ? 0 : undefined}
         aria-expanded={expandable ? open : undefined}
-        className={`grid ${GRID} items-center gap-3.5 py-row ${expandable ? "cursor-pointer rounded focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-text" : ""}`}
+        className={`grid ${GRID} items-center gap-4 py-row ${expandable ? "cursor-pointer rounded-tile focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-text" : ""}`}
         onClick={expandable ? toggle : undefined}
         onKeyDown={
           expandable
@@ -96,22 +94,20 @@ function Row({
       >
         <div className="flex min-w-0 items-center gap-1">
           {expandable ? (
-            <ChevronDown
-              size={12}
-              strokeWidth={1.75}
-              aria-hidden
+            <Icon.chevronDown
+              size={14}
               className={`shrink-0 text-muted transition-transform ${open ? "" : "-rotate-90"}`}
             />
           ) : (
-            <span className="w-3 shrink-0" aria-hidden />
+            <span className="w-3.5 shrink-0" aria-hidden />
           )}
           <div className="min-w-0">
             <div
-              className={`truncate text-[13px] font-medium ${row.kind === "UNRESOLVED" ? "text-muted" : ""}`}
+              className={`truncate text-[14px] ${row.kind === "UNRESOLVED" ? "text-muted" : "text-text"}`}
             >
               {row.name}
             </div>
-            <div className="truncate text-[10.5px] text-muted">{sub}</div>
+            <div className="truncate text-[12px] text-muted">{sub}</div>
           </div>
         </div>
 
@@ -119,7 +115,7 @@ function Row({
           segments={[
             {
               width: direct,
-              color: hot ? "var(--color-negative)" : "var(--color-text)",
+              color: hot ? "var(--color-negative)" : "var(--color-dn-1)",
             },
             {
               width: via,
@@ -128,17 +124,18 @@ function Row({
             },
           ]}
           marker={(Number(threshold) / scaleMax) * 100}
+          className="h-2.5"
         />
 
         <div className="text-right">
           <div
-            className={`font-mono text-[13px] ${hot ? "font-medium text-negative" : ""}`}
+            className={`font-mono text-[14px] ${hot ? "text-negative" : ""}`}
           >
             {row.weight === null
               ? "—"
               : formatPercent(row.weight, 2, { floorNonZero: true })}
           </div>
-          <div className="font-mono text-[10.5px] text-muted">
+          <div className="font-mono text-[11px] text-muted">
             {formatMoney(row.value)}
           </div>
         </div>
@@ -149,7 +146,7 @@ function Row({
           {row.contributions.map((c) => (
             <li
               key={`${c.instrumentId}-${c.weightInParent ?? "direct"}`}
-              className="flex items-center gap-3 py-0.5 text-[11.5px] text-muted"
+              className="flex items-center gap-3 py-1 text-[12px] text-muted"
             >
               <span className="min-w-0 flex-1 truncate">
                 {c.instrumentName}
@@ -163,7 +160,7 @@ function Row({
                       }),
                     )}
               </span>
-              <span className="w-16 shrink-0 text-right tabular-nums">
+              <span className="w-20 shrink-0 text-right font-mono">
                 {formatMoney(c.value)}
               </span>
             </li>

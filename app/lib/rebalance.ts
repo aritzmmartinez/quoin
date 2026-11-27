@@ -2,7 +2,9 @@ import Decimal from "decimal.js";
 
 import {
   deriveTargetWeights,
+  type ExposureKind,
   type Instrument,
+  type InstrumentType,
   type PortfolioTarget,
 } from "~/core/domain";
 import {
@@ -60,7 +62,13 @@ export function parseContribution(params: URLSearchParams): string | null {
   return parsed.toFixed(2);
 }
 
-export interface RebalanceRow {
+/** What it takes to draw an instrument's mark beside its name. */
+export interface RowInstrument {
+  type: InstrumentType | null;
+  exposureKind: ExposureKind | null;
+}
+
+export interface RebalanceRow extends RowInstrument {
   instrumentId: string;
   name: string;
   amount: string;
@@ -71,7 +79,7 @@ export interface RebalanceRow {
   driftAfter: string;
 }
 
-export interface OffPlanRow {
+export interface OffPlanRow extends RowInstrument {
   instrumentId: string;
   name: string;
   value: string;
@@ -97,6 +105,10 @@ export function buildRebalancePlan(
 ): RebalancePlan {
   const byId = new Map(instruments.map((i) => [i.id, i]));
   const nameOf = (id: string): string => byId.get(id)?.name ?? id;
+  const kindOf = (id: string): RowInstrument => ({
+    type: byId.get(id)?.type ?? null,
+    exposureKind: byId.get(id)?.exposureKind ?? null,
+  });
 
   const held = heldValuesByInstrument(positions, marketValues);
 
@@ -125,6 +137,7 @@ export function buildRebalancePlan(
     offPlan.push({
       instrumentId,
       name: nameOf(instrumentId),
+      ...kindOf(instrumentId),
       value: entry.value.toFixed(2),
     });
   }
@@ -137,6 +150,7 @@ export function buildRebalancePlan(
   const rows: RebalanceRow[] = result.allocations.map((allocation) => ({
     instrumentId: allocation.instrumentId,
     name: nameOf(allocation.instrumentId),
+    ...kindOf(allocation.instrumentId),
     amount: allocation.amount,
     share: total.isZero()
       ? "0"

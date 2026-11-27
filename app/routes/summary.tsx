@@ -1,4 +1,3 @@
-import { LayoutDashboard } from "lucide-react";
 import { data } from "react-router";
 
 import type { Route } from "./+types/summary";
@@ -11,8 +10,8 @@ import {
 import {
   AllocationCard,
   BasisNotice,
-  Card,
   Explainer,
+  IngestModal,
   PortfolioEmpty,
   SetupChecklist,
   SummaryHero,
@@ -23,6 +22,8 @@ import {
   type TopPositionRow,
 } from "~/components";
 import { PortfolioValueChart } from "~/components/summary/PortfolioValueChart";
+import { SummaryReturnsNote } from "~/components/summary/SummaryReturns";
+import { SummaryViews } from "~/components/summary/SummaryViews";
 import {
   computeAllocation,
   computeInvestedVsValueSeries,
@@ -41,6 +42,7 @@ import {
   allocationCategories,
   computeHeroChange,
   type Copy,
+  DASH,
   copyFor,
   copyFromMatches,
   exposureKindLabel,
@@ -77,10 +79,16 @@ export function meta({ matches }: Route.MetaArgs) {
   ];
 }
 
+function SummaryActions({ data }: { data: unknown }) {
+  const positions = (data as { hasPositions?: boolean } | undefined)
+    ?.hasPositions;
+  return positions ? <IngestModal variant="primary" size="md" /> : null;
+}
+
 export const handle = {
   title: (t: Copy) => t.summary.title,
-  range: true,
   basis: true,
+  actions: SummaryActions,
 };
 
 export function headers({ loaderHeaders }: Route.HeadersArgs) {
@@ -138,6 +146,8 @@ export async function loader({ request }: Route.LoaderArgs) {
   ).map((row) => ({
     instrumentId: row.instrumentId,
     name: instrumentsById.get(row.instrumentId)?.name ?? row.instrumentId,
+    type: instrumentsById.get(row.instrumentId)?.type ?? "ETF",
+    exposureKind: instrumentsById.get(row.instrumentId)?.exposureKind ?? null,
     thesis: instrumentsById.get(row.instrumentId)?.thesis ?? "CORE",
     marketValue: row.marketValue,
     weight: row.weight,
@@ -213,6 +223,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   return data(
     {
       summary,
+      hasPositions: summary.pricedCount > 0 || summary.unpricedCount > 0,
       totalContributed: computeTotalContributed(events, real.revalue),
       returns: returns.period,
       ter:
@@ -258,6 +269,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 export default function Summary({ loaderData }: Route.ComponentProps) {
   const {
     summary,
+    hasPositions,
     totalContributed,
     returns,
     opportunity,
@@ -272,37 +284,38 @@ export default function Summary({ loaderData }: Route.ComponentProps) {
     unrated,
   } = loaderData;
   const t = useCopy();
-  const hasPositions = summary.pricedCount > 0 || summary.unpricedCount > 0;
 
   if (!hasPositions) {
-    return (
-      <Card>
-        <PortfolioEmpty />
-      </Card>
-    );
+    return <PortfolioEmpty />;
   }
 
   if (summary.pricedCount === 0) {
     return (
-      <Card>
+      <>
+        <section className="flex flex-col gap-3">
+          <span className="text-[13px] text-muted">{t.summary.hero.label}</span>
+          <span className="font-mono text-[56px] font-extralight leading-none text-muted">
+            {DASH}
+          </span>
+        </section>
         <SetupChecklist
-          icon={LayoutDashboard}
           title={t.setup.screens.summary.title}
           body={t.setup.screens.summary.body}
           steps={[tradesStep(true), pricesStep(false)]}
         />
-      </Card>
+      </>
     );
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <BasisNotice {...real} />
-
-      {noRate.length > 0 && (
-        <Explainer tone="notice">{t.common.noRateExcluded(noRate)}</Explainer>
-      )}
-      <UnratedNotice unrated={unrated} />
+    <>
+      <div className="flex flex-col gap-3 empty:hidden">
+        <BasisNotice {...real} />
+        {noRate.length > 0 && (
+          <Explainer tone="notice">{t.common.noRateExcluded(noRate)}</Explainer>
+        )}
+        <UnratedNotice unrated={unrated} />
+      </div>
 
       <SummaryHero
         totalValue={summary.totalValue}
@@ -314,42 +327,42 @@ export default function Summary({ loaderData }: Route.ComponentProps) {
         hasPositions={summary.pricedCount > 0}
       />
 
-      <PortfolioValueChart
-        data={series}
-        unpricedCount={summary.unpricedCount}
-      />
-
-      <SummaryStats
-        openCost={summary.openCost}
-        totalContributed={totalContributed}
-        unpricedCount={summary.unpricedCount}
-        unpricedCost={summary.unpricedCost}
-        unrealizedPnL={summary.unrealizedPnL}
-        realizedPnL={summary.realizedPnL}
-        positionCount={summary.pricedCount}
-        opportunity={opportunity}
-        ter={ter}
-        realReference={real.active ? real.reference : null}
-      />
-
-      <SummaryReturns
-        period={returns}
-        pricedCount={summary.pricedCount}
-        openCount={summary.pricedCount + summary.unpricedCount}
-        realBasis={real.active}
-      />
-
-      <div
-        className="grid items-stretch gap-3"
-        style={{
-          gridTemplateColumns:
-            "repeat(auto-fit, minmax(min(100%, 420px), 1fr))",
-        }}
-      >
-        <AllocationCard rows={allocation} />
-        <TopPositionsCard rows={top} />
+      <div className="flex flex-col gap-4">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] gap-x-10 gap-y-8">
+          <SummaryStats
+            openCost={summary.openCost}
+            totalContributed={totalContributed}
+            unpricedCount={summary.unpricedCount}
+            unpricedCost={summary.unpricedCost}
+            unrealizedPnL={summary.unrealizedPnL}
+            realizedPnL={summary.realizedPnL}
+            positionCount={summary.pricedCount}
+            realReference={real.active ? real.reference : null}
+          />
+          <SummaryReturns period={returns} />
+        </div>
+        <SummaryReturnsNote
+          pricedCount={summary.pricedCount}
+          openCount={summary.pricedCount + summary.unpricedCount}
+          realBasis={real.active}
+        />
       </div>
-    </div>
+
+      <SummaryViews opportunity={opportunity} ter={ter} />
+
+      <div className="flex flex-wrap gap-x-12 gap-y-11">
+        <PortfolioValueChart
+          data={series}
+          unpricedCount={summary.unpricedCount}
+          className="min-w-0 flex-[2_1_620px]"
+        />
+        <AllocationCard
+          rows={allocation}
+          className="min-w-0 flex-[1_1_300px]"
+        />
+        <TopPositionsCard rows={top} className="min-w-0 flex-[2_1_620px]" />
+      </div>
+    </>
   );
 }
 

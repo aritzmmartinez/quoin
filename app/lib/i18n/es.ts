@@ -1491,7 +1491,8 @@ export const es = {
           "Mismas ventas, con criterio FIFO en vez de AVCO, que es el que exige el IRPF (Ley 35/2006) y no el de la pestaña de Ventas; en criptomonedas, FIFO por activo (DGT V1604-18 y V0975-22). Las pérdidas de acciones y ETF con recompra en los dos meses anteriores o posteriores no computan según el art. 33.5.f, en la proporción recomprada, y se integran cuando se transmiten los recomprados. Esa es la regla de los valores admitidos a negociación en un mercado regulado del EEE o equivalente (EE. UU. incluido, DGT V0778-25); los no admitidos tienen un año (art. 33.5.g), y Quoin no sabe en qué mercado cotiza cada valor. Las criptomonedas no tienen regla de recompra: su pérdida computa entera. Las permutas se valoran por el mayor de los dos valores (art. 37.1.h, DGT V0999-18). La compensación entre bolsas y con años anteriores sigue el art. 49. La aritmética de la recompra sigue las consultas de la DGT V1403-21, V1117-21 y V3282-18.",
       } satisfies Record<Territory, string>,
       yearLabel: "Año fiscal",
-      noYears: "No hay ventas ni rendimientos registrados todavía en ningún año.",
+      noYears:
+        "No hay ventas ni rendimientos registrados todavía en ningún año.",
       summary: {
         netBase: "Base liquidable del ahorro",
         gainsBalance: "Saldo de ganancias y pérdidas",
@@ -1808,6 +1809,7 @@ export const es = {
       building:
         "El valor se irá dibujando conforme el histórico de precio se acumule.",
     },
+    position: "Tu posición",
     movements: {
       title: "Movimientos de este activo",
       seeAll: "Ver todos",

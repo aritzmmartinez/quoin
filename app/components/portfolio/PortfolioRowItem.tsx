@@ -3,79 +3,66 @@ import { Link } from "react-router";
 import { DASH, type PortfolioRow, useCopy, useFormat } from "~/lib";
 
 import { SignedMoney } from "../SignedMoney";
+import { instrumentKindLabel } from "../instrument/instrument-label";
+import { InstrumentMark } from "../ui/InstrumentMark";
 import { ThesisChip } from "../ui/ThesisChip";
-import { TABLE_CELLS, TABLE_DIVIDER, TABLE_NUM } from "../ui/table";
+import { TABLE_NUM, TABLE_ROW } from "../ui/table";
 import { GRID_TEMPLATE } from "./columns";
-
-function ChevronRight() {
-  return (
-    <svg
-      width="14"
-      height="14"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M9 6l6 6-6 6" />
-    </svg>
-  );
-}
 
 export function PortfolioRowItem({ row }: { row: PortfolioRow }) {
   const { formatMoney, formatPrice, formatQuantity, formatPercent } =
     useFormat();
-  const { labels } = useCopy();
+  const t = useCopy();
+  const subject = row.type
+    ? { type: row.type, exposureKind: row.exposureKind, name: row.name }
+    : null;
+
   return (
-    <li className={TABLE_DIVIDER}>
+    <li>
       <Link
         to={`/instrument/${encodeURIComponent(row.instrumentId)}`}
-        className={`${TABLE_CELLS} ${GRID_TEMPLATE} min-h-15.25 hover:bg-surface-2`}
+        className={`${TABLE_ROW} ${GRID_TEMPLATE} hover:bg-surface-2/50`}
       >
-        <span className="grid size-6 place-items-center text-faint">
-          <ChevronRight />
-        </span>
-
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="truncate text-[14px] font-semibold">
-              {row.name}
+        <span className="flex min-w-0 items-center gap-3">
+          {subject ? (
+            <InstrumentMark instrument={subject} />
+          ) : (
+            <InstrumentMark
+              instrument={{ type: "ETF", exposureKind: null, name: row.name }}
+            />
+          )}
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-text">{row.name}</span>
+              <ThesisChip thesis={row.thesis} />
             </span>
-            <ThesisChip thesis={row.thesis} />
-          </div>
-          <div className="mt-1 font-mono text-[11px] text-muted">
-            {row.instrumentId}
-          </div>
-        </div>
-
-        <div className="text-[13px] text-muted">
-          {row.type ? labels.instrumentType[row.type] : DASH}
-        </div>
-        <div className={`${TABLE_NUM} text-right`}>
+            <span className="truncate text-[12px] text-muted">
+              {subject ? instrumentKindLabel(t, subject) : row.instrumentId}
+            </span>
+          </span>
+        </span>
+        <span className={`${TABLE_NUM} text-right text-body`}>
           {formatQuantity(row.quantity)}
-        </div>
-        <div className={`${TABLE_NUM} text-right`}>
+        </span>
+        <span className={`${TABLE_NUM} text-right text-body`}>
           {formatPrice(row.averageCost)}
-        </div>
-        <div className={`${TABLE_NUM} text-right`}>
+        </span>
+        <span className={`${TABLE_NUM} text-right text-body`}>
           {formatMoney(row.costBasis)}
-        </div>
-        <div className={`${TABLE_NUM} text-right`}>
+        </span>
+        <span className={`${TABLE_NUM} text-right`}>
           {row.marketValue !== null ? formatMoney(row.marketValue) : DASH}
-        </div>
-        <div className={`${TABLE_NUM} text-right`}>
+        </span>
+        <span className={`${TABLE_NUM} text-right`}>
           {row.unrealizedPnL !== null ? (
             <SignedMoney value={row.unrealizedPnL} />
           ) : (
             DASH
           )}
-        </div>
-        <div className={`${TABLE_NUM} text-right font-normal text-muted`}>
+        </span>
+        <span className={`${TABLE_NUM} text-right text-muted`}>
           {row.weight !== null ? formatPercent(row.weight) : DASH}
-        </div>
+        </span>
       </Link>
     </li>
   );

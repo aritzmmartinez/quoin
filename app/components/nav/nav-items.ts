@@ -1,33 +1,23 @@
-import {
-  ArrowLeftRight,
-  Boxes,
-  Crosshair,
-  LayoutDashboard,
-  PieChart,
-  Settings,
-  TrendingUp,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+import { Icon, type IconComponent } from "../ui/icons";
 
 import type { Copy } from "~/lib";
 
 export interface NavItem {
   label: string;
-  icon: LucideIcon;
+  icon: IconComponent;
   to: string | null;
   end?: boolean;
 }
 
 export function navItems(t: Copy): readonly NavItem[] {
   return [
-    { label: t.nav.overview, icon: LayoutDashboard, to: "/", end: true },
-    { label: t.nav.portfolio, icon: Wallet, to: "/portfolio" },
-    { label: t.nav.allocation, icon: PieChart, to: "/allocation" },
-    { label: t.nav.movements, icon: ArrowLeftRight, to: "/movements" },
-    { label: t.target.title, icon: Crosshair, to: "/target" },
-    { label: t.projection.title, icon: TrendingUp, to: "/projection" },
-    { label: t.nav.instruments, icon: Boxes, to: "/instruments" },
+    { label: t.nav.overview, icon: Icon.home, to: "/", end: true },
+    { label: t.nav.portfolio, icon: Icon.portfolio, to: "/portfolio" },
+    { label: t.nav.allocation, icon: Icon.allocation, to: "/allocation" },
+    { label: t.nav.movements, icon: Icon.movements, to: "/movements" },
+    { label: t.target.title, icon: Icon.target, to: "/target" },
+    { label: t.projection.title, icon: Icon.projection, to: "/projection" },
+    { label: t.nav.instruments, icon: Icon.instruments, to: "/instruments" },
   ];
 }
 
@@ -39,7 +29,7 @@ export function navItemFor(
 }
 
 export function systemItems(t: Copy): readonly NavItem[] {
-  return [{ label: t.settings.title, icon: Settings, to: "/settings" }];
+  return [{ label: t.settings.title, icon: Icon.settings, to: "/settings" }];
 }
 
 export interface NavGroup {
@@ -55,15 +45,24 @@ export function navGroups(t: Copy): readonly NavGroup[] {
   ];
 }
 
+export function showsSummarySubviews(parent: string | undefined): boolean {
+  return parent === "/";
+}
+
 export interface SubView {
   label: string;
   to: string;
+  icon: IconComponent;
 }
 
 export function summarySubviews(t: Copy): readonly SubView[] {
   return [
-    { label: t.realized.title, to: "/realized" },
-    { label: t.opportunity.title, to: "/opportunity-cost" },
-    { label: t.ter.title, to: "/ter-cost" },
+    { label: t.realized.title, to: "/realized", icon: Icon.realized },
+    {
+      label: t.opportunity.title,
+      to: "/opportunity-cost",
+      icon: Icon.opportunityCost,
+    },
+    { label: t.ter.title, to: "/ter-cost", icon: Icon.ter },
   ];
 }

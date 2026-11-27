@@ -1798,6 +1798,7 @@ export const en: Copy = {
       value: "Value",
       building: "The value line draws itself as the price history accumulates.",
     },
+    position: "Your position",
     movements: {
       title: "Movements for this asset",
       seeAll: "See all",

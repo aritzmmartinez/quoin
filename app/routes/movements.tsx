@@ -1,4 +1,3 @@
-import { ArrowLeftRight } from "lucide-react";
 import { useNavigation } from "react-router";
 
 import type { Route } from "./+types/movements";
@@ -7,16 +6,23 @@ import {
   PrismaInstrumentRepository,
   PrismaLedgerRepository,
 } from "~/adapters/persistence";
-import { Card, EmptyState, IngestModal, MovementsTable } from "~/components";
+import {
+  EmptyState,
+  Explainer,
+  Icon,
+  IngestModal,
+  MovementsTable,
+  Section,
+} from "~/components";
 import {
   type Copy,
   copyFromMatches,
+  type Format,
   netCashFlow,
   paginate,
   parsePage,
   toMovementRows,
   useCopy,
-  useFormat,
 } from "~/lib";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -27,7 +33,23 @@ export function meta({ matches }: Route.MetaArgs) {
   ];
 }
 
-export const handle = { title: (t: Copy) => t.movements.title };
+type MovementsData = Awaited<ReturnType<typeof loader>>;
+
+function MovementsActions({ data }: { data: unknown }) {
+  const { info } = data as MovementsData;
+  return info.total > 0 ? <IngestModal variant="primary" size="md" /> : null;
+}
+
+export const handle = {
+  title: (t: Copy) => t.movements.title,
+  subtitle: (t: Copy, data: unknown, f: Format) => {
+    const { info, net } = data as MovementsData;
+    return info.total > 0
+      ? t.movements.summary(info.total, f.formatMoney(net))
+      : null;
+  },
+  actions: MovementsActions,
+};
 
 export async function loader({ request }: Route.LoaderArgs) {
   const page = parsePage(new URL(request.url).searchParams);
@@ -48,43 +70,31 @@ export async function loader({ request }: Route.LoaderArgs) {
 }
 
 export default function Movements({ loaderData }: Route.ComponentProps) {
-  const { formatMoney } = useFormat();
   const t = useCopy();
-  const { rows, info, net } = loaderData;
+  const { rows, info } = loaderData;
   const navigation = useNavigation();
   const busy = navigation.state === "loading";
 
-  return (
-    <>
-      <header className="mb-4">
-        {info.total > 0 && (
-          <>
-            <span className="text-[13px] text-muted">
-              {t.movements.summary(info.total, formatMoney(net))}
-            </span>
-            <p className="mt-1 text-[12px] text-muted">
-              {t.movements.amountHint}
-            </p>
-          </>
-        )}
-      </header>
-
-      <Card
-        className={`overflow-hidden transition-opacity ${busy ? "opacity-60" : ""}`}
+  if (info.total === 0) {
+    return (
+      <EmptyState
+        icon={Icon.movements}
+        title={t.movements.emptyScreen.title}
+        body={t.movements.emptyScreen.body}
       >
-        {info.total === 0 ? (
-          <EmptyState
-            icon={ArrowLeftRight}
-            title={t.movements.emptyScreen.title}
-            body={t.movements.emptyScreen.body}
-          >
-            <IngestModal variant="primary" size="md" />
-          </EmptyState>
-        ) : (
-          <MovementsTable rows={rows} info={info} />
-        )}
-      </Card>
-    </>
+        <IngestModal variant="primary" size="md" />
+      </EmptyState>
+    );
+  }
+
+  return (
+    <Section
+      label={t.movements.title}
+      className={`transition-opacity ${busy ? "opacity-60" : ""}`}
+    >
+      <MovementsTable rows={rows} info={info} />
+      <Explainer tone="footnote">{t.movements.amountHint}</Explainer>
+    </Section>
   );
 }
 

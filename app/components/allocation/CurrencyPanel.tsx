@@ -1,11 +1,11 @@
 import type { CurrencyExposure } from "~/core/projections";
-import { useCopy, useFormat } from "~/lib";
+import { DASH, useCopy, useFormat } from "~/lib";
 
-import { Card } from "../ui/Card";
-import { MeterBar } from "../ui/MeterBar";
+import { categoryFill } from "../charts/palette";
+import { Icon } from "../ui/icons";
+import { Section } from "../ui/Section";
 import { StatTile } from "../ui/StatTile";
-
-const GRID = "grid-cols-[minmax(64px,88px)_minmax(0,1fr)_74px]";
+import { TABLE_NUM, TABLE_ROW } from "../ui/table";
 
 export function CurrencyPanel({
   exposure,
@@ -19,11 +19,7 @@ export function CurrencyPanel({
   const copy = t.currency;
 
   if (exposure.buckets.length === 0) {
-    return (
-      <Card className="p-6">
-        <p className="py-10 text-center text-[13px] text-muted">{copy.empty}</p>
-      </Card>
-    );
+    return <p className="py-10 text-[14px] text-muted">{copy.empty}</p>;
   }
 
   const share = (value: string): string =>
@@ -31,100 +27,103 @@ export function CurrencyPanel({
       ? "0"
       : String(Number(value) / Number(exposure.total));
 
-  const peak = exposure.buckets.reduce(
-    (max, bucket) => Math.max(max, Math.abs(Number(bucket.weight ?? 0))),
-    0,
-  );
-  const scaleMax = peak * 1.15;
-
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid gap-3 sm:grid-cols-3">
+    <>
+      <section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] gap-x-10 gap-y-8">
         <StatTile
-          label={copy.stats.base}
-          value={formatPercent(share(exposure.base), 1)}
-          sub={formatMoney(exposure.base)}
-        />
-        <StatTile
+          tone="raised"
+          size="lg"
           label={copy.stats.foreign}
           value={formatPercent(share(exposure.foreign), 1)}
           sub={formatMoney(exposure.foreign)}
         />
         <StatTile
+          tone="raised"
+          size="lg"
+          label={copy.stats.base}
+          value={formatPercent(share(exposure.base), 1)}
+          sub={formatMoney(exposure.base)}
+        />
+        <StatTile
+          tone="raised"
+          size="lg"
           label={copy.stats.unresolved}
           value={formatPercent(share(exposure.unresolved), 1)}
           sub={formatMoney(exposure.unresolved)}
         />
-      </div>
+      </section>
 
-      <Card className="min-w-0 p-6">
-        <h2 className="mb-1 text-[14px] font-semibold">{copy.title}</h2>
-        <p className="mb-4 text-[12.5px] leading-normal text-muted">
+      <Section title={copy.title} label={copy.title}>
+        <p className="max-w-[80ch] text-[13px] leading-relaxed text-muted">
           {copy.intro}
         </p>
 
-        <div>
-          {exposure.buckets.map((bucket) => (
-            <div
-              key={bucket.currency ?? "unresolved"}
-              className={`grid ${GRID} items-center gap-3.5 border-b border-border py-row last:border-b-0`}
-            >
-              <div
-                className={`truncate text-[13px] font-medium ${bucket.currency === null ? "text-muted" : "tabular-nums"}`}
-              >
-                {bucket.currency ?? copy.unresolvedLabel}
-              </div>
-
-              <MeterBar
-                segments={[
-                  {
-                    width:
-                      scaleMax === 0
-                        ? 0
-                        : (Math.abs(Number(bucket.weight ?? 0)) / scaleMax) *
-                          100,
-                    color:
-                      bucket.currency === null
-                        ? "var(--color-dn-4)"
-                        : "var(--color-text)",
-                  },
-                ]}
+        <div aria-hidden className="flex h-16 gap-1.5">
+          {exposure.buckets.map((bucket, index) => {
+            const fill =
+              bucket.currency === null
+                ? { color: "var(--color-dn-4)", hatched: true }
+                : categoryFill(index);
+            return (
+              <span
+                key={bucket.currency ?? "unresolved"}
+                className={`min-w-1.5 rounded-2xl ${fill.hatched ? "hatch ring-1 ring-inset ring-muted" : ""}`}
+                style={{
+                  flexGrow: Math.max(Number(bucket.weight ?? 0), 0),
+                  backgroundColor: fill.color,
+                }}
               />
-
-              <div className="text-right">
-                <div className="text-[13px] tabular-nums">
-                  {bucket.weight === null
-                    ? "—"
-                    : formatPercent(bucket.weight, 2, { floorNonZero: true })}
-                </div>
-                <div className="text-[10.5px] tabular-nums text-muted">
-                  {formatMoney(bucket.value)}
-                </div>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
+        <ul>
+          {exposure.buckets.map((bucket) => (
+            <li
+              key={bucket.currency ?? "unresolved"}
+              className={`${TABLE_ROW} grid-cols-[minmax(0,1fr)_120px_88px]`}
+            >
+              <span
+                className={`truncate ${bucket.currency === null ? "text-muted" : "font-mono text-text"}`}
+              >
+                {bucket.currency ?? copy.unresolvedLabel}
+              </span>
+              <span className={`${TABLE_NUM} text-right text-muted`}>
+                {formatMoney(bucket.value)}
+              </span>
+              <span className={`${TABLE_NUM} text-right`}>
+                {bucket.weight === null
+                  ? DASH
+                  : formatPercent(bucket.weight, 2, { floorNonZero: true })}
+              </span>
+            </li>
+          ))}
+        </ul>
+
         {hedgedCount > 0 && (
-          <p className="mt-4 text-[11.5px] leading-normal text-muted">
+          <p className="text-[12px] leading-relaxed text-muted">
             {copy.hedged(hedgedCount)}
           </p>
         )}
 
         {Number(exposure.unresolved) !== 0 && (
-          <details className="mt-4 border-t border-border pt-3">
-            <summary className="cursor-pointer text-[12px] font-medium text-muted">
+          <details className="group border-t border-border-subtle pt-4">
+            <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[13px] text-body [&::-webkit-details-marker]:hidden">
+              <Icon.chevronDown
+                size={14}
+                className="-rotate-90 transition-transform group-open:rotate-0"
+              />
               {copy.unresolvedTitle}
             </summary>
-            <p className="mt-2 text-[11.5px] leading-normal text-muted">
+            <p className="mt-2 text-[13px] leading-relaxed text-muted">
               {copy.unresolvedBody}
             </p>
-            <p className="mt-2 text-[11.5px] leading-normal text-muted">
+            <p className="mt-2 text-[13px] leading-relaxed text-muted">
               {copy.unresolvedFix}
             </p>
           </details>
         )}
-      </Card>
-    </div>
+      </Section>
+    </>
   );
 }
