@@ -9,7 +9,7 @@ export function ThesisChip({ thesis }: { thesis: Thesis }) {
   return (
     <span
       title={labels.thesisDescription[thesis]}
-      className="shrink-0 rounded-md border border-border px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted"
+      className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted"
     >
       {labels.thesis[thesis]}
     </span>

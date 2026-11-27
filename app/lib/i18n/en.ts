@@ -157,8 +157,15 @@ export const en: Copy = {
       "Sunday",
     ],
   },
+  steps: {
+    label: "Steps",
+    done: " (done)",
+    current: " (current step)",
+    goTo: (label: string): string => `Back to “${label}”`,
+  },
   nav: {
     brand: "Quoin",
+    home: "Quoin, go to the overview",
     overview: "Summary",
     portfolio: "Portfolio",
     allocation: "Allocation",
@@ -388,6 +395,8 @@ export const en: Copy = {
   glossary: {
     open: "Glossary of terms",
     title: "Glossary",
+    search: "Search a term",
+    noResults: "No term matches the search.",
     terms: [
       {
         term: "Unrealised and realised result",
@@ -490,6 +499,8 @@ export const en: Copy = {
   },
   chart: {
     loading: "Loading chart",
+    max: (value: string): string => `high ${value}`,
+    min: (value: string): string => `low ${value}`,
   },
   basis: {
     label: "Calculation basis",
@@ -533,6 +544,7 @@ export const en: Copy = {
   },
   summary: {
     title: "Summary",
+    moreViews: "More overview views",
     hero: {
       label: "Total portfolio value",
       rangeLabel: (range: string): string => `in ${range}`,
@@ -638,6 +650,12 @@ export const en: Copy = {
     direct: "direct position",
     insideFund: (weight: string): string => `${weight} of the fund`,
     empty: "No exposure to show. Import trades and sync prices.",
+    coverage: {
+      title: "Breakdown coverage",
+      resolved: "resolved",
+      unresolved: "not broken down",
+      share: (pct: string): string => `${pct} of the portfolio broken down`,
+    },
     reading: {
       title: "Reading",
       lead: "Your largest concentration is ",
@@ -1476,6 +1494,7 @@ export const en: Copy = {
           "Withholdings are payments on account of the whole income tax, not only of the savings base, and are not subtracted from the tax. This adds up what was withheld this year on interest and dividends paid in cash and on Trade Republic's saveback, with no split between Spanish and foreign withholdings.",
         interestWithoutWithholding:
           "Some interest this year has no recorded withholding. Interest imported before this version may lack its withholding even if it had one: check it against the broker's statement.",
+        scaleBar: "Savings scale · where your base falls",
         scale: (source: string): string => `Scale applied: ${source}.`,
         scaleInForce: (year: number, territory: string): string =>
           `The ${territory} scale in force since ${year} applies. If a new one is approved for this year, the tax will change.`,
@@ -1766,6 +1785,7 @@ export const en: Copy = {
       title: "Price and trades",
       price: "Price",
       avgCost: "Average cost",
+      avgCostAt: (value: string): string => `Your average cost · ${value}`,
       buy: "Buy",
       sell: "Sell",
       empty: "No trades recorded.",
@@ -1780,6 +1800,7 @@ export const en: Copy = {
     },
     movements: {
       title: "Movements for this asset",
+      seeAll: "See all",
     },
     notFound: {
       title: "Instrument not found",

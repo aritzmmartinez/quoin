@@ -185,8 +185,15 @@ export const es = {
       "domingo",
     ],
   },
+  steps: {
+    label: "Pasos",
+    done: " (hecho)",
+    current: " (paso actual)",
+    goTo: (label: string): string => `Volver a «${label}»`,
+  },
   nav: {
     brand: "Quoin",
+    home: "Quoin, ir al resumen",
     overview: "Resumen",
     portfolio: "Cartera",
     allocation: "Asignación",
@@ -414,6 +421,8 @@ export const es = {
   glossary: {
     open: "Glosario de términos",
     title: "Glosario",
+    search: "Buscar un término",
+    noResults: "Ningún término coincide con la búsqueda.",
     terms: [
       {
         term: "Resultado latente y realizado",
@@ -519,6 +528,8 @@ export const es = {
   },
   chart: {
     loading: "Cargando gráfico",
+    max: (value: string): string => `máx ${value}`,
+    min: (value: string): string => `mín ${value}`,
   },
   basis: {
     label: "Base de cálculo",
@@ -562,6 +573,7 @@ export const es = {
   },
   summary: {
     title: "Resumen",
+    moreViews: "Más vistas del resumen",
     hero: {
       label: "Valor total de la cartera",
       rangeLabel: (range: string): string => `en ${range}`,
@@ -668,6 +680,12 @@ export const es = {
     insideFund: (weight: string): string => `${weight} del fondo`,
     empty:
       "Sin exposición que mostrar. Importa operaciones y sincroniza precios.",
+    coverage: {
+      title: "Cobertura del desglose",
+      resolved: "resuelto",
+      unresolved: "sin desglosar",
+      share: (pct: string): string => `${pct} de la cartera desglosado`,
+    },
     reading: {
       title: "Lectura",
       lead: "Tu mayor concentración es ",
@@ -1490,6 +1508,7 @@ export const es = {
           "Las retenciones son pagos a cuenta de todo el IRPF, no solo de la base del ahorro, y no se restan de la cuota. Suma lo retenido este año en intereses y dividendos cobrados en efectivo y en el saveback de Trade Republic, sin separar retenciones españolas y extranjeras.",
         interestWithoutWithholding:
           "Algún interés de este año no tiene retención registrada. Los intereses importados antes de esta versión pueden no traer su retención aunque la tuvieran: compruébalos con el extracto del bróker.",
+        scaleBar: "Escala del ahorro · dónde cae tu base",
         scale: (source: string): string => `Escala aplicada: ${source}.`,
         scaleInForce: (year: number, territory: string): string =>
           `Se aplica la escala vigente desde ${year} en ${territory}. Si se aprueba una nueva para este año, la cuota cambiará.`,
@@ -1775,6 +1794,7 @@ export const es = {
       title: "Precio y operaciones",
       price: "Precio",
       avgCost: "Coste medio",
+      avgCostAt: (value: string): string => `Tu coste medio · ${value}`,
       buy: "Compra",
       sell: "Venta",
       empty: "Sin operaciones registradas.",
@@ -1790,6 +1810,7 @@ export const es = {
     },
     movements: {
       title: "Movimientos de este activo",
+      seeAll: "Ver todos",
     },
     notFound: {
       title: "Instrumento no encontrado",

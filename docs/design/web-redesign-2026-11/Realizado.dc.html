@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Quoin · Realizado</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0a0a0b}
+a{color:#c9c9cf;text-decoration:none}a:hover{color:#ffffff}
+.mono{font-family:'Geist Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.muted{color:#8b8b93}.pos{color:#00d68f}.neg{color:#ff4757}.r{text-align:right}
+.card{border-top:1px solid #1f1f24;padding:22px 0 0;box-sizing:border-box;min-width:0;display:flex;flex-direction:column;gap:18px}
+.h2{margin:0;font-size:18px;font-weight:500}
+.pill{height:36px;padding:0 16px;border-radius:999px;border:1px solid #26262a;background:transparent;color:#c9c9cf;font:inherit;font-size:13px;display:inline-flex;align-items:center;gap:8px;box-sizing:border-box}
+.pill-on{background:#f2f2f4;color:#0a0a0b;border-color:#f2f2f4;font-weight:500}
+.seg{display:inline-flex;padding:4px;border-radius:999px;background:#0a0a0b;border:1px solid #1f1f24}
+.seg button{height:30px;padding:0 13px;border-radius:999px;border:none;background:transparent;color:#8b8b93;font:inherit;font-size:13px}
+.seg .on{background:#f2f2f4;color:#0a0a0b;font-weight:500}
+.hatch{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 1px,transparent 1px 8px)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{font-weight:400;font-size:12px;color:#8b8b93;text-align:left;padding:8px 14px 8px 0}
+.tbl td{border-top:1px solid #1f1f24;padding:13px 14px 13px 0}
+.av{width:36px;height:36px;border-radius:999px;background:#1a1a1e;border:1px solid #26262a;display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:#c9c9cf;flex:none}
+.lbl{font-size:12px;color:#8b8b93}
+.tile{border-radius:12px}
+.cols{display:flex;flex-wrap:wrap;gap:44px 48px}.cols>*{flex:1 1 300px;min-width:0}.cols>.s2{flex:2 1 620px}.cols>.s3{flex:1 1 100%}
+.cols4{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:32px 40px}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0a0a0b; color: #ffffff; font-family: 'Geist', ui-sans-serif, system-ui, sans-serif; display: flex; flex-wrap: wrap">
+<dc-import name="Sidebar" active="realizado" hint-size="264px,900px"></dc-import>
+<main style="flex: 999 1 560px; min-width: 0; padding: 28px 40px 48px 32px; box-sizing: border-box">
+<div style="max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 44px">
+<a href="Main.dc.html" class="muted" style="font-size: 13px; display: inline-flex; align-items: center; gap: 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6C15 6 9.00001 10.4189 9 12C8.99999 13.5812 15 18 15 18"/></svg>Resumen</a>
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: -12px">
+<div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-size: 28px; font-weight: 400; letter-spacing: -0.01em">Realizado</h1><span class="muted" style="font-size: 13px">Residencia fiscal: Bizkaia · NF 13/2013</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px"><div class="seg" role="group" aria-label="Vista"><button>Ventas</button><button class="on" aria-pressed="true">Fiscal</button></div><div class="seg" role="group" aria-label="Año fiscal"><button>2024</button><button>2025</button><button class="on" aria-pressed="true">2026</button></div></div>
+</header>
+
+<div class="cols">
+<section class="card s2" aria-label="Base y cuota" style="gap: 24px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 8px"><span class="lbl">Base del ahorro 2026</span><span class="mono" style="font-size: 44px; font-weight: 200; letter-spacing: -0.02em">1.245,30 €</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-end"><span class="lbl">Cuota estimada</span><span class="mono" style="font-size: 44px; font-weight: 200; letter-spacing: -0.02em">249,06 €</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span class="lbl">Escala del ahorro de Bizkaia · dónde cae tu base</span>
+<div style="display: flex; gap: 4px; height: 40px">
+<div style="flex: 25; border-radius: 12px 4px 4px 12px; background: #26262a; position: relative; overflow: hidden"><div style="position: absolute; inset: 0 50% 0 0; background: #f2f2f4"></div><span class="mono" style="position: absolute; right: 8px; top: 11px; font-size: 12px; color: #8b8b93">20 %</span></div>
+<div style="flex: 75; border-radius: 4px; background: #1f1f24; position: relative"><span class="mono" style="position: absolute; left: 8px; top: 11px; font-size: 12px; color: #8b8b93">21 %</span></div>
+<div style="flex: 50; border-radius: 4px; background: #1a1a1e; position: relative"><span class="mono" style="position: absolute; left: 8px; top: 11px; font-size: 12px; color: #8b8b93">22 %</span></div>
+<div style="flex: 60; border-radius: 4px 12px 12px 4px; background: #151518; border: 1px solid #1f1f24; position: relative"><span class="mono" style="position: absolute; left: 8px; top: 11px; font-size: 12px; color: #8b8b93">23–25 %</span></div>
+</div>
+<div class="mono" style="display: flex; justify-content: space-between; font-size: 11px; color: #8b8b93"><span>0</span><span>2.500</span><span>10.000</span><span>15.000</span><span>30.000 €</span></div>
+</div>
+</section>
+
+<section class="card" aria-label="Retenciones">
+<h2 class="h2">Retenciones</h2>
+<span class="mono" style="font-size: 30px; font-weight: 300">43,10 €</span>
+<p class="muted" style="margin: 0; font-size: 13px; line-height: 1.55">Retenido por Trade Republic sobre intereses y saveback. Se muestra aparte: no se resta de la cuota.</p>
+</section>
+
+<section class="card" aria-label="Ganancias y pérdidas patrimoniales">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 class="h2">Ganancias y pérdidas</h2><span class="mono">1.018,40 €</span></div>
+<div style="display: flex; flex-direction: column; gap: 12px; font-size: 14px">
+<div style="display: flex; justify-content: space-between"><span style="color: #c9c9cf">Ganancias</span><span class="mono pos">+1.249,60 €</span></div>
+<div style="display: flex; justify-content: space-between"><span style="color: #c9c9cf">Pérdidas computables</span><span class="mono neg">−222,80 €</span></div>
+<div style="display: flex; justify-content: space-between"><span style="color: #c9c9cf">Diferidas por recompra</span><span class="mono muted">8,40 €</span></div>
+<div style="display: flex; justify-content: space-between"><span style="color: #c9c9cf">Pendiente de años anteriores</span><span class="mono muted">−0,18 €</span></div>
+</div>
+</section>
+
+<section class="card" aria-label="Rendimientos del ahorro">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 class="h2">Rendimientos del ahorro</h2><span class="mono">226,90 €</span></div>
+<div style="display: flex; flex-direction: column; gap: 12px; font-size: 14px">
+<div style="display: flex; justify-content: space-between"><span style="color: #c9c9cf">Intereses</span><span class="mono">214,30 €</span></div>
+<div style="display: flex; justify-content: space-between"><span style="color: #c9c9cf">Saveback</span><span class="mono">12,60 €</span></div>
+<div style="display: flex; justify-content: space-between"><span style="color: #c9c9cf">Dividendos</span><span class="mono muted">18,40 € exentos</span></div>
+</div>
+<div style="height: 6px; border-radius: 999px; background: #1f1f24; overflow: hidden"><div style="width: 1.2%; height: 100%; background: #f2f2f4"></div></div>
+<span class="lbl">Exención de dividendos: 18,40 de 1.500 € usados</span>
+</section>
+
+<section class="card" aria-label="Cómo se calcula">
+<h2 class="h2">Cómo se calcula</h2>
+<p class="muted" style="margin: 0; font-size: 13px; line-height: 1.6">Dos bolsas que no se cruzan, cada una con cuatro años para compensar pérdidas. FIFO por activo y regla de recompra de dos meses (art. 43). Es una estimación: no sustituye a tu declaración.</p>
+<a href="#" class="pill" style="align-self: flex-start">Sobre el criterio fiscal</a>
+</section>
+
+<section class="card s3" aria-label="Ventas de 2026" style="gap: 6px">
+<h2 class="h2">Ventas de 2026</h2>
+<div style="overflow-x: auto"><table class="tbl" style="min-width: 760px">
+<thead><tr><th>Fecha</th><th>Instrumento</th><th class="r">Uds</th><th class="r">Coste</th><th class="r">Resultado</th><th class="r">%</th></tr></thead>
+<tbody>
+<tr><td class="mono" style="color: #c9c9cf; white-space: nowrap">20 nov</td><td>Novo Nordisk</td><td class="mono r" style="color: #c9c9cf">12,0000</td><td class="mono r" style="color: #c9c9cf">1.004,20 €</td><td class="mono r neg">−257,40 €</td><td class="mono r neg">−25,6 %</td></tr>
+<tr><td class="mono" style="color: #c9c9cf; white-space: nowrap">20 nov</td><td>McDonald's</td><td class="mono r" style="color: #c9c9cf">6,0000</td><td class="mono r" style="color: #c9c9cf">1.120,40 €</td><td class="mono r pos">+501,80 €</td><td class="mono r pos">+44,8 %</td></tr>
+<tr><td class="mono" style="color: #c9c9cf; white-space: nowrap">8 may</td><td>Bitcoin <span class="pill" style="height: 22px; padding: 0 8px; font-size: 11px; margin-left: 8px">Diferida por recompra</span></td><td class="mono r" style="color: #c9c9cf">0,00019800</td><td class="mono r" style="color: #c9c9cf">20,78 €</td><td class="mono r neg">−8,40 €</td><td class="mono r neg">−40,4 %</td></tr>
+<tr><td class="mono" style="color: #c9c9cf; white-space: nowrap">20 ago</td><td>Ethereum → Bitcoin <span class="lbl" style="margin-left: 8px">permuta</span></td><td class="mono r" style="color: #c9c9cf">0,10200000</td><td class="mono r" style="color: #c9c9cf">290,10 €</td><td class="mono r neg">−0,75 €</td><td class="mono r neg">−0,3 %</td></tr>
+</tbody></table></div>
+</section>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1480}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

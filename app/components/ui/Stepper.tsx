@@ -1,5 +1,17 @@
-const STEP =
-  "flex size-8 items-center justify-center text-muted transition-colors enabled:hover:text-text disabled:opacity-40";
+import { Icon } from "./icons";
+
+const SIZE = {
+  md: {
+    step: "size-9",
+    glyph: 14,
+    output: "min-w-16 text-[14px]",
+  },
+  lg: {
+    step: "size-12",
+    glyph: 18,
+    output: "min-w-28 text-[44px] font-extralight",
+  },
+} as const;
 
 export function Stepper({
   value,
@@ -10,6 +22,7 @@ export function Stepper({
   label,
   decreaseLabel,
   increaseLabel,
+  size = "md",
 }: {
   value: number;
   min: number;
@@ -19,35 +32,25 @@ export function Stepper({
   label: string;
   decreaseLabel: string;
   increaseLabel: string;
+  size?: keyof typeof SIZE;
 }) {
+  const { step, glyph, output } = SIZE[size];
+  const button = `flex ${step} shrink-0 items-center justify-center rounded-full border border-border text-body transition-colors enabled:hover:bg-surface-2 enabled:hover:text-text disabled:opacity-30`;
+
   return (
-    <div
-      role="group"
-      aria-label={label}
-      className="flex h-8 items-center overflow-hidden rounded-md border border-border bg-bg"
-    >
+    <div role="group" aria-label={label} className="flex items-center gap-3">
       <button
         type="button"
         aria-label={decreaseLabel}
         disabled={value <= min}
         onClick={() => onChange(Math.max(min, value - 1))}
-        className={STEP}
+        className={button}
       >
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 14 14"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          aria-hidden
-        >
-          <path d="M3 7h8" />
-        </svg>
+        <Icon.remove size={glyph} />
       </button>
       <output
         aria-live="polite"
-        className="flex h-full min-w-14 items-center justify-center border-x border-border font-mono text-[12px] font-medium"
+        className={`text-center font-mono tabular-nums ${output}`}
       >
         {format(value)}
       </output>
@@ -56,19 +59,9 @@ export function Stepper({
         aria-label={increaseLabel}
         disabled={value >= max}
         onClick={() => onChange(Math.min(max, value + 1))}
-        className={STEP}
+        className={button}
       >
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 14 14"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          aria-hidden
-        >
-          <path d="M3 7h8M7 3v8" />
-        </svg>
+        <Icon.add size={glyph} />
       </button>
     </div>
   );

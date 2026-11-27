@@ -7,7 +7,7 @@ export interface MeterSegment {
 export function MeterBar({
   segments,
   marker = null,
-  className = "h-4",
+  className = "h-2",
   label,
 }: {
   segments: readonly MeterSegment[];
@@ -19,7 +19,7 @@ export function MeterBar({
 
   return (
     <div
-      className={`relative overflow-hidden rounded bg-surface-2 ${className}`}
+      className={`relative overflow-hidden rounded-full bg-border-subtle ${className}`}
       role={label ? "img" : undefined}
       aria-label={label}
     >

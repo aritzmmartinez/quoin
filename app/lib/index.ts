@@ -27,6 +27,7 @@ export * from "./range";
 export * from "./realized";
 export * from "./residence";
 export * from "./rebalance";
+export * from "./search";
 export * from "./setup";
 export * from "./summary";
 export * from "./symbol-check";

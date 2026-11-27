@@ -1,23 +1,23 @@
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { today as todayIn } from "~/core/calendar";
 import { useCopy, useFormat, useZones } from "~/lib";
 
 import { addDays, addMonths, monthGrid, monthOf } from "./calendar";
+import { Icon } from "./icons";
 import { placePopover } from "./popover-place";
 
 const TRIGGER =
-  "flex h-8 w-full items-center justify-between gap-2 rounded-md border bg-surface px-2.5 text-left text-[13px] transition-colors";
+  "flex h-9 w-full items-center justify-between gap-2 rounded-full border bg-transparent px-4 text-left font-mono text-[13px] transition-colors";
 
 const PANEL =
-  "m-0 inset-auto w-fit max-w-[calc(100vw-32px)] rounded-xl border border-border bg-surface-2 p-2 shadow-lg [&:popover-open]:flex [&:popover-open]:flex-col [&:popover-open]:gap-2";
+  "m-0 inset-auto w-fit max-w-[calc(100vw-32px)] rounded-[20px] border border-border bg-surface p-3 shadow-panel [&:popover-open]:flex [&:popover-open]:flex-col [&:popover-open]:gap-2";
 
 const NAV =
-  "flex size-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface hover:text-text";
+  "flex size-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-text";
 
 const CELL =
-  "flex size-8 items-center justify-center rounded-md font-mono text-[12px] tabular-nums transition-colors";
+  "flex size-8 items-center justify-center rounded-full font-mono text-[12px] tabular-nums transition-colors";
 
 export function DatePicker({
   name,
@@ -145,12 +145,7 @@ export function DatePicker({
         <span className={value === "" ? "text-muted" : ""}>
           {value === "" ? copy.placeholder : formatCalendarDate(value)}
         </span>
-        <CalendarDays
-          size={13}
-          strokeWidth={1.75}
-          aria-hidden
-          className="shrink-0 text-faint"
-        />
+        <Icon.calendar size={15} className="shrink-0 text-muted" />
       </button>
 
       <div
@@ -171,7 +166,7 @@ export function DatePicker({
                 onClick={() => setMonth(addMonths(month, -1))}
                 className={NAV}
               >
-                <ChevronLeft size={14} strokeWidth={1.75} aria-hidden />
+                <Icon.chevronLeft size={16} />
               </button>
 
               <span
@@ -187,7 +182,7 @@ export function DatePicker({
                 onClick={() => setMonth(addMonths(month, 1))}
                 className={NAV}
               >
-                <ChevronRight size={14} strokeWidth={1.75} aria-hidden />
+                <Icon.chevronRight size={16} />
               </button>
             </div>
 
@@ -198,7 +193,7 @@ export function DatePicker({
                     key={initial + String(i)}
                     role="columnheader"
                     title={copy.weekdayNames[i]}
-                    className={`${CELL} text-[11px] font-medium text-faint no-underline`}
+                    className={`${CELL} text-[11px] font-medium text-muted no-underline`}
                   >
                     {initial}
                   </abbr>
@@ -223,7 +218,7 @@ export function DatePicker({
                           className={`${CELL} ${
                             selected
                               ? "bg-accent font-medium text-on-accent"
-                              : `hover:bg-surface ${outside ? "text-faint" : "text-body"} ${iso === today ? "ring-1 ring-border" : ""}`
+                              : `hover:bg-surface-2 ${outside ? "text-muted" : "text-body"} ${iso === today ? "ring-1 ring-border" : ""}`
                           }`}
                         >
                           {Number(iso.slice(8))}
@@ -239,7 +234,7 @@ export function DatePicker({
               <button
                 type="button"
                 onClick={() => commit(today)}
-                className="rounded-md px-2 py-1 text-[12px] text-muted transition-colors hover:bg-surface hover:text-text"
+                className="rounded-full px-3 py-1 text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-text"
               >
                 {copy.today}
               </button>
@@ -248,7 +243,7 @@ export function DatePicker({
                 <button
                   type="button"
                   onClick={() => commit("")}
-                  className="rounded-md px-2 py-1 text-[12px] text-muted transition-colors hover:bg-surface hover:text-text"
+                  className="rounded-full px-3 py-1 text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-text"
                 >
                   {copy.clear}
                 </button>

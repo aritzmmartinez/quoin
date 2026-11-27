@@ -7,4 +7,7 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
+  ssr: {
+    noExternal: ["@hugeicons/react", "@hugeicons/core-free-icons"],
+  },
 });

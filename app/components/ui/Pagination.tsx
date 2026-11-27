@@ -1,7 +1,8 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 
 import { pageHref, type PageInfo, useCopy } from "~/lib";
+
+import { Icon } from "./icons";
 
 export function Pagination({ info }: { info: PageInfo }) {
   const t = useCopy();
@@ -13,9 +14,9 @@ export function Pagination({ info }: { info: PageInfo }) {
   return (
     <nav
       aria-label={copy.label}
-      className="flex items-center justify-between gap-3 border-t border-border px-gutter py-3"
+      className="flex items-center justify-between gap-3 pt-4"
     >
-      <span className="text-[12px] tabular-nums text-muted">
+      <span className="font-mono text-[12px] text-muted">
         {copy.range(info.from, info.to, info.total)}
       </span>
 
@@ -25,12 +26,12 @@ export function Pagination({ info }: { info: PageInfo }) {
           label={copy.previous}
           disabled={info.page <= 1}
         >
-          <ChevronLeft size={16} strokeWidth={1.75} aria-hidden />
+          <Icon.chevronLeft size={16} />
         </PageLink>
 
         <span
           aria-live="polite"
-          className="px-2 text-[12px] tabular-nums text-muted"
+          className="px-2 font-mono text-[12px] text-muted"
         >
           {copy.status(info.page, info.pageCount)}
         </span>
@@ -40,7 +41,7 @@ export function Pagination({ info }: { info: PageInfo }) {
           label={copy.next}
           disabled={info.page >= info.pageCount}
         >
-          <ChevronRight size={16} strokeWidth={1.75} aria-hidden />
+          <Icon.chevronRight size={16} />
         </PageLink>
       </div>
     </nav>
@@ -59,7 +60,7 @@ function PageLink({
   children: React.ReactNode;
 }) {
   const base =
-    "inline-flex h-7 w-7 items-center justify-center rounded-md border border-border transition-colors";
+    "inline-flex size-9 items-center justify-center rounded-full border border-border transition-colors";
 
   if (disabled) {
     return (
@@ -77,7 +78,7 @@ function PageLink({
     <Link
       to={to}
       aria-label={label}
-      className={`${base} text-muted hover:bg-surface-2 hover:text-text`}
+      className={`${base} text-body hover:bg-surface-2 hover:text-text`}
     >
       {children}
     </Link>

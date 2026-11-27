@@ -1,9 +1,10 @@
-import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import type { IconComponent } from "./icons";
+
 const TONES = {
-  negative: "border-negative/30 bg-negative/10 text-negative",
-  neutral: "border-border bg-surface text-muted",
+  negative: "bg-negative/12 text-negative",
+  neutral: "border border-border bg-surface-2 text-body",
 } as const;
 
 const FRAMES = {
@@ -13,7 +14,7 @@ const FRAMES = {
 } as const;
 
 export interface ErrorStateProps {
-  icon: LucideIcon;
+  icon: IconComponent;
   tone?: keyof typeof TONES;
   frame?: keyof typeof FRAMES;
   title: string;
@@ -36,16 +37,16 @@ export function ErrorState({
       className={`flex ${FRAMES[frame]} flex-col items-center justify-center gap-4 px-6 py-16 text-center`}
     >
       <span
-        className={`flex size-14 items-center justify-center rounded-full border ${TONES[tone]}`}
+        className={`flex size-13 items-center justify-center rounded-full ${TONES[tone]}`}
       >
-        <Icon size={26} strokeWidth={1.4} aria-hidden />
+        <Icon size={24} />
       </span>
 
       <div className="flex max-w-105 flex-col gap-2">
-        <span className="text-[16px] font-semibold tracking-[-0.01em]">
+        <span className="text-[20px] font-normal tracking-[-0.01em]">
           {title}
         </span>
-        <span className="text-pretty text-[13px] leading-relaxed text-muted">
+        <span className="text-pretty text-[14px] leading-relaxed text-muted">
           {body}
         </span>
       </div>
@@ -59,7 +60,7 @@ export function ErrorState({
       {footnote && (
         <span
           suppressHydrationWarning
-          className="font-mono text-[11px] text-faint"
+          className="font-mono text-[12px] text-muted"
         >
           {footnote}
         </span>
