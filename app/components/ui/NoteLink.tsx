@@ -7,10 +7,12 @@ import { Modal, ModalActions } from "./Modal";
 
 export function NoteLink({
   title,
+  dialogTitle = title,
   className = "",
   children,
 }: {
   title: string;
+  dialogTitle?: string;
   className?: string;
   children: ReactNode;
 }) {
@@ -29,7 +31,7 @@ export function NoteLink({
 
       <Modal
         ref={dialog}
-        title={title}
+        title={dialogTitle}
         width="sm"
         footer={
           <ModalActions>

@@ -14,6 +14,7 @@ import {
   RealizedTable,
   RealizedViewTabs,
   Section,
+  StatTile,
   TaxYearPanel,
   InfoHint,
   signClass,
@@ -131,7 +132,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 }
 
 export default function Realized({ loaderData }: Route.ComponentProps) {
-  const { formatSignedMoney } = useFormat();
+  const { formatPercent, formatSignedMoney } = useFormat();
   const t = useCopy();
   const { view, years, totals, sort, real, fiscal } = loaderData;
   const navigation = useNavigation();
@@ -181,8 +182,18 @@ export default function Realized({ loaderData }: Route.ComponentProps) {
       <BasisNotice {...real} />
       <section className="flex flex-wrap items-end gap-x-16 gap-y-6">
         <div className="flex flex-col gap-2">
-          <span className="text-[13px] text-muted">
+          <span className="flex items-center gap-1.5 text-[13px] text-muted">
             {t.realized.resultNoun}
+            <InfoHint
+              size={18}
+              name={t.realized.about}
+              label={
+                <>
+                  <span>{t.realized.intro}</span>
+                  <span className="text-muted">{t.realized.avcoWarning}</span>
+                </>
+              }
+            />
           </span>
           <span
             className={`font-mono text-[44px] font-extralight leading-none tracking-[-0.03em] ${signClass(totals.realizedPnL)}`}
@@ -190,20 +201,31 @@ export default function Realized({ loaderData }: Route.ComponentProps) {
             {formatSignedMoney(totals.realizedPnL).text}
           </span>
         </div>
-        <span className="flex items-center gap-2 pb-1 text-[13px] text-muted">
-          <span className="font-mono text-text">{totals.count}</span>
-          {t.realized.salesNoun(totals.count)}
-          <InfoHint
-            name={t.realized.about}
-            label={
-              <>
-                <span>{t.realized.intro}</span>
-                <span className="text-muted">{t.realized.avcoWarning}</span>
-              </>
-            }
-          />
-        </span>
       </section>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] gap-x-10 gap-y-8">
+        <StatTile
+          tone="raised"
+          label={t.realized.stats.gains}
+          value={formatSignedMoney(totals.gains).text}
+          valueClass={signClass(totals.gains)}
+        />
+        <StatTile
+          tone="raised"
+          label={t.realized.stats.losses}
+          value={formatSignedMoney(totals.losses).text}
+          valueClass={signClass(totals.losses)}
+        />
+        <StatTile
+          tone="raised"
+          label={t.realized.stats.count}
+          value={String(totals.count)}
+        />
+        <StatTile
+          tone="raised"
+          label={t.realized.stats.winners}
+          value={formatPercent(String(totals.winners / totals.count), 0)}
+        />
+      </div>
       <Section label={t.realized.title}>
         <RealizedTable years={years} totals={totals} sort={sort} busy={busy} />
       </Section>

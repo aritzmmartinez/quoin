@@ -165,6 +165,29 @@ export interface RealizedTotals {
   costBasis: string;
   realizedPnL: string;
   returnPct: string | null;
+  gains: string;
+  losses: string;
+  winners: number;
+}
+
+export interface GainsAndLosses {
+  gains: string;
+  losses: string;
+  winners: number;
+}
+
+export function gainsAndLosses(results: readonly string[]): GainsAndLosses {
+  let gains = new Decimal(0);
+  let losses = new Decimal(0);
+  let winners = 0;
+  for (const result of results) {
+    const value = new Decimal(result);
+    if (value.gt(0)) {
+      gains = gains.plus(value);
+      winners += 1;
+    } else losses = losses.plus(value);
+  }
+  return { gains: gains.toFixed(2), losses: losses.toFixed(2), winners };
 }
 
 function sum(rows: readonly RealizedRow[], field: keyof RealizedRow): Decimal {
@@ -187,6 +210,7 @@ export function realizedTotals(rows: readonly RealizedRow[]): RealizedTotals {
     returnPct: costBasis.isZero()
       ? null
       : realizedPnL.div(costBasis).toFixed(6),
+    ...gainsAndLosses(rows.map((row) => row.realizedPnL)),
   };
 }
 

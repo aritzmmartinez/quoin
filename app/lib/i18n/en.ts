@@ -11,6 +11,7 @@ import type {
   Thesis,
 } from "~/core/domain";
 import type { RepurchaseAssetClass, Territory } from "~/core/tax";
+import type { PendingKind } from "../instrument-filters";
 
 import type { ExcludedNotice } from "./es";
 import type { Copy } from "./types";
@@ -409,19 +410,19 @@ export const en: Copy = {
         term: "TER",
         short: "What managing your funds costs you a year, as a percentage.",
         detail:
-          "A 0.20% TER on €10,000 is €20 a year, taken straight out of the fund's value. It never shows up as a charge on your statement, because the price the fund quotes is already net of that cost. It is the main reason two funds tracking the same index can return slightly different amounts.",
+          "A 0.20% TER on €10,000 is €20 a year, taken straight out of the fund's value. It never shows up as a charge on your statement, because the price the fund quotes is already net of that cost. It is the main reason two funds tracking the same index can return slightly different amounts. You enter it on Instruments, because no statement carries it. An instrument with no TER stays out of the weighted average and counts as 0% in the accumulated cost, which is why that figure is a floor, not an estimate.",
       },
       {
         term: "TWR",
         short: "Measures how the assets did, without fees.",
         detail:
-          "It is a pure price mark: how your portfolio would have behaved if you had invested everything at once at the start, regardless of when each euro went in or what each trade cost you. That is why it diverges from MWR, which does account for both.",
+          "It is a pure price mark: how your portfolio would have behaved if you had invested everything at once at the start, regardless of when each euro went in or what each trade cost you. That is why it diverges from MWR, which does account for both. Quoin computes it from the first included trade to today, whatever range the chart shows: over a year or more it is shown annualised, with what it amounts to over the whole period beside it; under a year, the return for the period, because annualising a few months would stretch one streak over a whole year. Open positions with no price are left out with all their trades; closed ones still count.",
       },
       {
         term: "MWR / IRR",
         short: "Measures how your money did, not the asset.",
         detail:
-          "It weights each contribution by how long it has been invested. If you put in €1,000 three years ago and another €1,000 last month, a rise two years ago weighs heavily in TWR, because the asset had been rising for a while, but barely at all in your MWR, because most of your money has only just arrived. Contributing bit by bit makes them diverge on purpose. It is not an error — they are different questions.",
+          "It weights each contribution by how long it has been invested. If you put in €1,000 three years ago and another €1,000 last month, a rise two years ago weighs heavily in TWR, because the asset had been rising for a while, but barely at all in your MWR, because most of your money has only just arrived. Contributing bit by bit makes them diverge on purpose. It is not an error — they are different questions. It covers the same period and trades as TWR, always in nominal euros, even when the rest of the screen is in today's purchasing power: its flows are the euros that left the bank.",
       },
       {
         term: "AVCO",
@@ -536,6 +537,7 @@ export const en: Copy = {
     },
   },
   pagination: {
+    size: "Rows per page",
     label: "Pagination",
     previous: "Previous page",
     next: "Next page",
@@ -594,9 +596,8 @@ export const en: Copy = {
       mwr: "MWR / IRR",
       coverage: (priced: number, open: number): string =>
         `Over ${priced} of ${open} open positions`,
-      note: "TWR measures how the assets did; IRR (MWR), how your money did, given when and how much you contributed. Contributing bit by bit makes them diverge on purpose: an old rise weighs fully in TWR and barely at all in IRR, because little capital was invested then. Both run from the first included trade to today, whatever range the chart shows. Over a year or more they are shown annualised, with what they amount to over the whole period beside them; under a year, the return for the period is shown instead, because annualising a few months would stretch one streak over a whole year. Open positions with no price are left out with all their trades; closed ones still count.",
-      nominal:
-        "Both are always computed in nominal euros, even when the rest of the screen is in today's purchasing power.",
+      note: "From the first trade to today, whatever range the chart shows; the detail is in the glossary.",
+      nominal: "Both in nominal euros.",
     },
     allocation: {
       title: "Allocation",
@@ -618,9 +619,13 @@ export const en: Copy = {
       overlap: "Overlap",
     },
     intro:
-      "Your direct positions plus what you carry inside your ETFs, looking through to what each fund holds. The solid part of the bar is what you bought yourself. The muted part travels inside a fund.",
+      "Your direct positions plus what you carry inside your ETFs, looking through to what each fund holds.",
     title: "Look-through exposure by value",
-    thresholdMark: "┊ threshold",
+    legend: {
+      direct: "Direct position",
+      via: "Via ETFs",
+      threshold: (pct: string): string => `Threshold ${pct}`,
+    },
     thresholdEdit: "Change the threshold in Settings",
     stats: {
       total: "Total resolved",
@@ -1062,8 +1067,59 @@ export const en: Copy = {
   },
   instruments: {
     title: "Instruments",
-    intro:
+    intro: "Symbol, category, TER and composition of each one.",
+    why: "Why funds need classifying",
+    whyBody:
       "Your broker does not say what each fund really is: Trade Republic labels both an equity ETF and a physical-gold ETC as FUND. Stocks and crypto resolve on their own from their type. ETCs and bond funds you classify here, once. This classification lives only in your local database and ingestion never overwrites it.",
+    pending: {
+      label: "Pending",
+      noSymbol: { label: "No price symbol", sub: "Left out of the value" },
+      noComposition: {
+        label: "Fund without composition",
+        sub: "Not in the real exposure",
+      },
+      noTer: { label: "Fund without TER", sub: "Not in the TER cost" },
+      unclassified: {
+        label: "Unclassified",
+        sub: "Not in the allocation",
+      },
+    } satisfies Record<PendingKind | "label", unknown>,
+    status: {
+      complete: "Complete",
+      closed: "Closed",
+      noSymbol: "no symbol",
+      noComposition: "no composition",
+      noTer: "no TER",
+      unclassified: "unclassified",
+    } satisfies Record<PendingKind | "complete" | "closed", string>,
+    filters: {
+      label: "Filter",
+      all: "All",
+      pending: "Something pending",
+      held: "Held",
+      closed: "Closed",
+    },
+    search: "Search",
+    noMatch: "No instrument matches.",
+    rowHint:
+      "Click an instrument to edit its symbol, category, TER, thesis and composition.",
+    edit: {
+      title: (name: string): string => `Edit ${name}`,
+      category: "Category",
+      categoryHint:
+        "For the allocation and the real exposure. Stocks and crypto classify themselves.",
+      leaf: "Leaf",
+      ter: "TER",
+      terHint: "The fund's yearly cost, from its factsheet.",
+      thesis: "Thesis",
+      hedged: "Hedged to euro",
+      hedgedYes: "Yes: counts in euros",
+      hedgedNo: "No: counts in the currency of what it holds",
+      composition: "Composition",
+      replace: "Replace",
+      openPage: "View page",
+      cancel: "Cancel",
+    },
     unmappedHint: (count: number): string =>
       count === 1
         ? "1 instrument still carries the default value and stays unresolved."
@@ -1079,6 +1135,7 @@ export const en: Copy = {
       hedged: "Currency",
       thesis: "Thesis",
       held: "Value",
+      status: "Status",
     },
     hedgedShort: "Hedged",
     thesisHint:
@@ -1174,8 +1231,12 @@ export const en: Copy = {
   },
   target: {
     title: "Target",
-    intro:
-      "Your monthly savings plan. The amounts are the fact and the weight is derived from them. A target is never edited: when the plan changes you store a new version with its effective date, so which target was in force on any given date stays answerable.",
+    intro: "How much you want to put into each instrument every month.",
+    versionsAbout: "How versions work",
+    versionsBody:
+      "The amounts are the fact and the weight is derived from them. A target is never edited: when the plan changes you store a new version with its effective date, so which target was in force on any given date stays answerable.",
+    readNote: "Read the whole note",
+    noteTitle: (name: string): string => `Note on “${name}”`,
     none: {
       title: "No target yet",
       body: "Write below how much you want to put into each instrument every month. It can name instruments you have not bought yet. The split of each contribution and the projection are both worked out from it.",
@@ -1226,7 +1287,7 @@ export const en: Copy = {
   projection: {
     title: "Projection",
     intro:
-      "If you keep contributing according to the plan in force, where the portfolio could end up. It is not a forecast: it is a resample of the months your own instruments have already lived through. That is why it answers with a range and not a figure: a single line would pretend to know the future.",
+      "If you keep contributing according to the plan in force, where the portfolio could end up.",
     noTarget:
       "There is no target in force to project. Define your savings plan in Target and come back here.",
     fromTarget: "Simulates your current plan",
@@ -1277,6 +1338,8 @@ export const en: Copy = {
       `Of that, ${amount} comes out of your pocket: what you already hold simulated, plus every contribution over the horizon.`,
     method: {
       title: "How this was computed",
+      resample:
+        "It is not a forecast: it is a resample of the months your own instruments have already lived through. That is why it answers with a range and not a figure: a single line would pretend to know the future.",
       window: (months: number, instrument: string): string =>
         `${months} months of history are resampled, the window every line of the plan shares. It is cut short by ${instrument}, which has the least history: filling in its missing months would mean inventing them.`,
       drift: (annual: string, years: number): string =>
@@ -1429,8 +1492,13 @@ export const en: Copy = {
       "Every closed sale, with the cost it consumed at the moment of selling. Purchase fees are already inside the cost and sale fees are subtracted from the gross.",
     avcoWarning:
       "AVCO calculation (weighted average cost), the same basis as the portfolio. It does not match the FIFO tax basis: on the tax return each sale is matched against the oldest purchases, so the result per trade will be different.",
-    salesNoun: (count: number): string => (count === 1 ? "sale ·" : "sales ·"),
-    resultNoun: "of result",
+    resultNoun: "Realised result",
+    stats: {
+      gains: "Gains",
+      losses: "Losses",
+      count: "Sales",
+      winners: "At a gain",
+    },
     columns: {
       date: "Date",
       name: "Instrument",
@@ -1487,6 +1555,24 @@ export const en: Copy = {
         interestWithoutWithholding:
           "Some interest this year has no recorded withholding. Interest imported before this version may lack its withholding even if it had one: check it against the broker's statement.",
         scaleBar: "Savings scale · where your base falls",
+        scaleCut: "Bracket cut short: not to scale",
+        withheldTitle: "Withholdings",
+        withheldShort:
+          "Payments on account of the whole income tax: shown apart, never subtracted from the quota.",
+        gainsTitle: "Gains and losses",
+        gains: "Gains",
+        losses: "Losses",
+        consumed: "Offset with losses from earlier years",
+        incomeTitle: "Savings income",
+        exemptionUsed: (used: string, limit: string): string =>
+          `Dividend exemption: ${used} of ${limit} used`,
+        howTitle: "How it is calculated",
+        how: {
+          bizkaia:
+            "FIFO per asset, a two-month repurchase rule (Art. 43) and two pools that never cross (Art. 66): an estimate, not your return.",
+          comun:
+            "FIFO per asset, a two-month repurchase rule (art. 33.5.f) and two pools that cross up to 25% (art. 49): an estimate, not your return.",
+        } satisfies Record<Territory, string>,
         scale: (source: string): string => `Scale applied: ${source}.`,
         scaleInForce: (year: number, territory: string): string =>
           `The ${territory} scale in force since ${year} applies. If a new one is approved for this year, the tax will change.`,
@@ -1718,7 +1804,7 @@ export const en: Copy = {
     coverageOf: "of",
     coverageSuffix: "have a TER on file",
     unknown: (names: string): string =>
-      `No TER on file: ${names}. They stay out of the weighted average and count as 0% in the projection, so the accumulated cost is a floor, not an estimate. Note it down on the instruments screen.`,
+      `No TER on file, out of the weighted average and of the accumulated cost, which is a floor: ${names}.`,
     none: {
       title: "No instrument has a TER",
       body: "Note the TER of your funds on the instruments screen and this screen will start saying something.",
@@ -1791,6 +1877,7 @@ export const en: Copy = {
       building: "The value line draws itself as the price history accumulates.",
     },
     position: "Your position",
+    chartView: { label: "Chart", price: "Price", position: "Your position" },
     movements: {
       title: "Movements for this asset",
       seeAll: "See all",

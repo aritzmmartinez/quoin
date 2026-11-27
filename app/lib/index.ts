@@ -11,6 +11,7 @@ export * from "./i18n";
 export * from "./in-turn";
 export * from "./ingest";
 export * from "./instruments";
+export * from "./instrument-filters";
 export * from "./locale";
 export * from "./ipc-sync";
 export * from "./sync-devices";

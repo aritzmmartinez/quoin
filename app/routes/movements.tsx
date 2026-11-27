@@ -21,6 +21,7 @@ import {
   netCashFlow,
   paginate,
   parsePage,
+  parsePageSize,
   toMovementRows,
   useCopy,
 } from "~/lib";
@@ -52,7 +53,8 @@ export const handle = {
 };
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const page = parsePage(new URL(request.url).searchParams);
+  const params = new URL(request.url).searchParams;
+  const page = parsePage(params);
 
   const [events, instruments] = await Promise.all([
     new PrismaLedgerRepository().list(),
@@ -60,7 +62,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   ]);
 
   const all = toMovementRows(events, instruments);
-  const { items, info } = paginate(all, page);
+  const { items, info } = paginate(all, page, parsePageSize(params));
 
   return {
     rows: items,
@@ -92,7 +94,7 @@ export default function Movements({ loaderData }: Route.ComponentProps) {
       label={t.movements.title}
       className={`transition-opacity ${busy ? "opacity-60" : ""}`}
     >
-      <MovementsTable rows={rows} info={info} />
+      <MovementsTable rows={rows} info={info} sizes />
       <Explainer tone="footnote">{t.movements.amountHint}</Explainer>
     </Section>
   );

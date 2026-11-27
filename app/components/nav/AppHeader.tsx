@@ -15,6 +15,7 @@ export interface RouteHandle {
   title?: (t: Copy, data: unknown) => string;
   subtitle?: (t: Copy, data: unknown, f: Format) => string | null;
   actions?: ComponentType<{ data: unknown }>;
+  header?: ComponentType<{ data: unknown }>;
   basis?: boolean;
   parent?: string;
 }
@@ -79,6 +80,7 @@ export function AppHeader() {
   const title = handle.title?.(t, leaf?.data) ?? "";
   const subtitle = handle.subtitle?.(t, leaf?.data, format) ?? null;
   const Actions = handle.actions;
+  const Header = handle.header;
   const real = handle.basis
     ? (leaf?.data as BasisRouteData | undefined)?.real
     : undefined;
@@ -96,31 +98,35 @@ export function AppHeader() {
             {parent.label}
           </Link>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex min-w-0 flex-col gap-1">
-            <h1 className="text-[28px] font-normal leading-tight tracking-tight">
-              {title}
-            </h1>
-            {subtitle && (
-              <span className="text-[13px] text-muted">{subtitle}</span>
+        {Header ? (
+          <Header data={leaf?.data} />
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex min-w-0 flex-col gap-1">
+              <h1 className="text-[28px] font-normal leading-tight tracking-tight">
+                {title}
+              </h1>
+              {subtitle && (
+                <span className="text-[13px] text-muted">{subtitle}</span>
+              )}
+            </div>
+            {(Actions || handle.basis) && (
+              <div className="flex flex-wrap items-center gap-2.5">
+                {handle.basis && (
+                  <>
+                    <BasisReference
+                      active={real?.active ?? false}
+                      reference={real?.reference ?? null}
+                      syncedAt={real?.syncedAt ?? null}
+                    />
+                    <BasisToggle />
+                  </>
+                )}
+                {Actions && <Actions data={leaf?.data} />}
+              </div>
             )}
           </div>
-          {(Actions || handle.basis) && (
-            <div className="flex flex-wrap items-center gap-2.5">
-              {handle.basis && (
-                <>
-                  <BasisReference
-                    active={real?.active ?? false}
-                    reference={real?.reference ?? null}
-                    syncedAt={real?.syncedAt ?? null}
-                  />
-                  <BasisToggle />
-                </>
-              )}
-              {Actions && <Actions data={leaf?.data} />}
-            </div>
-          )}
-        </div>
+        )}
       </div>
     </header>
   );

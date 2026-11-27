@@ -138,6 +138,18 @@ describe("realizedTotals", () => {
     expect(totals.returnPct).toBe("0.011988"); // not the 100.5 % of an average
   });
 
+  it("splits the results by sign and counts the sales at a gain", () => {
+    const totals = realizedTotals([
+      row({ id: "a", realizedPnL: "501.80" }),
+      row({ id: "b", realizedPnL: "-257.40" }),
+      row({ id: "c", realizedPnL: "0" }),
+      row({ id: "d", realizedPnL: "-8.40" }),
+    ]);
+    expect(totals.gains).toBe("501.80");
+    expect(totals.losses).toBe("-265.80");
+    expect(totals.winners).toBe(1);
+  });
+
   it("reports no return when nothing was consumed", () => {
     expect(realizedTotals([row({ costBasis: "0" })]).returnPct).toBeNull();
     expect(realizedTotals([]).returnPct).toBeNull();

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import {
   ComposedChart,
   Line,
@@ -31,10 +31,12 @@ export function InstrumentPriceChart({
   data,
   unrated = false,
   className = "",
+  switcher,
 }: {
   data: PriceChartPoint[];
   unrated?: boolean;
   className?: string;
+  switcher?: ReactNode;
 }) {
   const { formatMoney, formatPrice, formatInstant, formatTimeTick } =
     useFormat();
@@ -109,7 +111,9 @@ export function InstrumentPriceChart({
   return (
     <Section label={c.title} className={className}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[18px] font-medium tracking-tight">{c.title}</h2>
+        {switcher ?? (
+          <h2 className="text-[18px] font-medium tracking-tight">{c.title}</h2>
+        )}
         <RangeSelector value={range} onChange={setRange} />
       </div>
       {!hasPrice && (

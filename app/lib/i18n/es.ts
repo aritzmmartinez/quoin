@@ -12,6 +12,7 @@ import type {
   Thesis,
 } from "~/core/domain";
 import type { RepurchaseAssetClass, Territory } from "~/core/tax";
+import type { PendingKind } from "../instrument-filters";
 
 export interface ExcludedNotice {
   symbol: string;
@@ -436,19 +437,19 @@ export const es = {
         short:
           "Lo que te cuesta al año la gestión de tus fondos, en porcentaje.",
         detail:
-          "Un TER del 0,20 % sobre 10.000 € son 20 € al año, descontados directamente del valor del fondo. Nunca aparece como un cargo en tu extracto, porque el precio que cotiza el fondo ya sale neto de ese coste. Es la razón principal por la que dos fondos que replican el mismo índice pueden dar rentabilidades ligeramente distintas.",
+          "Un TER del 0,20 % sobre 10.000 € son 20 € al año, descontados directamente del valor del fondo. Nunca aparece como un cargo en tu extracto, porque el precio que cotiza el fondo ya sale neto de ese coste. Es la razón principal por la que dos fondos que replican el mismo índice pueden dar rentabilidades ligeramente distintas. Lo anotas tú en Instrumentos, porque no viene en ningún extracto. Un instrumento sin TER queda fuera del ponderado y cuenta como 0 % en el coste acumulado, que por eso es un suelo y no una estimación.",
       },
       {
         term: "TWR",
         short: "Mide cómo lo han hecho los activos, sin comisiones.",
         detail:
-          "Es una marca de precio pura: cómo se habría comportado tu cartera si hubieras invertido todo de golpe al principio, sin importar cuándo metiste cada euro ni cuánto te costó cada operación. Por eso diverge del MWR, que sí tiene en cuenta ambas cosas.",
+          "Es una marca de precio pura: cómo se habría comportado tu cartera si hubieras invertido todo de golpe al principio, sin importar cuándo metiste cada euro ni cuánto te costó cada operación. Por eso diverge del MWR, que sí tiene en cuenta ambas cosas. Quoin la calcula desde la primera operación incluida hasta hoy, sin depender del rango del gráfico: con un año o más se muestra anual, con lo que supone en todo el periodo al lado; con menos, el rendimiento del periodo, porque anualizar unos meses extrapolaría una racha a un año entero. Las posiciones abiertas sin precio quedan fuera con todas sus operaciones; las ya cerradas sí cuentan.",
       },
       {
         term: "MWR / TIR",
         short: "Mide cómo lo ha hecho tu dinero, no el activo.",
         detail:
-          "Pondera cada aportación por cuánto tiempo lleva invertida. Si metiste 1.000 € hace 3 años y otros 1.000 € el mes pasado, una subida de hace 2 años pesa mucho en el TWR, porque el activo llevaba tiempo subiendo, pero casi nada en tu MWR, porque la mayoría de tu dinero acaba de llegar. Aportando poco a poco divergen a propósito. No es un error, son preguntas distintas.",
+          "Pondera cada aportación por cuánto tiempo lleva invertida. Si metiste 1.000 € hace 3 años y otros 1.000 € el mes pasado, una subida de hace 2 años pesa mucho en el TWR, porque el activo llevaba tiempo subiendo, pero casi nada en tu MWR, porque la mayoría de tu dinero acaba de llegar. Aportando poco a poco divergen a propósito. No es un error, son preguntas distintas. Se calcula sobre el mismo periodo y las mismas operaciones que el TWR, y siempre en euros nominales, aunque el resto de la pantalla esté en poder adquisitivo de hoy: sus flujos son los euros que salieron del banco.",
       },
       {
         term: "AVCO",
@@ -565,6 +566,7 @@ export const es = {
     },
   },
   pagination: {
+    size: "Filas por página",
     label: "Paginación",
     previous: "Página anterior",
     next: "Página siguiente",
@@ -623,9 +625,8 @@ export const es = {
       mwr: "MWR / TIR",
       coverage: (priced: number, open: number): string =>
         `Sobre ${priced} de ${open} posiciones abiertas`,
-      note: "El TWR mide cómo lo han hecho los activos; la TIR (MWR), cómo lo ha hecho tu dinero, según cuándo y cuánto aportaste. Aportando poco a poco divergen a propósito: una subida antigua pesa entera en el TWR y casi nada en la TIR, porque entonces había poco capital invertido. Las dos se calculan desde la primera operación incluida hasta hoy, sin depender del rango del gráfico. Con un año o más se muestran anuales, con lo que suponen en todo el periodo al lado; con menos, se muestra el rendimiento del periodo, porque anualizar unos meses extrapolaría una racha a un año entero. Las posiciones abiertas sin precio quedan fuera con todas sus operaciones; las ya cerradas sí cuentan.",
-      nominal:
-        "Ambas se calculan siempre en euros nominales, aunque el resto de la pantalla esté en poder adquisitivo de hoy.",
+      note: "Desde la primera operación hasta hoy, sin depender del rango del gráfico; el detalle, en el glosario.",
+      nominal: "Ambas en euros nominales.",
     },
     allocation: {
       title: "Asignación",
@@ -647,9 +648,13 @@ export const es = {
       overlap: "Solapamiento",
     },
     intro:
-      "Tu posición directa más lo que llevas dentro de tus ETFs, mirando por transparencia lo que hay en cada fondo. El tramo sólido de la barra es lo que compraste tú. El apagado viaja dentro de un fondo.",
+      "Tu posición directa más lo que llevas dentro de tus ETFs, mirando por transparencia lo que hay en cada fondo.",
     title: "Exposición real por valor",
-    thresholdMark: "\u250a umbral",
+    legend: {
+      direct: "Posición directa",
+      via: "Vía ETFs",
+      threshold: (pct: string): string => `Umbral ${pct}`,
+    },
     thresholdEdit: "Cambiar el umbral en Ajustes",
     stats: {
       total: "Total resuelto",
@@ -1079,8 +1084,62 @@ export const es = {
   },
   instruments: {
     title: "Instrumentos",
-    intro:
+    intro: "Símbolo, categoría, TER y composición de cada uno.",
+    why: "Por qué hay que clasificar los fondos",
+    whyBody:
       "Tu bróker no dice qué es realmente cada fondo: Trade Republic etiqueta como FUND tanto un ETF de renta variable como un ETC de oro físico. Las acciones y la cripto se resuelven solas por su tipo. Los ETC y los fondos de bonos los clasificas aquí, una sola vez. Esta clasificación vive solo en tu base de datos local y la ingesta nunca la pisa.",
+    pending: {
+      label: "Pendientes",
+      noSymbol: {
+        label: "Sin símbolo de precio",
+        sub: "Queda fuera del valor",
+      },
+      noComposition: {
+        label: "Fondo sin composición",
+        sub: "No entra en la exposición real",
+      },
+      noTer: { label: "Fondo sin TER", sub: "No cuenta en el coste del TER" },
+      unclassified: {
+        label: "Sin clasificar",
+        sub: "No entra en la asignación",
+      },
+    } satisfies Record<PendingKind | "label", unknown>,
+    status: {
+      complete: "Completo",
+      closed: "Cerrado",
+      noSymbol: "sin símbolo",
+      noComposition: "sin composición",
+      noTer: "sin TER",
+      unclassified: "sin clasificar",
+    } satisfies Record<PendingKind | "complete" | "closed", string>,
+    filters: {
+      label: "Filtro",
+      all: "Todos",
+      pending: "Con algo pendiente",
+      held: "Con posición",
+      closed: "Cerrados",
+    },
+    search: "Buscar",
+    noMatch: "Ningún instrumento coincide.",
+    rowHint:
+      "Pulsa un instrumento para editar su símbolo, categoría, TER, tesis y composición.",
+    edit: {
+      title: (name: string): string => `Editar ${name}`,
+      category: "Categoría",
+      categoryHint:
+        "Para la asignación y la exposición real. Las acciones y la cripto se clasifican solas.",
+      leaf: "Hoja",
+      ter: "TER",
+      terHint: "Coste anual del fondo, de su ficha.",
+      thesis: "Tesis",
+      hedged: "Cubierto a euro",
+      hedgedYes: "Sí: cuenta en euros",
+      hedgedNo: "No: cuenta en la divisa de lo que tiene dentro",
+      composition: "Composición",
+      replace: "Sustituir",
+      openPage: "Ver ficha",
+      cancel: "Cancelar",
+    },
     unmappedHint: (count: number): string =>
       count === 1
         ? "1 instrumento sigue con el valor por defecto y queda sin desglosar."
@@ -1096,6 +1155,7 @@ export const es = {
       hedged: "Divisa",
       thesis: "Tesis",
       held: "Valor",
+      status: "Estado",
     },
     hedgedShort: "Cubierta",
     thesisHint:
@@ -1188,8 +1248,12 @@ export const es = {
   },
   target: {
     title: "Objetivo",
-    intro:
-      "Tu plan de aportación mensual. Los importes son el dato y el peso se deriva de ellos. Un objetivo no se edita: cuando el plan cambia, guardas una versión nueva con su fecha de vigencia, para que siga sabiéndose qué objetivo estaba vigente en cada fecha.",
+    intro: "Cuánto quieres aportar cada mes a cada instrumento.",
+    versionsAbout: "Cómo funcionan las versiones",
+    versionsBody:
+      "Los importes son el dato y el peso se deriva de ellos. Un objetivo no se edita: cuando el plan cambia, guardas una versión nueva con su fecha de vigencia, para que siga sabiéndose qué objetivo estaba vigente en cada fecha.",
+    readNote: "Leer la nota entera",
+    noteTitle: (name: string): string => `Nota de «${name}»`,
     none: {
       title: "Aún no tienes objetivo",
       body: "Escribe abajo cuánto quieres aportar cada mes a cada instrumento. Puede nombrar instrumentos que todavía no has comprado. Con él se calculan el reparto de cada aportación y la proyección.",
@@ -1240,7 +1304,7 @@ export const es = {
   projection: {
     title: "Proyección",
     intro:
-      "Si sigues aportando según tu plan vigente, dónde podría acabar la cartera. No es una previsión: es un remuestreo de los meses que tus propios instrumentos ya han vivido. Por eso responde con un rango y no con una cifra: una única línea fingiría conocer el futuro.",
+      "Si sigues aportando según tu plan vigente, dónde podría acabar la cartera.",
     noTarget:
       "No hay ningún objetivo vigente que proyectar. Define tu plan de aportación en Objetivo y vuelve aquí.",
     fromTarget: "Simula tu plan actual",
@@ -1291,6 +1355,8 @@ export const es = {
       `De ahí, ${amount} sale de tu bolsillo: lo que ya tienes simulado más todas las aportaciones del horizonte.`,
     method: {
       title: "Cómo se ha calculado",
+      resample:
+        "No es una previsión: es un remuestreo de los meses que tus propios instrumentos ya han vivido. Por eso responde con un rango y no con una cifra: una única línea fingiría conocer el futuro.",
       window: (months: number, instrument: string): string =>
         `Se remuestrean ${months} meses de histórico, la ventana que comparten todas las líneas del plan. La recorta ${instrument}, que es la que menos historial tiene: rellenar los meses que le faltan sería inventarlos.`,
       drift: (annual: string, years: number): string =>
@@ -1442,9 +1508,13 @@ export const es = {
       "Cada venta cerrada, con el coste que consumió en el momento de venderla. Las comisiones de compra ya van dentro del coste y las de venta se restan del bruto.",
     avcoWarning:
       "Cálculo AVCO (coste medio ponderado), el mismo criterio que la cartera. No coincide con el criterio fiscal FIFO: en la declaración cada venta se empareja con las compras más antiguas, así que el resultado por operación será otro.",
-    salesNoun: (count: number): string =>
-      count === 1 ? "venta ·" : "ventas ·",
-    resultNoun: "de resultado",
+    resultNoun: "Resultado realizado",
+    stats: {
+      gains: "Ganancias",
+      losses: "Pérdidas",
+      count: "Ventas",
+      winners: "Con ganancia",
+    },
     columns: {
       date: "Fecha",
       name: "Instrumento",
@@ -1502,6 +1572,24 @@ export const es = {
         interestWithoutWithholding:
           "Algún interés de este año no tiene retención registrada. Los intereses importados antes de esta versión pueden no traer su retención aunque la tuvieran: compruébalos con el extracto del bróker.",
         scaleBar: "Escala del ahorro · dónde cae tu base",
+        scaleCut: "Tramo recortado: no está a escala",
+        withheldTitle: "Retenciones",
+        withheldShort:
+          "Pagos a cuenta de todo el IRPF: se muestran aparte y no se restan de la cuota.",
+        gainsTitle: "Ganancias y pérdidas",
+        gains: "Ganancias",
+        losses: "Pérdidas",
+        consumed: "Compensado con pérdidas de años anteriores",
+        incomeTitle: "Rendimientos del ahorro",
+        exemptionUsed: (used: string, limit: string): string =>
+          `Exención de dividendos: ${used} de ${limit} usados`,
+        howTitle: "Cómo se calcula",
+        how: {
+          bizkaia:
+            "FIFO por activo, recompra de dos meses (Art. 43) y dos bolsas que no se cruzan (Art. 66): es una estimación, no tu declaración.",
+          comun:
+            "FIFO por activo, recompra de dos meses (art. 33.5.f) y dos bolsas que se cruzan hasta el 25 % (art. 49): es una estimación, no tu declaración.",
+        } satisfies Record<Territory, string>,
         scale: (source: string): string => `Escala aplicada: ${source}.`,
         scaleInForce: (year: number, territory: string): string =>
           `Se aplica la escala vigente desde ${year} en ${territory}. Si se aprueba una nueva para este año, la cuota cambiará.`,
@@ -1728,7 +1816,7 @@ export const es = {
     coverageOf: "de",
     coverageSuffix: "tienen TER en ficha",
     unknown: (names: string): string =>
-      `Sin TER en ficha: ${names}. Quedan fuera del ponderado y cuentan como 0 % en la proyección, así que el coste acumulado es un suelo, no una estimación. Anótalo en la pantalla de instrumentos.`,
+      `Sin TER en ficha, fuera del ponderado y del coste acumulado, que es un suelo: ${names}.`,
     none: {
       title: "Ningún instrumento tiene TER",
       body: "Anota el TER de tus fondos en la pantalla de instrumentos y esta pantalla empezará a decir algo.",
@@ -1802,6 +1890,7 @@ export const es = {
         "El valor se irá dibujando conforme el histórico de precio se acumule.",
     },
     position: "Tu posición",
+    chartView: { label: "Gráfico", price: "Precio", position: "Tu posición" },
     movements: {
       title: "Movimientos de este activo",
       seeAll: "Ver todos",

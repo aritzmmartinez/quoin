@@ -1,49 +1,78 @@
 import { Link, useSearchParams } from "react-router";
 
-import { pageHref, type PageInfo, useCopy } from "~/lib";
+import {
+  PAGE_SIZES,
+  pageHref,
+  type PageInfo,
+  pageSizeHref,
+  useCopy,
+} from "~/lib";
 
 import { Icon } from "./icons";
+import { SegmentedLinks } from "./Segmented";
 
-export function Pagination({ info }: { info: PageInfo }) {
+export function Pagination({
+  info,
+  sizes = false,
+}: {
+  info: PageInfo;
+  sizes?: boolean;
+}) {
   const t = useCopy();
   const [params] = useSearchParams();
   const copy = t.pagination;
+  const sizable = sizes && info.total > Math.min(...PAGE_SIZES);
 
-  if (info.pageCount <= 1) return null;
+  if (info.pageCount <= 1 && !sizable) return null;
 
   return (
     <nav
       aria-label={copy.label}
-      className="flex items-center justify-between gap-3 pt-4"
+      className="flex flex-wrap items-center justify-between gap-3 pt-4"
     >
-      <span className="font-mono text-[12px] text-muted">
-        {copy.range(info.from, info.to, info.total)}
+      <span className="flex flex-wrap items-center gap-4">
+        <span className="font-mono text-[12px] text-muted">
+          {copy.range(info.from, info.to, info.total)}
+        </span>
+        {sizable && (
+          <SegmentedLinks
+            label={copy.size}
+            value={String(info.size)}
+            segments={PAGE_SIZES.map((size) => ({
+              key: String(size),
+              label: String(size),
+              href: pageSizeHref(params, size),
+            }))}
+          />
+        )}
       </span>
 
-      <div className="flex items-center gap-1">
-        <PageLink
-          to={pageHref(params, info.page - 1)}
-          label={copy.previous}
-          disabled={info.page <= 1}
-        >
-          <Icon.chevronLeft size={16} />
-        </PageLink>
+      {info.pageCount > 1 && (
+        <div className="flex items-center gap-1">
+          <PageLink
+            to={pageHref(params, info.page - 1)}
+            label={copy.previous}
+            disabled={info.page <= 1}
+          >
+            <Icon.chevronLeft size={16} />
+          </PageLink>
 
-        <span
-          aria-live="polite"
-          className="px-2 font-mono text-[12px] text-muted"
-        >
-          {copy.status(info.page, info.pageCount)}
-        </span>
+          <span
+            aria-live="polite"
+            className="px-2 font-mono text-[12px] text-muted"
+          >
+            {copy.status(info.page, info.pageCount)}
+          </span>
 
-        <PageLink
-          to={pageHref(params, info.page + 1)}
-          label={copy.next}
-          disabled={info.page >= info.pageCount}
-        >
-          <Icon.chevronRight size={16} />
-        </PageLink>
-      </div>
+          <PageLink
+            to={pageHref(params, info.page + 1)}
+            label={copy.next}
+            disabled={info.page >= info.pageCount}
+          >
+            <Icon.chevronRight size={16} />
+          </PageLink>
+        </div>
+      )}
     </nav>
   );
 }

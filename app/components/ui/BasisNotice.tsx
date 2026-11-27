@@ -12,7 +12,7 @@ export function BasisNotice(props: BasisNoticeProps) {
   if (body === null) return null;
 
   return (
-    <div className="flex max-w-[70ch] items-start justify-between gap-3 rounded-[18px] bg-surface-2 px-4 py-3">
+    <div className="flex items-start justify-between gap-3 rounded-[18px] bg-surface-2 px-4 py-3">
       <p className="text-[13px] leading-relaxed text-body">{body}</p>
       <IpcSyncButton />
     </div>

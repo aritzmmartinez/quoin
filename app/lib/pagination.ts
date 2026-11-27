@@ -2,12 +2,30 @@ export const PAGE_SIZE = 50;
 
 export const PAGE_PARAM = "page";
 
+export const PAGE_SIZES = [25, 50, 100] as const;
+
+export const SIZE_PARAM = "size";
+
+export function parsePageSize(params: URLSearchParams): number {
+  const raw = Number(params.get(SIZE_PARAM));
+  return (PAGE_SIZES as readonly number[]).includes(raw) ? raw : PAGE_SIZE;
+}
+
+export function pageSizeHref(params: URLSearchParams, size: number): string {
+  const next = new URLSearchParams(params);
+  next.delete(PAGE_PARAM);
+  if (size === PAGE_SIZE) next.delete(SIZE_PARAM);
+  else next.set(SIZE_PARAM, String(size));
+  return `?${next.toString()}`;
+}
+
 export interface PageInfo {
   page: number;
   pageCount: number;
   from: number;
   to: number;
   total: number;
+  size: number;
 }
 
 export function pageCount(total: number, size: number = PAGE_SIZE): number {
@@ -40,6 +58,7 @@ export function paginate<T>(
       from: total === 0 ? 0 : start + 1,
       to: start + slice.length,
       total,
+      size,
     },
   };
 }

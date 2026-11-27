@@ -17,8 +17,7 @@ import { SymbolMapper } from "../ingest/SymbolMapper";
 import { Button } from "../ui/Button";
 
 type Result =
-  | { ok: true; text: string; note: string | null }
-  | { ok: false; text: string };
+  { ok: true; text: string; note: string | null } | { ok: false; text: string };
 
 export function SymbolPanel({ item }: { item: InstrumentListItem }) {
   const t = useCopy();
@@ -79,9 +78,8 @@ export function SymbolPanel({ item }: { item: InstrumentListItem }) {
   }
 
   return (
-    <div className="mb-4 rounded-[18px] bg-surface-2 px-gutter py-4 text-[13px]">
-      <p className="mb-1 text-[15px]">{copy.title}</p>
-      <p className="mb-3 max-w-3xl text-muted">{t.ingest.map.warning}</p>
+    <div className="flex flex-col text-[13px]">
+      <p className="mb-3 text-[12px] text-muted">{t.ingest.map.warning}</p>
 
       <div className="flex flex-wrap items-end gap-4">
         <SymbolMapper
@@ -108,7 +106,7 @@ export function SymbolPanel({ item }: { item: InstrumentListItem }) {
       </div>
 
       {pending && (
-        <div className="mt-3 max-w-3xl rounded-[14px] border border-border bg-surface px-4 py-3">
+        <div className="mt-3 rounded-[14px] border border-border bg-surface px-4 py-3">
           <p>{copy.confirmReplace(pending)}</p>
           {lost && earliest && pending !== item.quoteSymbol && (
             <p className="mt-1 text-negative">

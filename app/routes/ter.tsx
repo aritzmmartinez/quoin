@@ -6,7 +6,6 @@ import {
 } from "~/adapters/persistence";
 import {
   EmptyState,
-  Explainer,
   Icon,
   InfoHint,
   Section,
@@ -199,9 +198,9 @@ export default function Ter({ loaderData }: Route.ComponentProps) {
 
       <div className="flex flex-col gap-3 empty:hidden">
         {unknown.length > 0 && (
-          <Explainer tone="notice">
+          <p className="text-[13px] leading-relaxed text-muted">
             {copy.unknown(unknown.join(", "))}
-          </Explainer>
+          </p>
         )}
         <UnratedNotice unrated={unrated} />
       </div>

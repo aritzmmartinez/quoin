@@ -30,7 +30,7 @@ export function PendingDeferralsCard({
 
   return (
     <Section title={copy.pendingTitle(year)} label={copy.pendingTitle(year)}>
-      <p className="max-w-[80ch] text-[13px] leading-relaxed text-muted">
+      <p className="text-[13px] leading-relaxed text-muted">
         {copy.pendingBody(citation)}
       </p>
       <div className={TABLE_SCROLL}>

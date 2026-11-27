@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { type Range, rangedSeries, useCopy } from "~/lib";
 
@@ -16,9 +16,11 @@ export type { InvestedVsValueDatum };
 export function InstrumentValueChart({
   data,
   className = "",
+  switcher,
 }: {
   data: InvestedVsValueDatum[];
   className?: string;
+  switcher?: ReactNode;
 }) {
   const t = useCopy();
   const [range, setRange] = useState<Range>("all");
@@ -29,7 +31,11 @@ export function InstrumentValueChart({
     <Section label={c.title} className={className}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col gap-1.5">
-          <h2 className="text-[18px] font-medium tracking-tight">{c.title}</h2>
+          {switcher ?? (
+            <h2 className="text-[18px] font-medium tracking-tight">
+              {c.title}
+            </h2>
+          )}
           <ChartLegend
             items={[
               { label: c.value, mark: "line", color: SERIES.main },

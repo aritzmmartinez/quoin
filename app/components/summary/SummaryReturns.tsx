@@ -24,13 +24,13 @@ export function SummaryReturns({
     <>
       <StatTile
         label={r.twr}
-        sub={twr.sub}
+        hint={twr.sub ? { name: r.twr, label: twr.sub } : undefined}
         value={twr.value}
         valueClass={signClass(twr.sign)}
       />
       <StatTile
         label={r.mwr}
-        sub={mwr.sub}
+        hint={mwr.sub ? { name: r.mwr, label: mwr.sub } : undefined}
         value={mwr.value}
         valueClass={signClass(mwr.sign)}
       />
@@ -45,7 +45,7 @@ export function SummaryReturnsNote({
 }: Omit<SummaryReturnsProps, "period">) {
   const r = useCopy().summary.returns;
   return (
-    <p className="max-w-[90ch] text-[12px] leading-relaxed text-muted">
+    <p className="text-[12px] leading-relaxed text-muted">
       {pricedCount < openCount && `${r.coverage(pricedCount, openCount)}. `}
       {r.note}
       {realBasis && ` ${r.nominal}`}

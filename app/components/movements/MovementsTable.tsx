@@ -34,11 +34,12 @@ export function MovementsTable({
   info,
   showInstrument = true,
   toolbar,
+  sizes = false,
 }: {
+  sizes?: boolean;
   rows: MovementRow[];
   info: PageInfo;
   showInstrument?: boolean;
-  /** The row above the table, where filters go when there are any. */
   toolbar?: ReactNode;
 }) {
   const t = useCopy();
@@ -88,7 +89,7 @@ export function MovementsTable({
         <p className="pt-3 text-[12px] text-muted">{copy.swapNote}</p>
       )}
 
-      <Pagination info={info} />
+      <Pagination info={info} sizes={sizes} />
     </>
   );
 }

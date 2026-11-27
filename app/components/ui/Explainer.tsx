@@ -16,7 +16,5 @@ export function Explainer({
   className?: string;
   children: ReactNode;
 }) {
-  return (
-    <p className={`max-w-[70ch] ${TONE[tone]} ${className}`}>{children}</p>
-  );
+  return <p className={`${TONE[tone]} ${className}`}>{children}</p>;
 }

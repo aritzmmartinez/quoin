@@ -10,14 +10,9 @@ import { ErrorState } from "~/components/ui/ErrorState";
 import { Icon } from "~/components/ui/icons";
 import { Explainer } from "~/components/ui/Explainer";
 import { UnratedNotice } from "~/components/ui/UnratedNotice";
-import {
-  Section,
-  InstrumentHeader,
-  InstrumentStats,
-  MovementsTable,
-} from "~/components";
-import { InstrumentPriceChart } from "~/components/instrument/InstrumentPriceChart";
-import { InstrumentValueChart } from "~/components/instrument/InstrumentValueChart";
+import { Section, InstrumentStats, MovementsTable } from "~/components";
+import { InstrumentChart } from "~/components/instrument/InstrumentChart";
+import { InstrumentPageHeader } from "~/components/instrument/InstrumentHeader";
 import { buildPriceChartData } from "~/components/instrument/price-chart-data";
 import {
   PrismaInstrumentRepository,
@@ -54,6 +49,7 @@ export const handle = {
     (data as { instrument?: { name?: string } } | undefined)?.instrument
       ?.name ?? t.instrument.viewFallback,
   parent: "/portfolio",
+  header: InstrumentPageHeader,
 };
 
 export async function loader({ params, request }: Route.LoaderArgs) {
@@ -162,7 +158,6 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 export default function Instrument({ loaderData }: Route.ComponentProps) {
   const t = useCopy();
   const {
-    instrument,
     kpis,
     priceChartData,
     ivvData,
@@ -173,7 +168,6 @@ export default function Instrument({ loaderData }: Route.ComponentProps) {
   } = loaderData;
   return (
     <>
-      <InstrumentHeader instrument={instrument} />
       <div className="flex flex-col gap-3 empty:hidden">
         <UnratedNotice unrated={unrated} />
         {unratedCloses > 0 && (
@@ -183,8 +177,9 @@ export default function Instrument({ loaderData }: Route.ComponentProps) {
         )}
       </div>
       <div className="flex flex-wrap gap-x-12 gap-y-11">
-        <InstrumentPriceChart
-          data={priceChartData}
+        <InstrumentChart
+          price={priceChartData}
+          position={ivvData}
           unrated={unratedCloses > 0}
           className="min-w-0 flex-[2_1_620px]"
         />
@@ -194,7 +189,6 @@ export default function Instrument({ loaderData }: Route.ComponentProps) {
           className="min-w-0 flex-[1_1_300px]"
         />
       </div>
-      <InstrumentValueChart data={ivvData} />
       <Section
         title={t.instrument.movements.title}
         label={t.instrument.movements.title}

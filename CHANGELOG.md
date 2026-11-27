@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The glossary opens as a side panel with a search that ignores accents. A new plan version is written in a side panel too.
 - A fund's composition is imported in a dialog, and pairing a phone shows the code in one. The concentration threshold is changed in a dialog and saved on purpose.
 - Portfolio no longer has a type column: the type is shown under each name.
+- Every amount carries a thousands separator, four-digit ones included, so 2.723,89 and 26.763,80 line up in one column.
+- Long explanations move to the glossary or to a note behind a link; a screen keeps one sentence.
+- Instruments: the table is read-only and a row opens a side panel where everything is edited. Counters of what is missing (price symbol, composition, TER, category) filter the table, beside a search and an all, pending, held, closed filter.
+- Instrument: the title, value and change share one row, and a single chart switches between the price and your position.
+- Movements: 25, 50 or 100 rows per page, kept in the address.
+- Realized, tax view: the savings scale is drawn to proportion with a cut in the open bracket, and gains and losses, savings income, withholdings and how it is calculated are blocks of their own. Sales shows gains, losses, the number of sales and the share that won.
+- Target: a long note shows two lines and opens whole in a dialog; versions are a list that unfolds.
 
 ## [0.17.0] - 2026-11-23
 

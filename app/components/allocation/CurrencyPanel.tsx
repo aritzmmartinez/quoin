@@ -54,9 +54,7 @@ export function CurrencyPanel({
       </section>
 
       <Section title={copy.title} label={copy.title}>
-        <p className="max-w-[80ch] text-[13px] leading-relaxed text-muted">
-          {copy.intro}
-        </p>
+        <p className="text-[13px] leading-relaxed text-muted">{copy.intro}</p>
 
         <div aria-hidden className="flex h-16 gap-1.5">
           {exposure.buckets.map((bucket, index) => {

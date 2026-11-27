@@ -134,11 +134,7 @@ export function ProjectionPanel({ view }: { view: ProjectionView }) {
 
 function Intro() {
   const copy = useCopy().projection;
-  return (
-    <p className="max-w-[80ch] text-[13px] leading-relaxed text-muted">
-      {copy.intro}
-    </p>
-  );
+  return <p className="text-[13px] leading-relaxed text-muted">{copy.intro}</p>;
 }
 
 function ThinWindow({ view }: { view: ProjectionView }) {
@@ -219,7 +215,10 @@ function Bands({ view }: { view: ProjectionView }) {
     >
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,170px),1fr))] gap-x-10 gap-y-6">
         {bands.map((band) => (
-          <div key={band.label} className="flex flex-col gap-2">
+          <div
+            key={band.label}
+            className="row-span-3 grid grid-rows-subgrid gap-y-2"
+          >
             <Hint
               label={band.hint}
               className="w-fit text-[12px] text-muted underline decoration-dotted underline-offset-2"
@@ -227,7 +226,7 @@ function Bands({ view }: { view: ProjectionView }) {
               {band.label}
             </Hint>
             <div
-              className={`font-mono leading-none tracking-tight ${
+              className={`self-end font-mono leading-none tracking-tight ${
                 band.strong
                   ? "text-[40px] font-extralight"
                   : "text-[24px] font-light text-body"
@@ -243,10 +242,6 @@ function Bands({ view }: { view: ProjectionView }) {
           </div>
         ))}
       </div>
-
-      <p className="text-[13px] leading-relaxed text-muted">
-        {copy.contributed(formatMoney(result.contributed))}
-      </p>
     </Section>
   );
 }
@@ -261,7 +256,7 @@ function Notes({ view }: { view: ProjectionView }) {
   );
 
   return (
-    <div className="flex max-w-[80ch] flex-col gap-2 text-[12px] leading-relaxed">
+    <div className="flex flex-col gap-2 text-[12px] leading-relaxed">
       {view.excluded.length > 0 && (
         <p className="text-negative">
           {copy.excluded(
@@ -280,14 +275,6 @@ function Notes({ view }: { view: ProjectionView }) {
       )}
       {view.unpricedCount > 0 && (
         <p className="text-negative">{copy.unpriced(view.unpricedCount)}</p>
-      )}
-      {view.result !== null && (
-        <p className="text-muted">
-          {copy.method.tailNoise(
-            view.result.simulations,
-            view.result.windowMonths,
-          )}
-        </p>
       )}
       <p className="text-muted">{copy.hypothesis}</p>
       {view.result !== null && <MethodDialog view={view} />}
@@ -348,7 +335,7 @@ function offPlanNote(result: ProjectionResult): string {
 }
 
 function MethodDialog({ view }: { view: ProjectionView }) {
-  const { formatPercent } = useFormat();
+  const { formatMoney, formatPercent } = useFormat();
   const t = useCopy();
   const copy = t.projection.method;
   const result = view.result;
@@ -357,6 +344,8 @@ function MethodDialog({ view }: { view: ProjectionView }) {
   return (
     <NoteLink title={copy.title} className="self-start">
       <ul className="flex flex-col gap-2 text-[14px] leading-relaxed text-body">
+        <li>{copy.resample}</li>
+        <li>{t.projection.contributed(formatMoney(result.contributed))}</li>
         <li>{copy.window(result.windowMonths, view.limitingName)}</li>
         <li>
           {copy.drift(
@@ -370,6 +359,7 @@ function MethodDialog({ view }: { view: ProjectionView }) {
         )}
         <li>{copy.fixedWeights}</li>
         <li>{offPlanNote(result)}</li>
+        <li>{copy.tailNoise(result.simulations, result.windowMonths)}</li>
       </ul>
     </NoteLink>
   );

@@ -1,6 +1,6 @@
 export interface LegendItem {
   label: string;
-  mark: "line" | "dash" | "dot" | "ring" | "band";
+  mark: "line" | "dash" | "dot" | "ring" | "band" | "bar" | "tick";
   color?: string;
 }
 
@@ -18,11 +18,15 @@ export function ChartLegend({ items }: { items: readonly LegendItem[] }) {
                   ? "size-2 rounded-full"
                   : item.mark === "ring"
                     ? "size-2 rounded-full border-[1.5px]"
-                    : item.mark === "band"
-                      ? "h-2.5 w-3.5 rounded-xs opacity-30"
-                      : item.mark === "dash"
-                        ? "w-3.5 border-t-2 border-dashed"
-                        : "h-0.5 w-3.5"
+                    : item.mark === "bar"
+                      ? "h-2.5 w-3.5 rounded-full"
+                      : item.mark === "tick"
+                        ? "h-3 w-px"
+                        : item.mark === "band"
+                          ? "h-2.5 w-3.5 rounded-xs opacity-30"
+                          : item.mark === "dash"
+                            ? "w-3.5 border-t-2 border-dashed"
+                            : "h-0.5 w-3.5"
               }
               style={
                 item.mark === "dash" || item.mark === "ring"

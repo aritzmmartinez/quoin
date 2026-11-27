@@ -3,21 +3,22 @@ import { useNavigate, useSearchParams } from "react-router";
 
 import {
   DASH,
+  gainsAndLosses,
   taxYearHref,
   type TaxInKindIncome,
-  type TaxSavingsIncome,
   type TaxYearView,
   useCopy,
   useFormat,
 } from "~/lib";
 import { territoryRules, type TaxBracket, type Territory } from "~/core/tax";
 
-import { InfoHint } from "../ui/Hint";
+import { MeterBar } from "../ui/MeterBar";
+import { NoteLink } from "../ui/NoteLink";
 import { Section } from "../ui/Section";
 import { Select } from "../ui/Select";
 import { SignedMoney } from "../SignedMoney";
 import { PendingDeferralsCard } from "./PendingDeferralsCard";
-import { scalePosition } from "./scale-position";
+import { scaleLayout } from "./scale-layout";
 import { TaxSaleItem } from "./TaxSaleItem";
 import {
   TAX_DEFERRED_GRID,
@@ -60,6 +61,9 @@ export function TaxYearPanel({
   const { citations, lossCarryforwardYears, crossOffsetLimit } =
     territoryRules(territory);
   const crosses = !new Decimal(crossOffsetLimit).isZero();
+  const exemptionLimit = territoryRules(territory).dividendExemption?.limit;
+  const split = gainsAndLosses(view?.sales.map((s) => s.realizedPnL) ?? []);
+  const step = view?.carryforward.find((row) => row.year === view.year);
 
   if (years.length === 0 || year === null) {
     return <p className="py-10 text-[14px] text-muted">{copy.noYears}</p>;
@@ -72,61 +76,197 @@ export function TaxYearPanel({
           {copy.yearLabel}
         </span>
         <TaxYearSelect years={years} year={year} />
-        <InfoHint size={18} name={copy.about} label={copy.intro[territory]} />
       </div>
 
       {view && (
         <>
-          <section className="flex flex-col gap-8">
-            <div className="flex flex-wrap gap-x-16 gap-y-6">
-              <BigFigure label={copy.summary.netBase}>
-                {formatMoney(view.savingsBase)}
-              </BigFigure>
-              <BigFigure label={copy.summary.quota}>
-                {view.quota === null ? DASH : formatMoney(view.quota)}
-              </BigFigure>
-            </div>
-            {view.scale && view.scale.brackets.length > 0 && (
-              <ScaleBar
-                brackets={view.scale.brackets}
-                base={view.savingsBase}
-              />
-            )}
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] gap-x-10 gap-y-6">
-              <SummaryFigure label={copy.summary.gainsBalance}>
-                <SignedMoney value={view.netSavingsBase} />
-              </SummaryFigure>
-              <SummaryFigure label={copy.summary.incomeBalance}>
-                <SignedMoney value={view.savingsIncome.finalNet} />
-              </SummaryFigure>
-              <SummaryFigure label={copy.summary.withheld}>
+          <div className="flex flex-wrap gap-x-12 gap-y-11">
+            <Section
+              label={copy.summary.netBase}
+              className="min-w-0 flex-[2_1_620px] gap-6"
+            >
+              <div className="flex flex-wrap justify-between gap-6">
+                <BigFigure label={copy.summary.netBase}>
+                  {formatMoney(view.savingsBase)}
+                </BigFigure>
+                <BigFigure label={copy.summary.quota} end>
+                  {view.quota === null ? DASH : formatMoney(view.quota)}
+                </BigFigure>
+              </div>
+              {view.scale && view.scale.brackets.length > 0 && (
+                <ScaleBar
+                  brackets={view.scale.brackets}
+                  base={view.savingsBase}
+                />
+              )}
+            </Section>
+
+            <Section
+              title={copy.summary.withheldTitle}
+              label={copy.summary.withheldTitle}
+              className="min-w-0 flex-[1_1_300px]"
+            >
+              <span className="font-mono text-[30px] font-light leading-none">
                 {formatMoney(view.withholdings.total)}
-              </SummaryFigure>
-            </div>
-            <div className="flex max-w-[80ch] flex-col gap-2 text-[12px] leading-relaxed text-muted">
-              <p>{copy.summary.pools[territory]}</p>
-              <p>{copy.summary.withheldNote}</p>
+              </span>
+              <p className="text-[13px] leading-relaxed text-muted">
+                {copy.summary.withheldShort}
+              </p>
               {view.withholdings.interestWithoutWithholding && (
-                <p className="text-body">
+                <p className="text-[13px] leading-relaxed text-body">
                   {copy.summary.interestWithoutWithholding}
                 </p>
               )}
-              <p>
-                {view.scale
-                  ? copy.summary.scale(view.scale.source)
-                  : copy.summary.noScale}
-                {view.scaleYear !== null && view.scaleYear < view.year && (
-                  <>
-                    {" "}
-                    {copy.summary.scaleInForce(
-                      view.scaleYear,
-                      copy.territoryName[territory],
-                    )}
-                  </>
+            </Section>
+
+            <Section
+              label={copy.summary.gainsTitle}
+              title={
+                <BlockTitle
+                  title={copy.summary.gainsTitle}
+                  value={view.netSavingsBase}
+                />
+              }
+              className="min-w-0 flex-[1_1_300px]"
+            >
+              <div className="flex flex-col gap-3">
+                <BlockLine
+                  label={copy.summary.gains}
+                  value={<SignedMoney value={split.gains} />}
+                />
+                <BlockLine
+                  label={copy.summary.losses}
+                  value={<SignedMoney value={split.losses} />}
+                />
+                {view.nonComputableSum !== "0.00" && (
+                  <BlockLine
+                    label={copy.net.nonComputable(citations.repurchase)}
+                    value={
+                      <SignedMoney value={negate(view.nonComputableSum)} />
+                    }
+                  />
                 )}
+                {view.integratedSum !== "0.00" && (
+                  <BlockLine
+                    label={copy.net.integrated}
+                    value={<SignedMoney value={view.integratedSum} />}
+                  />
+                )}
+                {step &&
+                  !new Decimal(step.consumedFromCarryforward).isZero() && (
+                    <BlockLine
+                      label={copy.summary.consumed}
+                      value={formatMoney(step.consumedFromCarryforward)}
+                      muted
+                    />
+                  )}
+              </div>
+            </Section>
+
+            <Section
+              label={copy.summary.incomeTitle}
+              title={
+                <BlockTitle
+                  title={copy.summary.incomeTitle}
+                  value={view.savingsIncome.finalNet}
+                />
+              }
+              className="min-w-0 flex-[1_1_300px]"
+            >
+              <div className="flex flex-col gap-3">
+                <BlockLine
+                  label={copy.savingsIncome.count}
+                  value={String(view.savingsIncome.count)}
+                />
+                <BlockLine
+                  label={copy.savingsIncome.gross}
+                  value={formatMoney(view.savingsIncome.gross)}
+                />
+                {view.savingsIncome.exemptSource !== null && (
+                  <BlockLine
+                    label={copy.savingsIncome.exempt}
+                    value={formatMoney(view.savingsIncome.exempt)}
+                    muted
+                  />
+                )}
+              </div>
+              {exemptionLimit !== undefined &&
+                view.savingsIncome.exemptSource !== null && (
+                  <div className="flex flex-col gap-2">
+                    <MeterBar
+                      segments={[
+                        {
+                          width: Math.min(
+                            100,
+                            new Decimal(view.savingsIncome.exempt)
+                              .div(exemptionLimit)
+                              .times(100)
+                              .toNumber(),
+                          ),
+                          color: "var(--color-dn-1)",
+                        },
+                      ]}
+                      className="h-1.5"
+                    />
+                    <span className="text-[12px] text-muted">
+                      {copy.summary.exemptionUsed(
+                        formatMoney(view.savingsIncome.exempt),
+                        formatMoney(exemptionLimit, 0),
+                      )}
+                    </span>
+                  </div>
+                )}
+              {view.year === currentYear && (
+                <p className="text-[12px] leading-relaxed text-muted">
+                  {copy.savingsIncome.decemberInterest}
+                </p>
+              )}
+            </Section>
+
+            <Section
+              title={copy.summary.howTitle}
+              label={copy.summary.howTitle}
+              className="min-w-0 flex-[1_1_300px]"
+            >
+              <p className="text-[13px] leading-relaxed text-muted">
+                {copy.summary.how[territory]}
               </p>
-            </div>
-          </section>
+              <NoteLink
+                title={copy.about}
+                className="self-start text-[13px] text-muted"
+              >
+                <div className="flex flex-col gap-3 text-[14px] leading-relaxed text-body">
+                  <p>{copy.intro[territory]}</p>
+                  <p>{copy.summary.pools[territory]}</p>
+                  <p>{copy.savingsIncome.body[territory]}</p>
+                  {view.savingsIncome.exemptSource !== null &&
+                    exemptionLimit !== undefined && (
+                      <p>
+                        {copy.savingsIncome.exemptNote(
+                          view.savingsIncome.exemptSource,
+                          formatMoney(exemptionLimit, 0),
+                        )}
+                      </p>
+                    )}
+                  <p>{copy.summary.withheldNote}</p>
+                  <p>
+                    {view.scale
+                      ? copy.summary.scale(view.scale.source)
+                      : copy.summary.noScale}
+                    {view.scaleYear !== null && view.scaleYear < view.year && (
+                      <>
+                        {" "}
+                        {copy.summary.scaleInForce(
+                          view.scaleYear,
+                          copy.territoryName[territory],
+                        )}
+                      </>
+                    )}
+                  </p>
+                </div>
+              </NoteLink>
+            </Section>
+          </div>
 
           <Section
             title={copy.salesTitle}
@@ -137,27 +277,6 @@ export function TaxYearPanel({
               </span>
             }
           >
-            <div className="flex max-w-xl flex-col gap-1.5">
-              <NetLine label={copy.net.own} value={view.ownNet} />
-              {view.nonComputableSum !== "0.00" && (
-                <NetLine
-                  label={copy.net.nonComputable(citations.repurchase)}
-                  value={negate(view.nonComputableSum)}
-                />
-              )}
-              {view.integratedSum !== "0.00" && (
-                <NetLine
-                  label={copy.net.integrated}
-                  value={view.integratedSum}
-                />
-              )}
-              <NetLine
-                label={copy.net.computable}
-                value={view.computableNet}
-                strong
-              />
-            </div>
-
             {view.sales.length === 0 ? (
               <div className="flex flex-col gap-1.5 py-6">
                 <div className="text-[15px]">{copy.empty.title}</div>
@@ -221,15 +340,6 @@ export function TaxYearPanel({
               citation={citations.repurchase}
               year={view.year}
               groups={view.pendingBySale}
-            />
-          )}
-
-          {(view.savingsIncome.count > 0 ||
-            view.savingsIncome.finalNet !== "0") && (
-            <SavingsIncomeCard
-              income={view.savingsIncome}
-              territory={territory}
-              current={view.year === currentYear}
             />
           )}
 
@@ -323,30 +433,17 @@ export function TaxYearPanel({
   );
 }
 
-function SummaryFigure({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[12px] text-muted">{label}</span>
-      <span className="font-mono text-[20px]">{children}</span>
-    </div>
-  );
-}
-
 function BigFigure({
   label,
+  end = false,
   children,
 }: {
   label: string;
+  end?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-2">
+    <div className={`flex flex-col gap-2 ${end ? "sm:items-end" : ""}`}>
       <span className="text-[13px] text-muted">{label}</span>
       <span className="font-mono text-[44px] font-extralight leading-none tracking-[-0.03em]">
         {children}
@@ -364,30 +461,53 @@ function ScaleBar({
 }) {
   const { formatMoney, formatPercent } = useFormat();
   const copy = useCopy().realized.fiscal.summary;
-  const at = scalePosition(brackets, base) * 100;
+  const segments = scaleLayout(brackets, base);
+  const last = segments.length - 1;
 
   return (
-    <div className="flex max-w-3xl flex-col gap-2">
+    <div className="flex flex-col gap-2.5">
       <span className="text-[12px] text-muted">{copy.scaleBar}</span>
-      <div className="relative flex h-9 gap-1">
-        {brackets.map((bracket) => (
-          <span
-            key={bracket.from}
-            className="flex flex-1 items-center rounded-full bg-border-subtle px-3 font-mono text-[12px] text-muted"
+      <div className="flex h-10 gap-1">
+        {segments.map((segment, i) => (
+          <div
+            key={segment.from}
+            className={`relative min-w-10 overflow-hidden bg-border-subtle ${
+              i === 0 ? "rounded-l-tile" : ""
+            } ${i === last ? "rounded-r-tile" : ""} ${
+              i !== 0 && i !== last ? "rounded-xs" : ""
+            }`}
+            style={{ flexGrow: segment.width, flexBasis: 0 }}
+            title={segment.broken ? copy.scaleCut : undefined}
           >
-            {formatPercent(bracket.rate, 0)}
-          </span>
+            <span
+              aria-hidden
+              className="absolute inset-y-0 left-0 bg-dn-1"
+              style={{ width: `${segment.fill * 100}%` }}
+            />
+            <span
+              className={`absolute left-2 top-1/2 -translate-y-1/2 font-mono text-[12px] ${
+                segment.fill >= 0.5 ? "text-on-accent" : "text-muted"
+              }`}
+            >
+              {formatPercent(segment.rate, 1).replace(/[.,]0(?=\s?%)/, "")}
+            </span>
+            {segment.broken && (
+              <span
+                aria-hidden
+                className="absolute inset-y-0 right-3 w-1.5 -skew-x-12 border-x border-bg bg-transparent"
+              />
+            )}
+          </div>
         ))}
-        <span
-          aria-hidden
-          className="absolute inset-y-0 left-0 rounded-full bg-dn-1/15 ring-1 ring-inset ring-dn-1"
-          style={{ width: `${at}%` }}
-        />
       </div>
-      <div className="flex font-mono text-[11px] text-muted">
-        {brackets.map((bracket) => (
-          <span key={bracket.from} className="flex-1">
-            {formatMoney(bracket.from, 0)}
+      <div className="flex gap-1 font-mono text-[11px] text-muted">
+        {segments.map((segment) => (
+          <span
+            key={segment.from}
+            className="min-w-10 truncate"
+            style={{ flexGrow: segment.width, flexBasis: 0 }}
+          >
+            {formatMoney(segment.from, 0)}
           </span>
         ))}
       </div>
@@ -395,37 +515,33 @@ function ScaleBar({
   );
 }
 
-function SavingsIncomeCard({
-  income,
-  territory,
-  current,
-}: {
-  income: TaxSavingsIncome;
-  territory: Territory;
-  current: boolean;
-}) {
-  const { formatMoney } = useFormat();
-  const copy = useCopy().realized.fiscal.savingsIncome;
-  const limit = territoryRules(territory).dividendExemption?.limit;
+function BlockTitle({ title, value }: { title: string; value: string }) {
   return (
-    <FiguresCard
-      title={copy.title}
-      body={copy.body[territory]}
-      figures={[
-        { label: copy.count, value: String(income.count) },
-        { label: copy.gross, value: formatMoney(income.gross) },
-        ...(income.exemptSource !== null
-          ? [{ label: copy.exempt, value: formatMoney(income.exempt) }]
-          : []),
-        { label: copy.finalNet, value: formatMoney(income.finalNet) },
-      ]}
-      notes={[
-        ...(income.exemptSource !== null && limit !== undefined
-          ? [copy.exemptNote(income.exemptSource, formatMoney(limit, 0))]
-          : []),
-        ...(current ? [copy.decemberInterest] : []),
-      ]}
-    />
+    <span className="flex w-full items-baseline justify-between gap-4">
+      <span>{title}</span>
+      <span className="font-mono text-[15px] font-normal">
+        <SignedMoney value={value} />
+      </span>
+    </span>
+  );
+}
+
+function BlockLine({
+  label,
+  value,
+  muted = false,
+}: {
+  label: string;
+  value: React.ReactNode;
+  muted?: boolean;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 text-[14px]">
+      <span className="text-body">{label}</span>
+      <span className={`shrink-0 font-mono ${muted ? "text-muted" : ""}`}>
+        {value}
+      </span>
+    </div>
   );
 }
 
@@ -482,27 +598,6 @@ function FiguresCard({
 
 function negate(value: string): string {
   return new Decimal(value).negated().toFixed(2);
-}
-
-function NetLine({
-  label,
-  value,
-  strong = false,
-}: {
-  label: string;
-  value: string;
-  strong?: boolean;
-}) {
-  return (
-    <div
-      className={`flex justify-between gap-4 text-[13px] ${strong ? "border-t border-border-subtle pt-2 text-text" : "text-muted"}`}
-    >
-      <span>{label}</span>
-      <span className="font-mono">
-        <SignedMoney value={value} />
-      </span>
-    </div>
-  );
 }
 
 function DeferredCard({

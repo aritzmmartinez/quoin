@@ -40,9 +40,7 @@ export function OverlapPanel({
     return (
       <section className="flex flex-col gap-4 border-t border-border-subtle pt-6">
         <h2 className="text-[18px] font-medium tracking-tight">{copy.title}</h2>
-        <p className="max-w-[70ch] text-[14px] leading-relaxed text-muted">
-          {copy.empty}
-        </p>
+        <p className="text-[14px] leading-relaxed text-muted">{copy.empty}</p>
         <IncludeSoldToggle value={includeSold} />
       </section>
     );

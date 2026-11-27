@@ -40,8 +40,10 @@ License: AGPL-3.0-only.
   and throws on anything else); `formatInstant` takes an ISO instant or epoch ms and shows
   its day in the display zone. `activeFrom`, a rate day, a closing day and the repurchase
   window's end are days; a trade's `ts`, a price's `asOf` and a check time are instants.
-- Note on es-ES: CLDR `min2` means 4-digit numbers carry **no** thousands separator
-  (`1234,56 €`). This is correct output, not a bug. English is **en-GB**, not en-US:
+- Note on es-ES: CLDR's `min2` would leave 4-digit numbers with **no** thousands
+  separator (`1234,56 €`), so one column mixed `2723,89` and `26.763,80`. Every number
+  formatter (`Money.format`, `createFormat`) passes `useGrouping: "always"`; a new one
+  must too. English is **en-GB**, not en-US:
   the app is euro-denominated and day-first, so `€1,234.56` and `14/09/2026` are the
   pair that matches what the Spanish side shows.
 

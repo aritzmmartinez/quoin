@@ -26,7 +26,7 @@ export function ReadingCard({
         {reading === null ? (
           <p className="pt-2 text-[14px] text-muted">{copy.empty}</p>
         ) : (
-          <div className="flex max-w-[80ch] flex-col gap-2 pt-1.5">
+          <div className="flex flex-col gap-2 pt-1.5">
             <p className="text-[16px] leading-relaxed text-body">
               {copy.lead}
               <span className="text-text">{reading.name}</span>

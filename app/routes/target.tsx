@@ -14,13 +14,14 @@ import {
 import {
   buttonClass,
   EmptyState,
-  Explainer,
   Icon,
+  NoteLink,
   Section,
   TargetLines,
   TargetVersions,
 } from "~/components";
 import { NewTargetVersion } from "~/components/target/NewTargetVersion";
+import { ClampedNote } from "~/components/ui/ClampedNote";
 import {
   findIdMismatches,
   getActiveTarget,
@@ -212,18 +213,25 @@ export default function Target({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <Explainer tone="intro">{copy.intro}</Explainer>
+      <div className="text-[13px] leading-relaxed text-muted">
+        {copy.intro}{" "}
+        <NoteLink title={copy.versionsAbout}>
+          <p className="text-[14px] leading-relaxed text-body">
+            {copy.versionsBody}
+          </p>
+        </NoteLink>
+      </div>
 
       <div className="flex flex-wrap gap-x-12 gap-y-11">
         {active ? (
           <Section label={active.name} className="min-w-0 flex-[2_1_620px]">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div className="flex flex-col gap-1.5">
+            <div className="flex flex-wrap items-start justify-between gap-5">
+              <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-1.5">
                 <div className="flex items-center gap-2.5">
                   <h2 className="text-[18px] font-medium tracking-tight">
                     {active.name}
                   </h2>
-                  <span className="rounded-full bg-accent px-2.5 py-0.5 text-[12px] font-medium text-on-accent">
+                  <span className="rounded-full border border-border px-2.5 py-0.5 text-[11px] text-body">
                     {copy.history.active}
                   </span>
                 </div>
@@ -231,7 +239,11 @@ export default function Target({ loaderData }: Route.ComponentProps) {
                   {copy.activeFrom(formatCalendarDate(active.activeFrom))}
                 </span>
                 {active.note && (
-                  <span className="text-[13px] text-muted">{active.note}</span>
+                  <ClampedNote
+                    note={active.note}
+                    lines={2}
+                    title={copy.noteTitle(active.name)}
+                  />
                 )}
               </div>
               <div className="flex flex-col items-end gap-1">
@@ -256,6 +268,11 @@ export default function Target({ loaderData }: Route.ComponentProps) {
           <Section
             title={copy.history.title}
             label={copy.history.title}
+            actions={
+              <span className="font-mono text-[12px] text-muted">
+                {versions.length}
+              </span>
+            }
             className="min-w-0 flex-[1_1_300px]"
           >
             <TargetVersions versions={versions} />

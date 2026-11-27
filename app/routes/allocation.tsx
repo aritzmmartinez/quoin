@@ -64,6 +64,7 @@ import {
   useFormat,
 } from "~/lib";
 import { UnratedNotice } from "~/components/ui/UnratedNotice";
+import { ChartLegend } from "~/components/charts/ChartLegend";
 import { loadValuation } from "~/lib/rate-book.server";
 import { loadResidence } from "~/lib/residence.server";
 import { createServerTiming } from "~/lib/server-timing";
@@ -358,20 +359,27 @@ export default function Allocation({ loaderData }: Route.ComponentProps) {
           title={copy.title}
           label={copy.title}
           className="min-w-0 flex-[2_1_620px]"
-          actions={
-            <Link
-              to="/settings"
-              title={copy.thresholdEdit}
-              className="flex items-center gap-2 text-[12px] text-muted transition-colors hover:text-text"
-            >
-              <span>{copy.thresholdMark}</span>
-              <span className="font-mono">{formatPercent(threshold, 0)}</span>
-            </Link>
-          }
         >
-          <p className="max-w-[80ch] text-[13px] leading-relaxed text-muted">
-            {copy.intro}
-          </p>
+          <p className="text-[13px] leading-relaxed text-muted">{copy.intro}</p>
+          <ChartLegend
+            items={[
+              {
+                label: copy.legend.direct,
+                mark: "bar",
+                color: "var(--color-dn-1)",
+              },
+              {
+                label: copy.legend.via,
+                mark: "bar",
+                color: "var(--color-dn-3)",
+              },
+              {
+                label: copy.legend.threshold(formatPercent(threshold, 0)),
+                mark: "tick",
+                color: "var(--color-muted)",
+              },
+            ]}
+          />
           <ExposureBars rows={rows} threshold={threshold} />
           <Link
             to="/settings"

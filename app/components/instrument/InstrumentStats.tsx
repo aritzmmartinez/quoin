@@ -1,6 +1,7 @@
 import type { PeriodReturns } from "~/core/projections";
 import { useCopy, useFormat } from "~/lib";
 
+import { InfoHint } from "../ui/Hint";
 import { Section } from "../ui/Section";
 import { periodReturnTile, signClass } from "../ui/signed";
 
@@ -24,10 +25,10 @@ function Row({
   valueClass?: string;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-t border-border-subtle py-3 first:border-t-0 first:pt-0">
-      <span className="flex min-w-0 flex-col gap-0.5">
+    <div className="flex items-center justify-between gap-4 border-t border-border-subtle py-2 first:border-t-0 first:pt-0">
+      <span className="flex min-w-0 items-center gap-1.5">
         <span className="text-[14px] text-body">{label}</span>
-        <span className="text-[12px] text-muted">{sub}</span>
+        <InfoHint size={18} name={label} label={sub} />
       </span>
       <span className={`shrink-0 font-mono text-[14px] ${valueClass}`}>
         {value}
@@ -52,7 +53,7 @@ export function InstrumentStats({
   const twr = periodReturnTile(kpis.period, "twr", format, t);
   const mwr = periodReturnTile(kpis.period, "mwr", format, t);
   return (
-    <Section title={title} label={title} className={`gap-2 ${className}`}>
+    <Section title={title} label={title} className={`gap-1 ${className}`}>
       <Row
         label={k.openCost.label}
         sub={k.openCost.sub}

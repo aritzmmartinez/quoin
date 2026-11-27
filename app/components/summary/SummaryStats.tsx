@@ -31,42 +31,43 @@ export function SummaryStats({
     <>
       <StatTile
         label={s.cost.label}
-        sub={s.cost.sub}
+        hint={{ name: s.cost.label, label: s.cost.sub }}
         value={formatMoney(openCost)}
       />
       <StatTile
         label={s.unrealized.label}
-        sub={
-          unpricedCount > 0
-            ? s.unrealized.subUnpriced(unpricedCount, formatMoney(unpricedCost))
-            : s.unrealized.sub
-        }
+        hint={{
+          name: s.unrealized.label,
+          label:
+            unpricedCount > 0
+              ? s.unrealized.subUnpriced(
+                  unpricedCount,
+                  formatMoney(unpricedCost),
+                )
+              : s.unrealized.sub,
+        }}
         value={formatSignedMoney(unrealizedPnL).text}
         valueClass={signClass(unrealizedPnL)}
       />
       <StatTile
         label={s.realized.label}
-        sub={
-          realReference
-            ? s.realized.subReal(formatPeriod(realReference))
-            : s.realized.sub
-        }
         value={formatSignedMoney(realizedPnL).text}
         valueClass={signClass(realizedPnL)}
         to="/realized?view=tax"
       />
       <StatTile
         label={s.invested.label}
-        sub={
-          realReference
+        hint={{
+          name: s.invested.label,
+          label: realReference
             ? s.invested.subReal(formatPeriod(realReference))
-            : s.invested.sub
-        }
+            : s.invested.sub,
+        }}
         value={formatMoney(totalContributed)}
       />
       <StatTile
         label={s.positions.label}
-        sub={s.positions.sub}
+        hint={{ name: s.positions.label, label: s.positions.sub }}
         value={String(positionCount)}
       />
     </>

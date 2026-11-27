@@ -64,6 +64,18 @@
   button:not(:disabled) {
     cursor: pointer;
   }
+
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
 }
 
 * {
