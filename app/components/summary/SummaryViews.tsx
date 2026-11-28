@@ -26,18 +26,26 @@ function Pill({
 }
 
 export function SummaryViews({
+  realized,
   opportunity,
   ter,
 }: {
+  realized: string;
   opportunity: { difference: string } | null;
   ter: { weightedTer: string } | null;
 }) {
   const t = useCopy();
-  const { formatSignedMoney, formatPercent } = useFormat();
+  const { formatMoney, formatSignedMoney, formatPercent } = useFormat();
 
   return (
     <nav aria-label={t.summary.moreViews} className="flex flex-wrap gap-2">
-      <Pill to="/realized" label={t.realized.title} />
+      <Pill
+        to="/realized?view=tax"
+        label={t.summary.realizedPill}
+        figure={
+          <span className="font-mono text-muted">{formatMoney(realized)}</span>
+        }
+      />
       <Pill
         to="/opportunity-cost"
         label={t.opportunity.title}

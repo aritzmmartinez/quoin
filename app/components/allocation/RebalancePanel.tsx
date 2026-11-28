@@ -1,10 +1,14 @@
 import Decimal from "decimal.js";
-import { Form, useSearchParams } from "react-router";
+import { useMemo } from "react";
+import { Link, useSearchParams } from "react-router";
 
 import {
-  carriedParams,
+  applyRebalance,
   CONTRIBUTION_PARAM,
   DRIFT_THRESHOLD_PARAM,
+  parseContribution,
+  parseDriftThreshold,
+  type RebalanceBase,
   type RebalancePlan,
   type RebalanceRow,
   type RowInstrument,
@@ -12,22 +16,22 @@ import {
   useFormat,
 } from "~/lib";
 
-import { Button } from "../ui/Button";
 import { Hint } from "../ui/Hint";
-import { Icon } from "../ui/icons";
 import { InstrumentMark } from "../ui/InstrumentMark";
-import { MeterBar } from "../ui/MeterBar";
 import { Section } from "../ui/Section";
 import { TABLE_HEAD, TABLE_NUM, TABLE_ROW, TABLE_SCROLL } from "../ui/table";
 
 const GRID =
-  "grid-cols-[minmax(0,1fr)_120px_112px] sm:grid-cols-[minmax(0,1fr)_minmax(110px,150px)_128px_120px]";
+  "grid-cols-[minmax(200px,1fr)_96px_112px] sm:grid-cols-[minmax(200px,1fr)_minmax(110px,150px)_104px_120px]";
 
 const FIELD =
-  "flex h-9 items-center gap-2 rounded-full border border-border px-4 focus-within:border-muted";
+  "flex h-11 items-center gap-2 rounded-full border border-border px-4 focus-within:border-muted";
 
 const INPUT =
-  "min-w-0 bg-transparent font-mono text-[14px] text-text outline-none";
+  "min-w-0 flex-1 bg-transparent font-mono text-[15px] text-text outline-none";
+
+const PILL =
+  "inline-flex h-9 w-fit items-center rounded-full border border-border px-4 text-[13px] text-body transition-colors hover:bg-surface-2 hover:text-text";
 
 function Mark({ row }: { row: RowInstrument & { name: string } }) {
   return (
@@ -42,76 +46,97 @@ function Mark({ row }: { row: RowInstrument & { name: string } }) {
 }
 
 export function RebalancePanel({
-  plan,
+  base,
   hasTarget,
-  driftThreshold,
 }: {
-  plan: RebalancePlan | null;
+  base: RebalanceBase | null;
   hasTarget: boolean;
-  driftThreshold: string;
 }) {
   const t = useCopy();
   const copy = t.rebalance;
-  const [params] = useSearchParams();
-  const driftPercent = new Decimal(driftThreshold).times(100).toString();
+  const [params, setParams] = useSearchParams();
+  const contribution =
+    parseContribution(params) ?? base?.defaultContribution ?? "0";
+  const driftThreshold = parseDriftThreshold(params);
+  const plan = useMemo(
+    () =>
+      base === null ? null : applyRebalance(base, contribution, driftThreshold),
+    [base, contribution, driftThreshold],
+  );
+
+  const setParam = (key: string, value: string) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (value.trim() === "") next.delete(key);
+        else next.set(key, value.trim());
+        return next;
+      },
+      { replace: true, preventScrollReset: true },
+    );
 
   return (
     <>
       <section className="flex flex-wrap items-end justify-between gap-6 border-t border-border-subtle pt-6">
-        <div className="flex max-w-[60ch] flex-col gap-2">
+        <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-2">
           <h2 className="text-[18px] font-medium tracking-tight">
             {copy.title}
           </h2>
           <p className="text-[13px] leading-relaxed text-muted">{copy.intro}</p>
         </div>
-        {hasTarget && (
-          <Form method="get" className="flex flex-wrap items-end gap-3">
-            {carriedParams(params).map(([key, value], index) => (
-              <input key={index} type="hidden" name={key} value={value} />
-            ))}
+        {plan !== null && (
+          <div className="flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1.5 text-[12px] text-muted">
               {copy.amount}
-              <span className={FIELD}>
+              <span className={`${FIELD} w-48`}>
                 <input
-                  name={CONTRIBUTION_PARAM}
                   type="text"
                   inputMode="decimal"
                   autoComplete="off"
-                  defaultValue={plan?.contribution ?? ""}
-                  placeholder={copy.amountPlaceholder}
-                  className={`${INPUT} w-24`}
+                  defaultValue={params.get(CONTRIBUTION_PARAM) ?? contribution}
+                  onChange={(event) =>
+                    setParam(CONTRIBUTION_PARAM, event.target.value)
+                  }
+                  className={INPUT}
                 />
-                <span aria-hidden className="text-muted">
+                <span aria-hidden className="text-[13px] text-muted">
                   €
                 </span>
               </span>
             </label>
             <label className="flex flex-col gap-1.5 text-[12px] text-muted">
               {copy.threshold}
-              <span className={FIELD}>
+              <span className={`${FIELD} w-32`}>
                 <input
-                  name={DRIFT_THRESHOLD_PARAM}
                   type="number"
                   min="0"
                   max="50"
                   step="0.5"
                   autoComplete="off"
-                  defaultValue={driftPercent}
-                  className={`${INPUT} w-14`}
+                  defaultValue={new Decimal(driftThreshold)
+                    .times(100)
+                    .toString()}
+                  onChange={(event) =>
+                    setParam(DRIFT_THRESHOLD_PARAM, event.target.value)
+                  }
+                  className={INPUT}
                 />
+                <span aria-hidden className="text-[13px] text-muted">
+                  %
+                </span>
               </span>
             </label>
-            <Button type="submit" variant="primary">
-              {copy.submit}
-            </Button>
-          </Form>
+          </div>
         )}
       </section>
 
-      {!hasTarget ? (
-        <p className="text-[14px] text-muted">{copy.noTarget}</p>
-      ) : plan === null ? (
-        <p className="text-[14px] text-muted">{copy.prompt}</p>
+      {!hasTarget || plan === null ? (
+        <div className="flex flex-col items-start gap-3">
+          <p className="text-[14px] text-muted">{copy.noTarget}</p>
+          <Link to="/target" className={PILL}>
+            {copy.goToTarget}
+          </Link>
+        </div>
       ) : plan.rows.length === 0 ? (
         <p className="text-[14px] text-muted">{copy.empty}</p>
       ) : (
@@ -127,6 +152,17 @@ export function RebalancePanel({
   );
 }
 
+function usePoints() {
+  const { formatQuantity } = useFormat();
+  const copy = useCopy().rebalance;
+  return (fraction: string, signed = false): string => {
+    const value = new Decimal(fraction).times(100);
+    const text = formatQuantity(value.abs().toFixed(1), 1);
+    const sign = !signed || value.abs().lt(0.05) ? "" : value.isNeg() ? "−" : "+";
+    return copy.points(`${sign}${text}`);
+  };
+}
+
 function Split({
   plan,
   driftThreshold,
@@ -137,12 +173,15 @@ function Split({
   const { formatMoney } = useFormat();
   const t = useCopy();
   const copy = t.rebalance;
-  const peak = plan.rows.reduce((max, r) => Math.max(max, Number(r.share)), 0);
+  const total = plan.rows.reduce(
+    (sum, row) => sum.plus(row.currentValue),
+    new Decimal(0),
+  );
 
   return (
     <Section
-      title={copy.columns.amount}
-      label={copy.columns.amount}
+      title={copy.split}
+      label={copy.split}
       className="min-w-0 flex-[2_1_620px]"
       actions={
         <span className="text-[13px] text-muted">
@@ -154,10 +193,9 @@ function Split({
       }
     >
       <div className={TABLE_SCROLL}>
-        <div className="min-w-120">
+        <div className="min-w-[456px]">
           <div className={`${TABLE_HEAD} ${GRID}`}>
             <span>{copy.columns.instrument}</span>
-            <span className="text-right">{copy.columns.amount}</span>
             <span className="hidden text-right sm:block">
               {copy.columns.current}
             </span>
@@ -167,10 +205,11 @@ function Split({
             >
               {copy.columns.drift}
             </Hint>
+            <span className="text-right">{copy.columns.amount}</span>
           </div>
           <ul>
             {plan.rows.map((row) => (
-              <Row key={row.instrumentId} row={row} peak={peak} />
+              <Row key={row.instrumentId} row={row} total={total} />
             ))}
           </ul>
         </div>
@@ -181,85 +220,79 @@ function Split({
   );
 }
 
-function Row({ row, peak }: { row: RebalanceRow; peak: number }) {
+function Row({ row, total }: { row: RebalanceRow; total: Decimal }) {
   const { formatMoney, formatPercent } = useFormat();
+  const points = usePoints();
   const t = useCopy();
   const copy = t.rebalance;
   const funded = Number(row.amount) > 0;
   const worsens = Number(row.driftAfter) > Number(row.driftBefore);
+  const below =
+    !total.isZero() &&
+    new Decimal(row.currentValue).div(total).lt(row.targetWeight);
+  const signedDrift = below
+    ? new Decimal(row.driftBefore).negated().toString()
+    : row.driftBefore;
 
   return (
     <li className={`${TABLE_ROW} ${GRID}`}>
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
         <Mark row={row} />
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="truncate text-text">{row.name}</span>
-          {worsens ? (
-            <Hint
-              label={copy.worseningHint}
-              className="flex w-fit items-center gap-1 text-[12px] text-muted"
-            >
-              <Icon.info size={13} />
-              {copy.worsening}
-            </Hint>
-          ) : (
-            <span className="truncate font-mono text-[12px] text-muted">
-              {row.instrumentId}
-            </span>
-          )}
+          <span className="truncate font-mono text-[12px] text-muted">
+            {copy.targetSuffix(formatPercent(row.targetWeight))}
+          </span>
         </div>
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <span
-          className={`${TABLE_NUM} text-right ${funded ? "text-text" : "text-muted"}`}
-        >
-          {formatMoney(row.amount)}
-        </span>
-        <MeterBar
-          className="h-1"
-          segments={[
-            {
-              width: peak === 0 ? 0 : (Number(row.share) / peak) * 100,
-              color: "var(--color-dn-1)",
-            },
-          ]}
-          label={formatPercent(row.share, 1)}
-        />
-      </div>
-
-      <div className="hidden text-right sm:block">
-        <div className={`${TABLE_NUM} text-body`}>
-          {formatMoney(row.currentValue)}
-        </div>
-        <div className="font-mono text-[11px] text-muted">
-          {copy.targetSuffix(formatPercent(row.targetWeight))}
-        </div>
-      </div>
-
-      <span className={`${TABLE_NUM} text-right text-muted`}>
-        {copy.driftArrow(
-          formatPercent(row.driftBefore, 1),
-          formatPercent(row.driftAfter, 1),
+        {worsens && (
+          <Hint
+            label={copy.worseningHint}
+            className="rounded-full border border-border px-2.5 py-0.5 text-[11px] text-body"
+          >
+            {copy.worsening}
+          </Hint>
         )}
+      </div>
+
+      <span className={`${TABLE_NUM} hidden text-body sm:block`}>
+        {formatMoney(row.currentValue, 0)}
+      </span>
+
+      <span className={`${TABLE_NUM} text-body`}>
+        {points(signedDrift, true)}
+      </span>
+
+      <span
+        className={`${TABLE_NUM} text-[16px] ${funded ? "text-text" : "text-muted"}`}
+      >
+        {formatMoney(row.amount)}
       </span>
     </li>
   );
 }
 
 function Drift({ plan }: { plan: RebalancePlan }) {
-  const { formatPercent } = useFormat();
+  const { formatQuantity } = useFormat();
   const copy = useCopy().rebalance;
+  const pts = (fraction: string) =>
+    formatQuantity(new Decimal(fraction).times(100).toFixed(1), 1);
+
   return (
-    <Section title={copy.columns.drift} label={copy.columns.drift}>
-      <div className="flex items-baseline gap-4 font-mono font-extralight">
-        <span className="text-[40px] leading-none">
-          {formatPercent(plan.totalDriftBefore, 1)}
+    <Section
+      title={copy.totalDrift.title}
+      label={copy.totalDrift.title}
+    >
+      <div className="flex items-baseline gap-3">
+        <span className="font-mono text-[40px] font-extralight leading-none">
+          {pts(plan.totalDriftBefore)}
         </span>
-        <Icon.chevronRight size={20} className="self-center text-muted" />
-        <span className="text-[40px] leading-none">
-          {formatPercent(plan.totalDriftAfter, 1)}
+        <span className="text-[13px] text-muted">{copy.totalDrift.now}</span>
+      </div>
+      <div className="flex items-baseline gap-3">
+        <span className="font-mono text-[24px] font-light leading-none">
+          {pts(plan.totalDriftAfter)}
         </span>
+        <span className="text-[13px] text-muted">{copy.totalDrift.after}</span>
       </div>
     </Section>
   );
@@ -320,6 +353,9 @@ function OffPlan({ plan }: { plan: RebalancePlan }) {
           </li>
         ))}
       </ul>
+      <Link to="/target" className={PILL}>
+        {copy.goToTarget}
+      </Link>
     </Section>
   );
 }

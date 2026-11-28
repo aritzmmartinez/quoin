@@ -3,7 +3,7 @@ import { type TargetRow, useCopy, useFormat } from "~/lib";
 import { InstrumentMark } from "../ui/InstrumentMark";
 import { TABLE_HEAD, TABLE_NUM, TABLE_ROW, TABLE_SCROLL } from "../ui/table";
 
-const GRID = "grid-cols-[minmax(0,1fr)_128px_minmax(120px,200px)]";
+const GRID = "grid-cols-[minmax(200px,1fr)_128px_minmax(120px,200px)]";
 
 export function TargetLines({ rows }: { rows: TargetRow[] }) {
   const { formatMoney, formatPercent } = useFormat();
@@ -13,7 +13,7 @@ export function TargetLines({ rows }: { rows: TargetRow[] }) {
 
   return (
     <div className={TABLE_SCROLL}>
-      <div className="min-w-130">
+      <div className="min-w-[512px]">
         <div className={`${TABLE_HEAD} ${GRID}`}>
           <span>{copy.columns.instrument}</span>
           <span className="text-right">{copy.columns.amount}</span>
@@ -44,7 +44,7 @@ export function TargetLines({ rows }: { rows: TargetRow[] }) {
                   </span>
                 </div>
               </div>
-              <span className={`${TABLE_NUM} text-right`}>
+              <span className={`${TABLE_NUM}`}>
                 {formatMoney(row.monthlyAmount)}
               </span>
               <span className="flex items-center justify-end gap-3">
@@ -59,7 +59,7 @@ export function TargetLines({ rows }: { rows: TargetRow[] }) {
                     }}
                   />
                 </span>
-                <span className={`${TABLE_NUM} w-14 text-right text-body`}>
+                <span className={`${TABLE_NUM} w-14 text-body`}>
                   {formatPercent(row.weight)}
                 </span>
               </span>

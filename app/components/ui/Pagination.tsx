@@ -1,29 +1,24 @@
 import { Link, useSearchParams } from "react-router";
 
 import {
+  PAGE_SIZE_COOKIE,
   PAGE_SIZES,
   pageHref,
   type PageInfo,
   pageSizeHref,
   useCopy,
+  writePreferenceCookie,
 } from "~/lib";
 
 import { Icon } from "./icons";
 import { SegmentedLinks } from "./Segmented";
 
-export function Pagination({
-  info,
-  sizes = false,
-}: {
-  info: PageInfo;
-  sizes?: boolean;
-}) {
+export function Pagination({ info }: { info: PageInfo }) {
   const t = useCopy();
   const [params] = useSearchParams();
   const copy = t.pagination;
-  const sizable = sizes && info.total > Math.min(...PAGE_SIZES);
 
-  if (info.pageCount <= 1 && !sizable) return null;
+  if (info.total <= PAGE_SIZES[0]) return null;
 
   return (
     <nav
@@ -34,17 +29,17 @@ export function Pagination({
         <span className="font-mono text-[12px] text-muted">
           {copy.range(info.from, info.to, info.total)}
         </span>
-        {sizable && (
-          <SegmentedLinks
-            label={copy.size}
-            value={String(info.size)}
-            segments={PAGE_SIZES.map((size) => ({
-              key: String(size),
-              label: String(size),
-              href: pageSizeHref(params, size),
-            }))}
-          />
-        )}
+        <SegmentedLinks
+          label={copy.size}
+          value={String(info.size)}
+          preventScrollReset
+          segments={PAGE_SIZES.map((size) => ({
+            key: String(size),
+            label: String(size),
+            href: pageSizeHref(params, size),
+            onClick: () => writePreferenceCookie(PAGE_SIZE_COOKIE, String(size)),
+          }))}
+        />
       </span>
 
       {info.pageCount > 1 && (
@@ -106,6 +101,7 @@ function PageLink({
   return (
     <Link
       to={to}
+      preventScrollReset
       aria-label={label}
       className={`${base} text-body hover:bg-surface-2 hover:text-text`}
     >

@@ -1,7 +1,8 @@
 export interface LegendItem {
   label: string;
-  mark: "line" | "dash" | "dot" | "ring" | "band" | "bar" | "tick";
+  mark: "line" | "dash" | "dot" | "ring" | "band" | "bar" | "tick" | "swatch";
   color?: string;
+  hatched?: boolean;
 }
 
 export function ChartLegend({ items }: { items: readonly LegendItem[] }) {
@@ -13,25 +14,29 @@ export function ChartLegend({ items }: { items: readonly LegendItem[] }) {
           <li key={item.label} className="flex items-center gap-1.5">
             <span
               aria-hidden
-              className={
-                item.mark === "dot"
+              className={`${item.hatched ? "hatch " : ""}${
+                item.mark === "swatch"
+                  ? "size-3 rounded-[4px]"
+                  : item.mark === "dot"
                   ? "size-2 rounded-full"
                   : item.mark === "ring"
                     ? "size-2 rounded-full border-[1.5px]"
                     : item.mark === "bar"
                       ? "h-2.5 w-3.5 rounded-full"
                       : item.mark === "tick"
-                        ? "h-3 w-px"
+                        ? "h-3 w-0"
                         : item.mark === "band"
                           ? "h-2.5 w-3.5 rounded-xs opacity-30"
                           : item.mark === "dash"
                             ? "w-3.5 border-t-2 border-dashed"
                             : "h-0.5 w-3.5"
-              }
+              }`}
               style={
                 item.mark === "dash" || item.mark === "ring"
                   ? { borderColor: color }
-                  : { background: color }
+                  : item.mark === "tick"
+                    ? { borderLeft: `1px dashed ${color}` }
+                    : { backgroundColor: color }
               }
             />
             {item.label}

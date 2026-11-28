@@ -147,8 +147,11 @@ describe("viewOnlyChange", () => {
 
   it("revalidates when any other param or the path changes", () => {
     expect(
-      viewOnlyChange({ currentUrl: at(""), nextUrl: at("?filter=x&page=2") }),
+      viewOnlyChange({ currentUrl: at(""), nextUrl: at("?filter=x&sort=2") }),
     ).toBe(false);
+    expect(
+      viewOnlyChange({ currentUrl: at("?size=10"), nextUrl: at("?page=2&size=25") }),
+    ).toBe(true);
     expect(
       viewOnlyChange({
         currentUrl: at(""),

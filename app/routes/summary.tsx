@@ -15,14 +15,13 @@ import {
   PortfolioEmpty,
   SetupChecklist,
   SummaryHero,
-  SummaryReturns,
   SummaryStats,
   TopPositionsCard,
   type AllocationRow,
   type TopPositionRow,
 } from "~/components";
 import { PortfolioValueChart } from "~/components/summary/PortfolioValueChart";
-import { SummaryReturnsNote } from "~/components/summary/SummaryReturns";
+import { RealizedYearCard } from "~/components/summary/RealizedYearCard";
 import { SummaryViews } from "~/components/summary/SummaryViews";
 import {
   computeAllocation,
@@ -33,13 +32,13 @@ import {
   computePortfolioSummary,
   computePositions,
   computeTopPositions,
-  computeTotalContributed,
   computeWeightedTer,
   unpricedOpenIds,
   withoutInstruments,
 } from "~/core/projections";
 import {
   allocationCategories,
+  buildTaxYearView,
   computeHeroChange,
   type Copy,
   DASH,
@@ -60,6 +59,7 @@ import {
 
 import { UnratedNotice } from "~/components/ui/UnratedNotice";
 import { BASE_CURRENCY, type Revalue } from "~/core/domain";
+import { fiscalYearOf, today } from "~/core/calendar";
 import { historyInBase, unconvertibleInstrumentIds } from "~/core/fx";
 import { firstEventByInstrument } from "~/lib/history-start";
 import { loadOpportunityCost } from "~/lib/opportunity-cost.server";
@@ -102,7 +102,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const priceRepository = new PrismaPriceRepository();
   const timing = createServerTiming();
 
-  const { jurisdiction } = await timing.time("db-settings", () =>
+  const { jurisdiction, residence } = await timing.time("db-settings", () =>
     loadResidence(),
   );
   const { zone } = jurisdiction;
@@ -224,7 +224,24 @@ export async function loader({ request }: Route.LoaderArgs) {
     {
       summary,
       hasPositions: summary.pricedCount > 0 || summary.unpricedCount > 0,
-      totalContributed: computeTotalContributed(events, real.revalue),
+      taxYear: timing.time("tax-year", () => {
+        const view = buildTaxYearView(
+          events,
+          instruments,
+          fiscalYearOf(now, zone),
+          jurisdiction,
+          today(zone, now),
+        );
+        return {
+          year: view.year,
+          residence,
+          empty: view.sales.length === 0 && view.savingsIncome.count === 0,
+          savingsBase: view.savingsBase,
+          gains: view.netSavingsBase,
+          income: view.savingsIncome.finalNet,
+          quota: view.quota,
+        };
+      }),
       returns: returns.period,
       ter:
         ter.coveredValue === "0"
@@ -270,7 +287,7 @@ export default function Summary({ loaderData }: Route.ComponentProps) {
   const {
     summary,
     hasPositions,
-    totalContributed,
+    taxYear,
     returns,
     opportunity,
     ter,
@@ -317,38 +334,30 @@ export default function Summary({ loaderData }: Route.ComponentProps) {
         <UnratedNotice unrated={unrated} />
       </div>
 
-      <SummaryHero
-        totalValue={summary.totalValue}
-        changeAbs={change.abs}
-        changePct={change.pct}
-        range={range}
-        unpricedCount={summary.unpricedCount}
-        unpricedCost={summary.unpricedCost}
-        hasPositions={summary.pricedCount > 0}
-      />
-
-      <div className="flex flex-col gap-4">
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] gap-x-10 gap-y-8">
-          <SummaryStats
-            openCost={summary.openCost}
-            totalContributed={totalContributed}
-            unpricedCount={summary.unpricedCount}
-            unpricedCost={summary.unpricedCost}
-            unrealizedPnL={summary.unrealizedPnL}
-            realizedPnL={summary.realizedPnL}
-            positionCount={summary.pricedCount}
-            realReference={real.active ? real.reference : null}
-          />
-          <SummaryReturns period={returns} />
-        </div>
-        <SummaryReturnsNote
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <SummaryHero
+          totalValue={summary.totalValue}
+          changeAbs={change.abs}
+          changePct={change.pct}
+          range={range}
+          unpricedCount={summary.unpricedCount}
+          unpricedCost={summary.unpricedCost}
+          hasPositions={summary.pricedCount > 0}
+        />
+        <SummaryStats
+          openCost={summary.openCost}
+          period={returns}
           pricedCount={summary.pricedCount}
           openCount={summary.pricedCount + summary.unpricedCount}
           realBasis={real.active}
         />
       </div>
 
-      <SummaryViews opportunity={opportunity} ter={ter} />
+      <SummaryViews
+        realized={taxYear.savingsBase}
+        opportunity={opportunity}
+        ter={ter}
+      />
 
       <div className="flex flex-wrap gap-x-12 gap-y-11">
         <PortfolioValueChart
@@ -360,7 +369,12 @@ export default function Summary({ loaderData }: Route.ComponentProps) {
           rows={allocation}
           className="min-w-0 flex-[1_1_300px]"
         />
-        <TopPositionsCard rows={top} className="min-w-0 flex-[2_1_620px]" />
+        <TopPositionsCard
+          rows={top}
+          count={summary.pricedCount + summary.unpricedCount}
+          className="min-w-0 flex-[2_1_620px]"
+        />
+        <RealizedYearCard {...taxYear} className="min-w-0 flex-[1_1_300px]" />
       </div>
     </>
   );

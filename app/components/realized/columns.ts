@@ -1,8 +1,8 @@
 import type { RealizedSortKey } from "~/lib";
 
 export const REALIZED_GRID =
-  "grid-cols-[96px_minmax(0,1.3fr)_76px_92px_108px_84px_108px_116px_72px_68px]";
-export const REALIZED_MIN_WIDTH = "min-w-[1120px]";
+  "grid-cols-[96px_minmax(160px,1.3fr)_76px_92px_108px_84px_108px_116px_72px_68px]";
+export const REALIZED_MIN_WIDTH = "min-w-[1184px]";
 
 export interface RealizedColumnDef {
   key: RealizedSortKey;

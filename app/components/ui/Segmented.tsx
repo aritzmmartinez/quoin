@@ -21,17 +21,20 @@ export interface Segment<K extends string> {
 
 export interface LinkSegment<K extends string> extends Segment<K> {
   href: string;
+  onClick?: () => void;
 }
 
 export function SegmentedLinks<K extends string>({
   label,
   segments,
   value,
+  preventScrollReset,
   className = "",
 }: {
   label: string;
   segments: readonly LinkSegment<K>[];
   value: K;
+  preventScrollReset?: boolean;
   className?: string;
 }) {
   return (
@@ -40,6 +43,8 @@ export function SegmentedLinks<K extends string>({
         <Link
           key={segment.key}
           to={segment.href}
+          onClick={segment.onClick}
+          preventScrollReset={preventScrollReset}
           title={segment.hint}
           aria-current={segment.key === value ? "page" : undefined}
           className={`${SEGMENT} ${segment.key === value ? ACTIVE : IDLE}`}

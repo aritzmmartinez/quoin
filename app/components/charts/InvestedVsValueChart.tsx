@@ -3,7 +3,6 @@ import {
   Area,
   ComposedChart,
   Line,
-  ReferenceDot,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -15,8 +14,9 @@ import { useCopy, useFormat, useZones } from "~/lib";
 
 import { ChartSkeleton } from "../ui/ChartSkeleton";
 import { AXIS, CURSOR, SERIES } from "./chart-style";
+import { ACTIVE_DOT, ChartMarks } from "./MarksChart";
 import { ChartTooltipCard } from "./ChartTooltipCard";
-import { extremesOf } from "./extremes";
+import { type ChartMark, marksOf } from "./extremes";
 import { startsYear, timeTicks } from "./time-ticks";
 import { useHydrated } from "./use-hydrated";
 
@@ -50,17 +50,14 @@ export function InvestedVsValueChart({
       timeTicks(data[0]?.t ?? 0, data[data.length - 1]?.t ?? 0, displayZone),
     [data, displayZone],
   );
-  const extremes = useMemo(() => extremesOf(data, (d) => d.value), [data]);
+  const marks = useMemo(() => marksOf(data, (d) => d.value), [data]);
 
   if (!hydrated) return <ChartSkeleton height={height} />;
 
-  const mark = (label: string, position: "top" | "bottom") => ({
-    value: label,
-    position,
-    fill: "var(--color-muted)",
-    fontSize: 11,
-    fontFamily: "var(--font-mono)",
-  });
+  const markLabel = (mark: ChartMark) => {
+    const amount = formatMoney(String(mark.value), 0);
+    return mark.kind === "last" ? amount : t.chart[mark.kind](amount);
+  };
 
   function Card({ active, payload, label }: TooltipContentProps) {
     const point = payload?.[0]?.payload as InvestedVsValueDatum | undefined;
@@ -113,6 +110,7 @@ export function InvestedVsValueChart({
           tickCount={4}
           tickMargin={6}
           domain={["auto", "auto"]}
+          padding={{ top: 12, bottom: 24 }}
         />
         <Tooltip cursor={CURSOR} content={Card} />
         <Area
@@ -122,6 +120,7 @@ export function InvestedVsValueChart({
           stroke={SERIES.main}
           strokeWidth={2}
           fill={`url(#${gradientId})`}
+          activeDot={ACTIVE_DOT}
           isAnimationActive={false}
         />
         <Line
@@ -132,34 +131,10 @@ export function InvestedVsValueChart({
           strokeWidth={1.5}
           strokeDasharray={SERIES.dash}
           dot={false}
+          activeDot={false}
           isAnimationActive={false}
         />
-        {extremes && (
-          <>
-            <ReferenceDot
-              x={extremes.max.t}
-              y={extremes.max.value}
-              r={3}
-              fill={SERIES.main}
-              stroke="none"
-              label={mark(
-                t.chart.max(formatMoney(String(extremes.max.value), 0)),
-                "top",
-              )}
-            />
-            <ReferenceDot
-              x={extremes.min.t}
-              y={extremes.min.value}
-              r={3}
-              fill={SERIES.main}
-              stroke="none"
-              label={mark(
-                t.chart.min(formatMoney(String(extremes.min.value), 0)),
-                "bottom",
-              )}
-            />
-          </>
-        )}
+        <ChartMarks marks={marks} label={markLabel} />
       </ComposedChart>
     </ResponsiveContainer>
   );

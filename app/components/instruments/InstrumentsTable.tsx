@@ -8,16 +8,20 @@ import {
   useFormat,
 } from "~/lib";
 
+import { Icon } from "../ui/icons";
 import { InstrumentMark } from "../ui/InstrumentMark";
 import {
+  TABLE_AFTER_NUM,
+  TABLE_CELLS,
   TABLE_DIVIDER,
   TABLE_HEAD,
+  TABLE_HOVER,
   TABLE_NUM,
   TABLE_SCROLL,
 } from "../ui/table";
 
 const GRID =
-  "grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_72px_104px_minmax(0,1fr)_112px] items-center gap-3";
+  "grid-cols-[minmax(180px,1.6fr)_minmax(88px,1fr)_minmax(112px,1fr)_64px_96px_minmax(112px,1fr)_104px_16px]";
 
 const SOURCE = { YAHOO: "Yahoo", KRAKEN: "Kraken" } as const;
 
@@ -36,15 +40,16 @@ export function InstrumentsTable({
 
   return (
     <div className={TABLE_SCROLL}>
-      <div className="min-w-240">
+      <div className="min-w-[936px]">
         <div className={`${TABLE_HEAD} ${GRID}`}>
           <span>{copy.columns.instrument}</span>
           <span>{copy.columns.symbol}</span>
           <span>{copy.edit.category}</span>
           <span className="text-right">{copy.edit.ter}</span>
-          <span>{copy.columns.thesis}</span>
+          <span className={TABLE_AFTER_NUM}>{copy.columns.thesis}</span>
           <span>{copy.columns.status}</span>
           <span className="text-right">{copy.columns.held}</span>
+          <span />
         </div>
         <ul>
           {items.map((item) => (
@@ -75,7 +80,8 @@ function InstrumentRow({
         type="button"
         onClick={() => onOpen(item.id)}
         aria-haspopup="dialog"
-        className={`grid w-full ${GRID} min-h-16 rounded-tile py-row text-left text-[13px] transition-colors hover:bg-surface-2/60 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-text`}
+        aria-label={copy.openRow(item.name)}
+        className={`group w-full text-left ${TABLE_CELLS} ${TABLE_HOVER} ${GRID}`}
       >
         <span className="flex min-w-0 items-center gap-3">
           <InstrumentMark instrument={item} />
@@ -118,11 +124,11 @@ function InstrumentRow({
           )}
         </span>
 
-        <span className={`${TABLE_NUM} text-right text-body`}>
+        <span className={`${TABLE_NUM} text-body`}>
           {item.ter === null ? DASH : formatPercent(item.ter, 2)}
         </span>
 
-        <span className="truncate text-body">
+        <span className={`truncate text-body ${TABLE_AFTER_NUM}`}>
           {t.labels.thesis[item.thesis]}
         </span>
 
@@ -138,9 +144,14 @@ function InstrumentRow({
                 )}
         </span>
 
-        <span className={`${TABLE_NUM} text-right text-muted`}>
+        <span className={`${TABLE_NUM} text-muted`}>
           {item.value === null ? DASH : formatMoney(item.value)}
         </span>
+
+        <Icon.chevronRight
+          size={16}
+          className="text-faint transition-colors group-hover:text-text group-focus-visible:text-text"
+        />
       </button>
     </li>
   );

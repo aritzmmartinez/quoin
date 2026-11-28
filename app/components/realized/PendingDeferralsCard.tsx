@@ -7,6 +7,8 @@ import {
   TABLE_CELLS,
   TABLE_DIVIDER,
   TABLE_HEAD,
+  TABLE_HOVER,
+  TABLE_MONO,
   TABLE_NUM,
   TABLE_SCROLL,
 } from "../ui/table";
@@ -69,14 +71,14 @@ function PendingGroupItem({ group }: { group: TaxPendingGroup }) {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label={open ? copy.collapse : copy.expand}
-        className={`${TABLE_CELLS} ${TAX_PENDING_GROUP_GRID} min-h-13 w-full text-left text-[13px] hover:bg-surface-2/50`}
+        className={`${TABLE_CELLS} ${TABLE_HOVER} ${TAX_PENDING_GROUP_GRID} w-full text-left`}
       >
-        <span className="font-mono">{formatInstant(group.saleT)}</span>
+        <span className={TABLE_MONO}>{formatInstant(group.saleT)}</span>
         <span className="truncate">{group.name}</span>
         <span className="text-right text-muted">
           {copy.acquisitionsCount(group.acquisitions.length)}
         </span>
-        <span className={`${TABLE_NUM} text-right`}>
+        <span className={`${TABLE_NUM}`}>
           <DeferredAmount value={group.amount} />
         </span>
         <span aria-hidden="true" className="justify-self-end text-muted">
@@ -102,7 +104,7 @@ function PendingGroupItem({ group }: { group: TaxPendingGroup }) {
               <span className="font-mono">
                 {formatInstant(acquisition.acquiredAt)}
               </span>
-              <span className={`${TABLE_NUM} text-right`}>
+              <span className={`${TABLE_NUM}`}>
                 <DeferredAmount value={acquisition.amount} />
               </span>
             </div>

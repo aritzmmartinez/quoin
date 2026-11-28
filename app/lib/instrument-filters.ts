@@ -1,5 +1,7 @@
 import type { InstrumentListItem } from "./instruments";
+import { PAGE_PARAM, SIZE_PARAM } from "./pagination";
 import { filterBySearch } from "./search";
+import { onlyParamsChange } from "./view-only";
 
 export const PENDING_KINDS = [
   "noSymbol",
@@ -93,25 +95,15 @@ export function filterInstruments<
   ]);
 }
 
-const VIEW_ONLY: readonly string[] = [FILTER_PARAM, QUERY_PARAM];
+const VIEW_ONLY: readonly string[] = [
+  FILTER_PARAM,
+  QUERY_PARAM,
+  PAGE_PARAM,
+  SIZE_PARAM,
+];
 
-export function viewOnlyChange({
-  currentUrl,
-  nextUrl,
-  formMethod,
-}: {
-  currentUrl: URL;
-  nextUrl: URL;
-  formMethod?: string;
-}): boolean {
-  if (formMethod !== undefined) return false;
-  if (currentUrl.pathname !== nextUrl.pathname) return false;
-  if (currentUrl.search === nextUrl.search) return false;
-  const rest = (url: URL): string => {
-    const params = new URLSearchParams(url.search);
-    for (const key of VIEW_ONLY) params.delete(key);
-    params.sort();
-    return params.toString();
-  };
-  return rest(currentUrl) === rest(nextUrl);
+export function viewOnlyChange(
+  args: Parameters<typeof onlyParamsChange>[0],
+): boolean {
+  return onlyParamsChange(args, VIEW_ONLY);
 }

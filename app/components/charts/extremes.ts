@@ -18,3 +18,25 @@ export function extremesOf<T extends { t: number }>(
   if (max === null || min === null || max.value === min.value) return null;
   return { max, min };
 }
+
+export interface ChartMark extends Extreme {
+  kind: "last" | "max" | "min";
+}
+
+export function marksOf<T extends { t: number }>(
+  points: readonly T[],
+  value: (point: T) => number,
+): ChartMark[] {
+  const extremes = extremesOf(points, value);
+  const marks: ChartMark[] = extremes
+    ? [
+        { kind: "max", ...extremes.max },
+        { kind: "min", ...extremes.min },
+      ]
+    : [];
+  const last = [...points].reverse().find((p) => Number.isFinite(value(p)));
+  if (last && !marks.some((mark) => mark.t === last.t)) {
+    marks.push({ kind: "last", t: last.t, value: value(last) });
+  }
+  return marks;
+}

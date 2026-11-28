@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useRevalidator } from "react-router";
 
 import type { HistoryRange } from "~/core/ports";
+import { quoteSourceOf } from "~/core/prices";
 
 import {
   type InstrumentListItem,
@@ -16,13 +17,15 @@ import { HistoryRangeSelect } from "../ingest/HistoryRangeSelect";
 import { SymbolMapper } from "../ingest/SymbolMapper";
 import { Button } from "../ui/Button";
 
+const SOURCE = { YAHOO: "Yahoo", KRAKEN: "Kraken" } as const;
+
 type Result =
   { ok: true; text: string; note: string | null } | { ok: false; text: string };
 
 export function SymbolPanel({ item }: { item: InstrumentListItem }) {
   const t = useCopy();
   const copy = t.instruments.history;
-  const { formatInstant } = useFormat();
+  const { formatInstant, formatQuantity } = useFormat();
   const revalidator = useRevalidator();
 
   const earliest = item.historyStart ? new Date(item.historyStart) : null;
@@ -78,35 +81,50 @@ export function SymbolPanel({ item }: { item: InstrumentListItem }) {
   }
 
   return (
-    <div className="flex flex-col text-[13px]">
-      <p className="mb-3 text-[12px] text-muted">{t.ingest.map.warning}</p>
+    <div className="flex flex-col gap-3 text-[13px]">
+      <SymbolMapper
+        wide
+        instrumentId={item.id}
+        stored={item.quoteSymbol}
+        cryptoCode={item.type === "CRYPTO" ? item.id : null}
+        saveLabel={item.quoteSymbol ? copy.change : copy.assign}
+        disabled={busy || pending !== null}
+        onSave={onSave}
+        onVerify={() => setResult(null)}
+      />
 
-      <div className="flex flex-wrap items-end gap-4">
-        <SymbolMapper
-          instrumentId={item.id}
-          stored={item.quoteSymbol}
-          cryptoCode={item.type === "CRYPTO" ? item.id : null}
-          saveLabel={item.quoteSymbol ? copy.change : copy.assign}
-          disabled={busy || pending !== null}
-          onSave={onSave}
-          onVerify={() => setResult(null)}
-          redownload={{
-            label: copy.redownload,
-            run: (symbol) => {
+      {item.quoteSymbol && (
+        <p className="text-[12px] text-muted">
+          {copy.source(
+            SOURCE[quoteSourceOf(item.quoteSymbol)],
+            formatQuantity(String(item.historyCount)),
+            item.historyStart ? formatInstant(item.historyStart) : null,
+          )}{" "}
+          ·{" "}
+          <button
+            type="button"
+            disabled={busy || pending !== null}
+            onClick={() => {
               setResult(null);
-              setPending(symbol);
-            },
-          }}
-        />
-        <HistoryRangeSelect
-          value={range}
-          onChange={setRange}
-          disabled={busy || pending !== null}
-        />
-      </div>
+              setPending(item.quoteSymbol);
+            }}
+            className="underline underline-offset-2 transition-colors hover:text-text disabled:opacity-40"
+          >
+            {copy.rebuildOne}
+          </button>
+        </p>
+      )}
+
+      <HistoryRangeSelect
+        value={range}
+        onChange={setRange}
+        disabled={busy || pending !== null}
+      />
+
+      <p className="text-[12px] text-muted">{t.ingest.map.warning}</p>
 
       {pending && (
-        <div className="mt-3 rounded-[14px] border border-border bg-surface px-4 py-3">
+        <div className="rounded-[14px] border border-border bg-surface px-4 py-3">
           <p>{copy.confirmReplace(pending)}</p>
           {lost && earliest && pending !== item.quoteSymbol && (
             <p className="mt-1 text-negative">
@@ -137,9 +155,9 @@ export function SymbolPanel({ item }: { item: InstrumentListItem }) {
         </div>
       )}
 
-      {busy && !pending && <p className="mt-3 text-muted">{copy.running}</p>}
+      {busy && !pending && <p className="text-muted">{copy.running}</p>}
       {result && (
-        <p className={`mt-3 ${result.ok ? "text-muted" : "text-negative"}`}>
+        <p className={result.ok ? "text-muted" : "text-negative"}>
           {result.text}
           {result.ok && result.note ? ` ${result.note}` : ""}
         </p>

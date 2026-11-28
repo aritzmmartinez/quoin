@@ -21,6 +21,7 @@ import { InstrumentMark } from "../ui/InstrumentMark";
 import { Modal, ModalActions } from "../ui/Modal";
 import { SegmentedButtons } from "../ui/Segmented";
 import { Select } from "../ui/Select";
+import { Switch } from "../ui/Switch";
 import { HoldingsUpload } from "./HoldingsUpload";
 import { SymbolPanel } from "./SymbolPanel";
 
@@ -176,6 +177,7 @@ export function InstrumentEditor({
 
           <Field label={copy.edit.thesis}>
             <SegmentedButtons<Thesis>
+              className="self-start"
               label={copy.edit.thesis}
               value={thesis}
               onSelect={setThesis}
@@ -187,16 +189,16 @@ export function InstrumentEditor({
             />
           </Field>
 
-          <Field label={copy.edit.hedged}>
-            <SegmentedButtons<"yes" | "no">
-              label={copy.edit.hedged}
-              value={hedged ? "yes" : "no"}
-              onSelect={(value) => setHedged(value === "yes")}
-              segments={[
-                { key: "no", label: copy.edit.hedgedNo },
-                { key: "yes", label: copy.edit.hedgedYes },
-              ]}
-            />
+          <Field
+            label={copy.edit.hedged}
+            hint={hedged ? copy.edit.hedgedYes : copy.edit.hedgedNo}
+          >
+            <div>
+              <Switch checked={hedged} onChange={setHedged}>
+                <span className="sr-only">{copy.edit.hedged}: </span>
+                {hedged ? copy.edit.hedgedOn : copy.edit.hedgedOff}
+              </Switch>
+            </div>
           </Field>
         </fetcher.Form>
 

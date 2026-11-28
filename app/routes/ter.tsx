@@ -133,7 +133,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   return { ...located, projected: result.terCost };
 }
 
-const GRID = "grid-cols-[minmax(0,2fr)_120px_100px_140px]";
+const GRID = "grid-cols-[minmax(180px,2fr)_120px_88px_140px]";
 
 export default function Ter({ loaderData }: Route.ComponentProps) {
   const { formatMoney, formatPercent } = useFormat();
@@ -266,7 +266,7 @@ export default function Ter({ loaderData }: Route.ComponentProps) {
         }
       >
         <div className={TABLE_SCROLL}>
-          <div className="min-w-140">
+          <div className="min-w-[636px]">
             <div className={`${TABLE_HEAD} ${GRID}`}>
               <span>{copy.table.instrument}</span>
               <span className="text-right">{copy.table.value}</span>
@@ -277,16 +277,16 @@ export default function Ter({ loaderData }: Route.ComponentProps) {
               {rows.map((row) => (
                 <li
                   key={row.instrumentId}
-                  className={`${TABLE_ROW} ${GRID} min-h-13`}
+                  className={`${TABLE_ROW} ${GRID}`}
                 >
                   <span className="truncate text-text">{row.name}</span>
-                  <span className={`${TABLE_NUM} text-right`}>
+                  <span className={`${TABLE_NUM}`}>
                     {formatMoney(row.value)}
                   </span>
-                  <span className={`${TABLE_NUM} text-right text-body`}>
+                  <span className={`${TABLE_NUM} text-body`}>
                     {row.ter === null ? DASH : formatPercent(row.ter, 2)}
                   </span>
-                  <span className={`${TABLE_NUM} text-right`}>
+                  <span className={`${TABLE_NUM}`}>
                     {row.annualCost === null ? (
                       <span className="text-muted">{copy.table.unknown}</span>
                     ) : (

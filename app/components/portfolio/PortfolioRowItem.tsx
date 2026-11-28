@@ -6,7 +6,7 @@ import { SignedMoney } from "../SignedMoney";
 import { instrumentKindLabel } from "../instrument/instrument-label";
 import { InstrumentMark } from "../ui/InstrumentMark";
 import { ThesisChip } from "../ui/ThesisChip";
-import { TABLE_NUM, TABLE_ROW } from "../ui/table";
+import { TABLE_CELLS, TABLE_DIVIDER, TABLE_HOVER, TABLE_NUM } from "../ui/table";
 import { GRID_TEMPLATE } from "./columns";
 
 export function PortfolioRowItem({ row }: { row: PortfolioRow }) {
@@ -18,10 +18,10 @@ export function PortfolioRowItem({ row }: { row: PortfolioRow }) {
     : null;
 
   return (
-    <li>
+    <li className={TABLE_DIVIDER}>
       <Link
         to={`/instrument/${encodeURIComponent(row.instrumentId)}`}
-        className={`${TABLE_ROW} ${GRID_TEMPLATE} hover:bg-surface-2/50`}
+        className={`${TABLE_CELLS} ${TABLE_HOVER} ${GRID_TEMPLATE}`}
       >
         <span className="flex min-w-0 items-center gap-3">
           {subject ? (
@@ -32,7 +32,7 @@ export function PortfolioRowItem({ row }: { row: PortfolioRow }) {
             />
           )}
           <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="flex min-w-0 items-center gap-2">
+            <span className="flex h-5 min-w-0 items-center gap-2">
               <span className="truncate text-text">{row.name}</span>
               <ThesisChip thesis={row.thesis} />
             </span>
@@ -41,26 +41,26 @@ export function PortfolioRowItem({ row }: { row: PortfolioRow }) {
             </span>
           </span>
         </span>
-        <span className={`${TABLE_NUM} text-right text-body`}>
+        <span className={`${TABLE_NUM} text-body`}>
           {formatQuantity(row.quantity)}
         </span>
-        <span className={`${TABLE_NUM} text-right text-body`}>
+        <span className={`${TABLE_NUM} text-body`}>
           {formatPrice(row.averageCost)}
         </span>
-        <span className={`${TABLE_NUM} text-right text-body`}>
+        <span className={`${TABLE_NUM} text-body`}>
           {formatMoney(row.costBasis)}
         </span>
-        <span className={`${TABLE_NUM} text-right`}>
+        <span className={`${TABLE_NUM}`}>
           {row.marketValue !== null ? formatMoney(row.marketValue) : DASH}
         </span>
-        <span className={`${TABLE_NUM} text-right`}>
+        <span className={`${TABLE_NUM}`}>
           {row.unrealizedPnL !== null ? (
             <SignedMoney value={row.unrealizedPnL} />
           ) : (
             DASH
           )}
         </span>
-        <span className={`${TABLE_NUM} text-right text-muted`}>
+        <span className={`${TABLE_NUM} text-muted`}>
           {row.weight !== null ? formatPercent(row.weight) : DASH}
         </span>
       </Link>

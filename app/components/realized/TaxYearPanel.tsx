@@ -4,6 +4,8 @@ import { useNavigate, useSearchParams } from "react-router";
 import {
   DASH,
   gainsAndLosses,
+  paginate,
+  parsePage,
   taxYearHref,
   type TaxInKindIncome,
   type TaxYearView,
@@ -14,14 +16,25 @@ import { territoryRules, type TaxBracket, type Territory } from "~/core/tax";
 
 import { MeterBar } from "../ui/MeterBar";
 import { NoteLink } from "../ui/NoteLink";
+import { Pagination } from "../ui/Pagination";
 import { Section } from "../ui/Section";
 import { Select } from "../ui/Select";
+import {
+  TABLE_HEAD,
+  TABLE_MONO,
+  TABLE_NUM,
+  TABLE_ROW,
+  TABLE_SCROLL,
+  TABLE_TD,
+  TABLE_TH,
+} from "../ui/table";
 import { SignedMoney } from "../SignedMoney";
 import { PendingDeferralsCard } from "./PendingDeferralsCard";
 import { scaleLayout } from "./scale-layout";
 import { TaxSaleItem } from "./TaxSaleItem";
 import {
   TAX_DEFERRED_GRID,
+  TAX_DEFERRED_MIN_WIDTH,
   TAX_SALE_GRID,
   TAX_SALE_MIN_WIDTH,
 } from "./tax-columns";
@@ -48,15 +61,19 @@ export function TaxYearPanel({
   currentYear,
   territory,
   view,
+  pageSize,
 }: {
   years: number[];
   year: number | null;
   currentYear: number;
   territory: Territory;
   view: TaxYearView | null;
+  pageSize: number;
 }) {
   const { formatMoney } = useFormat();
   const t = useCopy();
+  const [params] = useSearchParams();
+  const salesPage = paginate(view?.sales ?? [], parsePage(params), pageSize);
   const copy = t.realized.fiscal;
   const { citations, lossCarryforwardYears, crossOffsetLimit } =
     territoryRules(territory);
@@ -258,7 +275,7 @@ export function TaxYearPanel({
                         {" "}
                         {copy.summary.scaleInForce(
                           view.scaleYear,
-                          copy.territoryName[territory],
+                          t.labels.residenceInline[territory],
                         )}
                       </>
                     )}
@@ -287,11 +304,11 @@ export function TaxYearPanel({
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className={TABLE_SCROLL}>
                 <div className={TAX_SALE_MIN_WIDTH}>
                   <div
                     role="row"
-                    className={`grid ${TAX_SALE_GRID} items-center gap-2 py-2 text-[12px] text-muted`}
+                    className={`${TABLE_HEAD} ${TAX_SALE_GRID}`}
                   >
                     <span>{copy.columns.date}</span>
                     <span>{copy.columns.name}</span>
@@ -307,7 +324,7 @@ export function TaxYearPanel({
                     <span />
                   </div>
                   <ul>
-                    {view.sales.map((sale) => (
+                    {salesPage.items.map((sale) => (
                       <TaxSaleItem
                         key={sale.id}
                         sale={sale}
@@ -318,6 +335,7 @@ export function TaxYearPanel({
                 </div>
               </div>
             )}
+            <Pagination info={salesPage.info} />
           </Section>
 
           {view.integrations.length > 0 && (
@@ -353,36 +371,36 @@ export function TaxYearPanel({
               citations.gainsCarryforward,
             )}
           >
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-140 font-mono text-[13px]">
+            <div className={TABLE_SCROLL}>
+              <table className="w-full min-w-160 tabular-nums">
                 <thead>
-                  <tr className="text-left font-sans text-[12px] text-muted">
-                    <th className="py-2 pr-2 font-normal">
+                  <tr className="text-left">
+                    <th className={TABLE_TH}>
                       {copy.carryforwardColumns.year}
                     </th>
-                    <th className="py-2 pr-2 font-normal text-right">
+                    <th className={`${TABLE_TH} text-right`}>
                       {copy.carryforwardColumns.ownNet}
                     </th>
-                    <th className="py-2 pr-2 font-normal text-right">
+                    <th className={`${TABLE_TH} text-right`}>
                       {copy.carryforwardColumns.consumedFromCarryforward}
                     </th>
                     {crosses && (
                       <>
-                        <th className="py-2 pr-2 font-normal text-right">
+                        <th className={`${TABLE_TH} text-right`}>
                           {copy.carryforwardColumns.crossOffset}
                         </th>
-                        <th className="py-2 pr-2 font-normal text-right">
+                        <th className={`${TABLE_TH} text-right`}>
                           {copy.carryforwardColumns.absorbedFromOther}
                         </th>
-                        <th className="py-2 pr-2 font-normal text-right">
+                        <th className={`${TABLE_TH} text-right`}>
                           {copy.carryforwardColumns.crossedToOther}
                         </th>
                       </>
                     )}
-                    <th className="py-2 pr-2 font-normal text-right">
+                    <th className={`${TABLE_TH} text-right`}>
                       {copy.carryforwardColumns.finalNet}
                     </th>
-                    <th className="py-2 text-right font-normal">
+                    <th className={`${TABLE_TH} text-right`}>
                       {copy.carryforwardColumns.pendingLossRemaining}
                     </th>
                   </tr>
@@ -395,30 +413,30 @@ export function TaxYearPanel({
                         step.year === view.year ? "text-text" : "text-body"
                       }`}
                     >
-                      <td className="py-3 pr-2">{step.year}</td>
-                      <td className="py-3 pr-2 text-right">
+                      <td className={`${TABLE_TD} font-mono`}>{step.year}</td>
+                      <td className={`${TABLE_TD} text-right font-mono`}>
                         <SignedMoney value={step.ownNet} />
                       </td>
-                      <td className="py-3 pr-2 text-right">
+                      <td className={`${TABLE_TD} text-right font-mono`}>
                         {formatMoney(step.consumedFromCarryforward)}
                       </td>
                       {crosses && (
                         <>
-                          <td className="py-3 pr-2 text-right">
+                          <td className={`${TABLE_TD} text-right font-mono`}>
                             <SignedMoney value={step.crossOffset} />
                           </td>
-                          <td className="py-3 pr-2 text-right">
+                          <td className={`${TABLE_TD} text-right font-mono`}>
                             {formatMoney(step.absorbedFromOther)}
                           </td>
-                          <td className="py-3 pr-2 text-right">
+                          <td className={`${TABLE_TD} text-right font-mono`}>
                             {formatMoney(step.crossedToOther)}
                           </td>
                         </>
                       )}
-                      <td className="py-3 pr-2 text-right">
+                      <td className={`${TABLE_TD} text-right font-mono`}>
                         <SignedMoney value={step.finalNet} />
                       </td>
-                      <td className="py-3 text-right">
+                      <td className={`${TABLE_TD} text-right font-mono`}>
                         {formatMoney(step.pendingLossRemaining)}
                       </td>
                     </tr>
@@ -624,12 +642,9 @@ function DeferredCard({
       <p className="max-w-[80ch] text-[13px] leading-relaxed text-muted">
         {body}
       </p>
-      <div className="overflow-x-auto">
-        <div className="min-w-140">
-          <div
-            role="row"
-            className={`grid ${TAX_DEFERRED_GRID} gap-2 py-2 text-[12px] text-muted`}
-          >
+      <div className={TABLE_SCROLL}>
+        <div className={TAX_DEFERRED_MIN_WIDTH}>
+          <div role="row" className={`${TABLE_HEAD} ${TAX_DEFERRED_GRID}`}>
             <span>{columns.t}</span>
             <span>{columns.name}</span>
             <span>{columns.origin}</span>
@@ -639,12 +654,12 @@ function DeferredCard({
             <div
               key={row.key}
               role="row"
-              className={`grid ${TAX_DEFERRED_GRID} gap-2 border-t border-border-subtle py-3 text-[13px]`}
+              className={`${TABLE_ROW} ${TAX_DEFERRED_GRID}`}
             >
-              <span className="font-mono">{formatInstant(row.t)}</span>
+              <span className={TABLE_MONO}>{formatInstant(row.t)}</span>
               <span className="truncate">{row.name}</span>
-              <span className="font-mono">{formatInstant(row.originT)}</span>
-              <span className="text-right font-mono">
+              <span className={TABLE_MONO}>{formatInstant(row.originT)}</span>
+              <span className={TABLE_NUM}>
                 <SignedMoney value={row.amount} />
               </span>
             </div>

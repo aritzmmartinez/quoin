@@ -64,7 +64,6 @@ export * from "./instrument/InstrumentHeader";
 export * from "./instrument/InstrumentStats";
 export * from "./summary/SummaryHero";
 export * from "./summary/SummaryStats";
-export * from "./summary/SummaryReturns";
 export * from "./summary/AllocationCard";
 export * from "./summary/TopPositionsCard";
 export * from "./projection/ProjectionPanel";

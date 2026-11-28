@@ -1485,6 +1485,11 @@ Sort order (`/portfolio`), chart range (`/`), page (`/movements`), the rebalance
 (`/projection`, `?detail=1`) live in **URL search params**, written by the UI and read by
 the **loader**.
 
+**The page size is both.** `?size=` (10, 25, 50, 100) wins; without it the loader reads
+the `quoin-page-size` cookie, written when a size is picked, and falls back to 10
+(`parsePageSize`). A list paginated in the browser reads the same value from its loader,
+so nothing changes the URL or loads twice. `Pagination` hides itself at 10 rows or fewer.
+
 **A preference is not view state.** The concentration threshold and the benchmark are
 cookies set only from `/settings` (`quoin-threshold`, `quoin-benchmark`), parsed by the
 loaders that use them. The threshold used to be `?threshold=` plus a slider on
@@ -1664,12 +1669,17 @@ built for generality rather than for a second real case. Revisit when a tenth ta
 something the ninth already has — not before, and not as a tidy-up.
 
 **What they do share is a stylesheet, not a component: `app/components/ui/table.ts`.**
-`TABLE_SCROLL`, `TABLE_HEAD`, `TABLE_CELLS`, `TABLE_DIVIDER`, `TABLE_ROW` (cells +
-divider) and `TABLE_NUM` are class strings every table imports. Compose them with the
-route's own grid template — `` `${TABLE_ROW} ${GRID}` `` — and add the row height there,
-since it is the one thing that legitimately differs per table. This is the spacing fix the
-tokens above started: a header and its body rows cannot drift when both read the same
-constant. Add a class string here before adding a prop to a component that does not exist.
+Every table imports its class strings and composes them with its own grid template —
+`` `${TABLE_ROW} ${GRID}` ``. They fix the row height (`min-h-16`), the cell padding
+(`px-3`) and the column gap (`gap-x-5`) for every table, so a header and its rows cannot
+drift. `TABLE_SCROLL` is `-mx-3` plus `overflow-x-auto`: the text lines up with the
+section and `TABLE_HOVER`'s background (a clickable row: divider on the `li`, cells and
+hover on the link or button) reaches past it without being clipped. Every grid has a
+`min-w-*` worked out from its fixed tracks, the gaps and the padding, and scrolls below
+it instead of clipping. `TABLE_NUM` is right-aligned with tabular figures; a date or an
+id is `TABLE_MONO`. A text column after a number takes `TABLE_AFTER_NUM`. The two real
+`<table>`s use `TABLE_TH` and `TABLE_TD`. Add a class string here before adding a prop
+to a component that does not exist.
 
 Also declare `color-scheme` when adding native controls, so the OS draws the popup in the
 right theme. The app currently has **no native `<select>` left** (`ui/Select.tsx`) and no

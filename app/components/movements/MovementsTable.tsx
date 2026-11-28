@@ -11,7 +11,13 @@ import {
 
 import { InstrumentMark } from "../ui/InstrumentMark";
 import { Pagination } from "../ui/Pagination";
-import { TABLE_HEAD, TABLE_NUM, TABLE_ROW, TABLE_SCROLL } from "../ui/table";
+import {
+  TABLE_HEAD,
+  TABLE_MONO,
+  TABLE_NUM,
+  TABLE_ROW,
+  TABLE_SCROLL,
+} from "../ui/table";
 import {
   movementColumns,
   movementsGrid,
@@ -24,8 +30,8 @@ const CHIP =
   "inline-flex h-6.5 max-w-full items-center truncate rounded-full border border-border px-2.5 text-[12px] text-body";
 
 function cellClass(col: MovementColumnDef): string {
-  if (col.align === "right") return `${TABLE_NUM} text-right`;
-  if (col.key === "date") return "truncate font-mono text-body";
+  if (col.align === "right") return `${TABLE_NUM}`;
+  if (col.key === "date") return `truncate text-body ${TABLE_MONO}`;
   return "truncate";
 }
 
@@ -34,9 +40,7 @@ export function MovementsTable({
   info,
   showInstrument = true,
   toolbar,
-  sizes = false,
 }: {
-  sizes?: boolean;
   rows: MovementRow[];
   info: PageInfo;
   showInstrument?: boolean;
@@ -73,7 +77,7 @@ export function MovementsTable({
 
           <ul>
             {rows.map((row) => (
-              <li key={row.id} className={`${TABLE_ROW} ${grid} min-h-15`}>
+              <li key={row.id} className={`${TABLE_ROW} ${grid}`}>
                 {columns.map((col) => (
                   <span key={col.key} className={cellClass(col)}>
                     <Cell row={row} column={col.key} />
@@ -89,7 +93,7 @@ export function MovementsTable({
         <p className="pt-3 text-[12px] text-muted">{copy.swapNote}</p>
       )}
 
-      <Pagination info={info} sizes={sizes} />
+      <Pagination info={info} />
     </>
   );
 }

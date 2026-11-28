@@ -2,7 +2,6 @@ import { type ReactNode, useMemo, useState } from "react";
 import {
   ComposedChart,
   Line,
-  ReferenceDot,
   ResponsiveContainer,
   Scatter,
   Tooltip,
@@ -16,7 +15,8 @@ import { type Range, rangedSeries, useCopy, useFormat, useZones } from "~/lib";
 import { AXIS, CHART_AREA, CURSOR, SERIES } from "../charts/chart-style";
 import { ChartLegend } from "../charts/ChartLegend";
 import { ChartTooltipCard } from "../charts/ChartTooltipCard";
-import { extremesOf } from "../charts/extremes";
+import { ACTIVE_DOT, ChartMarks } from "../charts/MarksChart";
+import { type ChartMark, marksOf } from "../charts/extremes";
 import { startsYear, timeTicks } from "../charts/time-ticks";
 import { useHydrated } from "../charts/use-hydrated";
 import { ChartSkeleton } from "../ui/ChartSkeleton";
@@ -63,9 +63,9 @@ export function InstrumentPriceChart({
     points[points.length - 1]?.t ?? 0,
     displayZone,
   );
-  const extremes = useMemo(
+  const marks = useMemo(
     () =>
-      extremesOf(
+      marksOf(
         points.filter((p) => p.price !== null),
         (p) => p.price ?? Number.NaN,
       ),
@@ -75,13 +75,10 @@ export function InstrumentPriceChart({
     .reverse()
     .find((p) => p.avgCost !== null)?.avgCost;
 
-  const mark = (label: string, position: "top" | "bottom") => ({
-    value: label,
-    position,
-    fill: "var(--color-muted)",
-    fontSize: 11,
-    fontFamily: "var(--font-mono)",
-  });
+  const markLabel = (mark: ChartMark) => {
+    const price = formatPrice(String(mark.value));
+    return mark.kind === "last" ? price : t.chart[mark.kind](price);
+  };
 
   function Card({ active, payload, label }: TooltipContentProps) {
     const point = payload?.[0]?.payload as PriceChartPoint | undefined;
@@ -174,6 +171,7 @@ export function InstrumentPriceChart({
                 stroke={SERIES.main}
                 strokeWidth={1.5}
                 dot={false}
+                activeDot={ACTIVE_DOT}
                 connectNulls
                 isAnimationActive={false}
               />
@@ -185,6 +183,7 @@ export function InstrumentPriceChart({
                 strokeWidth={1.5}
                 strokeDasharray={SERIES.dash}
                 dot={false}
+                activeDot={false}
                 connectNulls={false}
                 isAnimationActive={false}
               />
@@ -204,28 +203,7 @@ export function InstrumentPriceChart({
                 strokeWidth={1.5}
                 isAnimationActive={false}
               />
-              {extremes && (
-                <>
-                  <ReferenceDot
-                    x={extremes.max.t}
-                    y={extremes.max.value}
-                    r={0}
-                    label={mark(
-                      t.chart.max(formatPrice(String(extremes.max.value))),
-                      "top",
-                    )}
-                  />
-                  <ReferenceDot
-                    x={extremes.min.t}
-                    y={extremes.min.value}
-                    r={0}
-                    label={mark(
-                      t.chart.min(formatPrice(String(extremes.min.value))),
-                      "bottom",
-                    )}
-                  />
-                </>
-              )}
+              <ChartMarks marks={marks} label={markLabel} />
             </ComposedChart>
           </ResponsiveContainer>
         )}

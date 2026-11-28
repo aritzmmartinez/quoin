@@ -37,6 +37,15 @@ export interface ProjectionInput {
   simulations?: number;
   seed?: number;
   terCost?: boolean;
+  bands?: boolean;
+  goal?: string | null;
+}
+
+export interface ProjectionBand {
+  month: number;
+  p10: string;
+  p50: string;
+  p90: string;
 }
 
 export interface TerCostResult {
@@ -67,6 +76,8 @@ export interface ProjectionResult {
   simulations: number;
   seed: number;
   terCost: TerCostResult | null;
+  bands: ProjectionBand[] | null;
+  goalProbability: string | null;
 }
 
 export const DEFAULT_SIMULATIONS = 10000;
@@ -374,7 +385,8 @@ export function computeProjection(input: ProjectionInput): ProjectionResult {
         }
       : null;
 
-  const { finals, costs } = simulate(
+  const checkpoints = input.bands === true ? bandMonths(horizonMonths) : [];
+  const { finals, costs, marks } = simulate(
     planSeries,
     offPlan.series,
     gross,
@@ -384,6 +396,7 @@ export function computeProjection(input: ProjectionInput): ProjectionResult {
     contribution.toNumber(),
     simulations,
     seed,
+    checkpoints,
   );
 
   const p10 = toMoney(percentile(finals, 0.1));
@@ -427,7 +440,54 @@ export function computeProjection(input: ProjectionInput): ProjectionResult {
             p90: toMoney(percentile(costs, 0.9)).toString(),
             unknownInstrumentIds: gross.unknownInstrumentIds,
           },
+    bands:
+      input.bands === true
+        ? [
+            {
+              month: 0,
+              ...sameBand(
+                new Decimal(planned.add(offPlan.value).toString()).toFixed(2),
+              ),
+            },
+            ...checkpoints.map((month, i) => {
+              const at = marks[i] ?? finals;
+              return {
+                month,
+                p10: toMoney(percentile(at, 0.1)).toString(),
+                p50: toMoney(percentile(at, 0.5)).toString(),
+                p90: toMoney(percentile(at, 0.9)).toString(),
+              };
+            }),
+          ]
+        : null,
+    goalProbability:
+      input.goal == null ? null : shareAtLeast(finals, input.goal),
   };
+}
+
+function sameBand(value: string): Omit<ProjectionBand, "month"> {
+  return { p10: value, p50: value, p90: value };
+}
+
+export function bandMonths(horizonMonths: number): number[] {
+  const months: number[] = [];
+  for (let m = MONTHS_PER_YEAR; m < horizonMonths; m += MONTHS_PER_YEAR) {
+    months.push(m);
+  }
+  months.push(horizonMonths);
+  return months;
+}
+
+function shareAtLeast(sorted: Float64Array, goal: string): string {
+  const threshold = Money.fromString(goal).toNumber();
+  let low = 0;
+  let high = sorted.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if ((sorted[mid] ?? 0) < threshold) low = mid + 1;
+    else high = mid;
+  }
+  return new Decimal(sorted.length - low).div(sorted.length).toFixed(6);
 }
 
 function simulate(
@@ -440,15 +500,22 @@ function simulate(
   contribution: number,
   simulations: number,
   seed: number,
-): { finals: Float64Array; costs: Float64Array | null } {
+  checkpoints: readonly number[],
+): {
+  finals: Float64Array;
+  costs: Float64Array | null;
+  marks: Float64Array[];
+} {
   const random = mulberry32(seed);
   const finals = new Float64Array(simulations);
+  const marks = checkpoints.map(() => new Float64Array(simulations));
   const costs = gross === null ? null : new Float64Array(simulations);
   for (let s = 0; s < simulations; s += 1) {
     let inPlan = planned;
     let outOfPlan = offPlan;
     let inPlanGross = planned;
     let outOfPlanGross = offPlan;
+    let next = 0;
     for (let m = 0; m < horizonMonths; m += 1) {
       const drawn = Math.floor(random() * planSeries.length);
       inPlan = (inPlan + contribution) * (1 + (planSeries[drawn] ?? 0));
@@ -458,13 +525,23 @@ function simulate(
           (inPlanGross + contribution) * (1 + (gross.plan[drawn] ?? 0));
         outOfPlanGross = outOfPlanGross * (1 + (gross.offPlan[drawn] ?? 0));
       }
+      if (checkpoints[next] === m + 1) {
+        const mark = marks[next];
+        if (mark) mark[s] = inPlan + outOfPlan;
+        next += 1;
+      }
     }
     finals[s] = inPlan + outOfPlan;
     if (costs !== null) {
       costs[s] = inPlanGross + outOfPlanGross - (inPlan + outOfPlan);
     }
   }
-  return { finals: finals.sort(), costs: costs === null ? null : costs.sort() };
+  for (const mark of marks) mark.sort();
+  return {
+    finals: finals.sort(),
+    costs: costs === null ? null : costs.sort(),
+    marks,
+  };
 }
 
 function impliedAnnualReturn(series: readonly number[]): string {

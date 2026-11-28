@@ -4,6 +4,8 @@ import type { Instrument, Thesis } from "~/core/domain";
 import type { RealizedSale } from "~/core/projections";
 import { fiscalYearOf } from "~/core/calendar";
 
+import { PAGE_PARAM, type PageInfo, paginate } from "./pagination";
+
 export interface RealizedRow {
   id: string;
   t: string;
@@ -231,6 +233,7 @@ export function realizedViewHref(
   view: RealizedView,
 ): string {
   const next = new URLSearchParams(params);
+  next.delete(PAGE_PARAM);
   if (view === DEFAULT_REALIZED_VIEW) {
     next.delete(REALIZED_VIEW_PARAM);
     next.delete("year");
@@ -267,4 +270,32 @@ export function groupRealizedByYear(
       rows: sortRealizedRows(yearRows, sort, tag),
       totals: realizedTotals(yearRows),
     }));
+}
+
+export interface RealizedYearPage extends RealizedYear {
+  continued: boolean;
+}
+
+export function pageRealizedYears(
+  years: readonly RealizedYear[],
+  page: number,
+  size: number,
+): { years: RealizedYearPage[]; info: PageInfo } {
+  const flat = years.flatMap((group) =>
+    group.rows.map((row, index) => ({ group, row, index })),
+  );
+  const { items, info } = paginate(flat, page, size);
+  const out: RealizedYearPage[] = [];
+  for (const { group, row, index } of items) {
+    const last = out.at(-1);
+    if (last?.year === group.year) last.rows.push(row);
+    else
+      out.push({
+        year: group.year,
+        totals: group.totals,
+        rows: [row],
+        continued: index > 0,
+      });
+  }
+  return { years: out, info };
 }

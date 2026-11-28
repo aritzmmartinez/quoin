@@ -10,8 +10,8 @@ import type { SortKey } from "~/lib";
  * the expandable detail.
  */
 export const GRID_TEMPLATE =
-  "grid-cols-[minmax(0,1.8fr)_104px_112px_120px_120px_120px_72px]";
-export const TABLE_MIN_WIDTH = "min-w-[880px]";
+  "grid-cols-[minmax(200px,1.8fr)_96px_104px_112px_112px_112px_72px]";
+export const TABLE_MIN_WIDTH = "min-w-[952px]";
 
 export interface ColumnDef {
   key: SortKey;

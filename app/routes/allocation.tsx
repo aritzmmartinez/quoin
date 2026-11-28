@@ -1,4 +1,4 @@
-import { data, Link } from "react-router";
+import { data, Link, type ShouldRevalidateFunctionArgs } from "react-router";
 
 import type { Route } from "./+types/allocation";
 
@@ -37,7 +37,10 @@ import {
 } from "~/core/projections";
 import {
   type AllocationView,
-  buildRebalancePlan,
+  buildRebalanceBase,
+  CONTRIBUTION_PARAM,
+  DRIFT_THRESHOLD_PARAM,
+  onlyParamsChange,
   type Copy,
   copyFromMatches,
   currencyByLeaf,
@@ -45,8 +48,6 @@ import {
   intlTag,
   isCashLine,
   parseAllocationView,
-  parseContribution,
-  parseDriftThreshold,
   parseIncludeSold,
   parseLocale,
   parseOverlapMode,
@@ -92,13 +93,28 @@ export function headers({ loaderHeaders }: Route.HeadersArgs) {
   return loaderHeaders;
 }
 
+export function shouldRevalidate({
+  currentUrl,
+  nextUrl,
+  formMethod,
+  defaultShouldRevalidate,
+}: ShouldRevalidateFunctionArgs) {
+  if (
+    onlyParamsChange({ currentUrl, nextUrl, formMethod }, [
+      CONTRIBUTION_PARAM,
+      DRIFT_THRESHOLD_PARAM,
+    ])
+  ) {
+    return false;
+  }
+  return defaultShouldRevalidate;
+}
+
 export async function loader({ request }: Route.LoaderArgs) {
   const { jurisdiction, calendarZone } = await loadResidence();
   const params = new URL(request.url).searchParams;
   const view = parseAllocationView(params);
   const threshold = parseThreshold(request.headers.get("Cookie"));
-  const contribution = parseContribution(params);
-  const driftThreshold = parseDriftThreshold(params);
   const overlapMode = parseOverlapMode(params);
   const includeSold = parseIncludeSold(params);
 
@@ -225,18 +241,11 @@ export async function loader({ request }: Route.LoaderArgs) {
           }),
         );
 
-  const plan =
-    view !== "rebalance" || target === null || contribution === null
+  const rebalance =
+    view !== "rebalance" || target === null
       ? null
       : timing.time("rebalance", () =>
-          buildRebalancePlan(
-            target,
-            positions,
-            marketValues,
-            instruments,
-            contribution,
-            driftThreshold,
-          ),
+          buildRebalanceBase(target, positions, marketValues, instruments),
         );
 
   const trades = tradesStep(events.length > 0);
@@ -262,9 +271,8 @@ export async function loader({ request }: Route.LoaderArgs) {
       summary,
       threshold,
       view,
-      driftThreshold,
       hasTarget: target !== null,
-      plan,
+      rebalance,
       unrated: unratedNames(
         valuation.unrated,
         instruments,
@@ -287,8 +295,7 @@ export default function Allocation({ loaderData }: Route.ComponentProps) {
     summary,
     threshold,
     view,
-    driftThreshold,
-    plan,
+    rebalance,
     hasTarget,
     currency,
     hedgedCount,
@@ -341,11 +348,7 @@ export default function Allocation({ loaderData }: Route.ComponentProps) {
     return (
       <>
         <UnratedNotice unrated={unrated} />
-        <RebalancePanel
-          plan={plan}
-          hasTarget={hasTarget}
-          driftThreshold={driftThreshold}
-        />
+        <RebalancePanel base={rebalance} hasTarget={hasTarget} />
       </>
     );
   }
@@ -365,13 +368,14 @@ export default function Allocation({ loaderData }: Route.ComponentProps) {
             items={[
               {
                 label: copy.legend.direct,
-                mark: "bar",
+                mark: "swatch",
                 color: "var(--color-dn-1)",
               },
               {
                 label: copy.legend.via,
-                mark: "bar",
-                color: "var(--color-dn-3)",
+                mark: "swatch",
+                color: "var(--color-dn-4)",
+                hatched: true,
               },
               {
                 label: copy.legend.threshold(formatPercent(threshold, 0)),

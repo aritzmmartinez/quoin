@@ -6,7 +6,8 @@ import { useCopy } from "~/lib";
 import { Select } from "../ui/Select";
 
 export function ResidenceSetting({ residence }: { residence: Residence }) {
-  const copy = useCopy().settings.tax.residence;
+  const t = useCopy();
+  const copy = t.settings.tax.residence;
   const fetcher = useFetcher();
   const pending = fetcher.formData?.get("residence");
   const value = typeof pending === "string" ? pending : residence;
@@ -21,8 +22,8 @@ export function ResidenceSetting({ residence }: { residence: Residence }) {
       }
       options={RESIDENCES.map((key) => ({
         value: key,
-        label: copy.options[key].label,
-        desc: copy.options[key].desc,
+        label: t.labels.residence[key],
+        desc: copy.options[key],
       }))}
     />
   );

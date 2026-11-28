@@ -43,7 +43,7 @@ export function StatTile({
 }: Props) {
   const body = (
     <>
-      <div className="flex items-center gap-1.5">
+      <div className="flex min-h-4.5 items-center gap-1.5">
         <span className="text-[12px] leading-none text-muted transition-colors group-hover:text-body">
           {label}
         </span>

@@ -5,7 +5,7 @@ import { categoryFill } from "../charts/palette";
 import { Icon } from "../ui/icons";
 import { Section } from "../ui/Section";
 import { StatTile } from "../ui/StatTile";
-import { TABLE_NUM, TABLE_ROW } from "../ui/table";
+import { TABLE_NUM, TABLE_ROW, TABLE_SCROLL } from "../ui/table";
 
 export function CurrencyPanel({
   exposure,
@@ -75,28 +75,30 @@ export function CurrencyPanel({
           })}
         </div>
 
-        <ul>
-          {exposure.buckets.map((bucket) => (
-            <li
-              key={bucket.currency ?? "unresolved"}
-              className={`${TABLE_ROW} grid-cols-[minmax(0,1fr)_120px_88px]`}
-            >
-              <span
-                className={`truncate ${bucket.currency === null ? "text-muted" : "font-mono text-text"}`}
+        <div className={TABLE_SCROLL}>
+          <ul className="min-w-[400px]">
+            {exposure.buckets.map((bucket) => (
+              <li
+                key={bucket.currency ?? "unresolved"}
+                className={`${TABLE_ROW} grid-cols-[minmax(128px,1fr)_120px_88px]`}
               >
-                {bucket.currency ?? copy.unresolvedLabel}
-              </span>
-              <span className={`${TABLE_NUM} text-right text-muted`}>
-                {formatMoney(bucket.value)}
-              </span>
-              <span className={`${TABLE_NUM} text-right`}>
-                {bucket.weight === null
-                  ? DASH
-                  : formatPercent(bucket.weight, 2, { floorNonZero: true })}
-              </span>
-            </li>
-          ))}
-        </ul>
+                <span
+                  className={`truncate ${bucket.currency === null ? "text-muted" : "font-mono text-text"}`}
+                >
+                  {bucket.currency ?? copy.unresolvedLabel}
+                </span>
+                <span className={`${TABLE_NUM} text-muted`}>
+                  {formatMoney(bucket.value)}
+                </span>
+                <span className={`${TABLE_NUM}`}>
+                  {bucket.weight === null
+                    ? DASH
+                    : formatPercent(bucket.weight, 2, { floorNonZero: true })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
 
         {hedgedCount > 0 && (
           <p className="text-[12px] leading-relaxed text-muted">

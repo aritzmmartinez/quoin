@@ -3,6 +3,7 @@ import { data } from "react-router";
 import type { Route } from "./+types/projection";
 
 import { ProjectionPanel, SetupChecklist } from "~/components";
+import { ProjectionFanChart } from "~/components/projection/ProjectionFanChart";
 import { UnratedNotice } from "~/components/ui/UnratedNotice";
 import {
   computeProjection,
@@ -29,7 +30,9 @@ import {
   loadProjectionContext,
   type ProjectionContext,
 } from "~/lib/projection.server";
+import { loadResidence } from "~/lib/residence.server";
 import { createServerTiming, type ServerTiming } from "~/lib/server-timing";
+import { today } from "~/core/calendar";
 
 export function meta({ matches }: Route.MetaArgs) {
   const t = copyFromMatches(matches);
@@ -39,7 +42,10 @@ export function meta({ matches }: Route.MetaArgs) {
   ];
 }
 
-export const handle = { title: (t: Copy) => t.projection.title };
+export const handle = {
+  title: (t: Copy) => t.projection.title,
+  subtitle: (t: Copy) => t.projection.intro,
+};
 
 export function headers({ loaderHeaders }: Route.HeadersArgs) {
   return loaderHeaders;
@@ -47,10 +53,13 @@ export function headers({ loaderHeaders }: Route.HeadersArgs) {
 
 export async function loader({ request }: Route.LoaderArgs) {
   const timing = createServerTiming();
-  const context = await loadProjectionContext(new Date(), timing);
+  const now = new Date();
+  const { calendarZone } = await loadResidence();
+  const context = await loadProjectionContext(now, timing);
   const view = projectionView(
     new URL(request.url).searchParams,
     context,
+    Number(today(calendarZone, now).slice(0, 4)),
     timing,
   );
   const setup = [
@@ -66,6 +75,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 function projectionView(
   params: URLSearchParams,
   { annualInflation, plan }: ProjectionContext,
+  startYear: number,
   timing: ServerTiming,
 ) {
   const horizonYears = parseHorizonYears(params);
@@ -79,7 +89,11 @@ function projectionView(
     extended,
     result: null,
     windowMonths: 0,
+    windowFrom: null,
+    windowTo: null,
     limitingName: "",
+    startYear,
+    offPlan: [] as NamedValue[],
     excluded: [],
     coverage: "0",
     unsimulated: [],
@@ -102,6 +116,13 @@ function projectionView(
   const shared = {
     ...empty,
     contribution,
+    offPlan: [...plan.offPlanValues]
+      .map(([instrumentId, value]) => ({
+        instrumentId,
+        name: nameOf(instrumentId),
+        value,
+      }))
+      .sort((a, b) => Number(b.value) - Number(a.value)),
     excluded: source.excluded,
     coverage: source.coverage,
     unpricedCount: plan.unpricedCount,
@@ -118,6 +139,8 @@ function projectionView(
   const located = {
     ...shared,
     windowMonths: window.windowMonths,
+    windowFrom: window.periods[0] ?? null,
+    windowTo: window.periods.at(-1) ?? null,
     limitingName: nameOf(window.limitingInstrumentId),
   };
 
@@ -139,6 +162,8 @@ function projectionView(
       ...input,
       horizonMonths,
       monthlyContribution: contribution,
+      bands: true,
+      goal,
     }),
   );
 
@@ -190,7 +215,19 @@ export default function Projection({ loaderData }: Route.ComponentProps) {
   return (
     <>
       <UnratedNotice unrated={unrated} />
-      <ProjectionPanel view={view} />
+      <ProjectionPanel
+        view={view}
+        chart={
+          view.result?.bands && (
+            <ProjectionFanChart
+              bands={view.result.bands}
+              contribution={view.contribution}
+              goal={view.goal}
+              startYear={view.startYear}
+            />
+          )
+        }
+      />
     </>
   );
 }

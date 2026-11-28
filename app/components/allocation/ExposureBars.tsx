@@ -119,8 +119,9 @@ function Row({
             },
             {
               width: via,
-              color: hot ? "var(--color-negative)" : "var(--color-dn-3)",
+              color: hot ? "var(--color-negative)" : "var(--color-dn-4)",
               opacity: hot ? 0.45 : 1,
+              hatched: !hot,
             },
           ]}
           marker={(Number(threshold) / scaleMax) * 100}

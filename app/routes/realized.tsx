@@ -29,6 +29,9 @@ import {
   copyFromMatches,
   intlTag,
   groupRealizedByYear,
+  pageRealizedYears,
+  parsePage,
+  parsePageSize,
   listTaxYears,
   parseLocale,
   parseRealizedSort,
@@ -74,7 +77,9 @@ export async function loader({ request }: Route.LoaderArgs) {
   const params = new URL(request.url).searchParams;
   const view = parseRealizedView(params);
   const sort = parseRealizedSort(params);
-  const locale = parseLocale(request.headers.get("Cookie"));
+  const cookie = request.headers.get("Cookie");
+  const locale = parseLocale(cookie);
+  const pageSize = parsePageSize(params, cookie);
   const tag = intlTag(locale);
 
   const [events, instruments, { jurisdiction, residence }] = await Promise.all([
@@ -95,9 +100,15 @@ export async function loader({ request }: Route.LoaderArgs) {
   const taxYears = listTaxYears(events, zone);
   const taxYear = parseTaxYear(params, taxYears, zone, now);
 
+  const allYears = groupRealizedByYear(rows, sort, tag);
+  const paged = pageRealizedYears(allYears, parsePage(params), pageSize);
+
   return {
     view,
-    years: groupRealizedByYear(rows, sort, tag),
+    years: paged.years,
+    page: paged.info,
+    yearCount: allYears.length,
+    pageSize,
     totals: realizedTotals(rows),
     sort,
     real: {
@@ -134,7 +145,8 @@ export async function loader({ request }: Route.LoaderArgs) {
 export default function Realized({ loaderData }: Route.ComponentProps) {
   const { formatPercent, formatSignedMoney } = useFormat();
   const t = useCopy();
-  const { view, years, totals, sort, real, fiscal } = loaderData;
+  const { view, years, page, yearCount, pageSize, totals, sort, real, fiscal } =
+    loaderData;
   const navigation = useNavigation();
   const busy = navigation.state === "loading";
 
@@ -162,6 +174,7 @@ export default function Realized({ loaderData }: Route.ComponentProps) {
           currentYear={fiscal.currentYear}
           territory={fiscal.territory}
           view={fiscal.view}
+          pageSize={pageSize}
         />
       </>
     );
@@ -227,7 +240,14 @@ export default function Realized({ loaderData }: Route.ComponentProps) {
         />
       </div>
       <Section label={t.realized.title}>
-        <RealizedTable years={years} totals={totals} sort={sort} busy={busy} />
+        <RealizedTable
+          years={years}
+          page={page}
+          yearCount={yearCount}
+          totals={totals}
+          sort={sort}
+          busy={busy}
+        />
       </Section>
     </>
   );

@@ -32,6 +32,7 @@ import {
   copyFromMatches,
   paginate,
   parsePage,
+  parsePageSize,
   toMovementRows,
   useCopy,
 } from "~/lib";
@@ -55,7 +56,9 @@ export const handle = {
 export async function loader({ params, request }: Route.LoaderArgs) {
   const id = params.instrumentId;
   const now = new Date();
-  const page = parsePage(new URL(request.url).searchParams);
+  const search = new URL(request.url).searchParams;
+  const page = parsePage(search);
+  const pageSize = parsePageSize(search, request.headers.get("Cookie"));
 
   const [instrument, events, history, { jurisdiction }] = await Promise.all([
     new PrismaInstrumentRepository().get(id),
@@ -128,6 +131,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   const { items: movements, info: movementsPage } = paginate(
     toMovementRows(events, [instrument], { instrumentId: id }),
     page,
+    pageSize,
   );
 
   return {

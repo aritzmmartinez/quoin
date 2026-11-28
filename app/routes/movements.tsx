@@ -62,7 +62,11 @@ export async function loader({ request }: Route.LoaderArgs) {
   ]);
 
   const all = toMovementRows(events, instruments);
-  const { items, info } = paginate(all, page, parsePageSize(params));
+  const { items, info } = paginate(
+    all,
+    page,
+    parsePageSize(params, request.headers.get("Cookie")),
+  );
 
   return {
     rows: items,
@@ -94,7 +98,7 @@ export default function Movements({ loaderData }: Route.ComponentProps) {
       label={t.movements.title}
       className={`transition-opacity ${busy ? "opacity-60" : ""}`}
     >
-      <MovementsTable rows={rows} info={info} sizes />
+      <MovementsTable rows={rows} info={info} />
       <Explainer tone="footnote">{t.movements.amountHint}</Explainer>
     </Section>
   );

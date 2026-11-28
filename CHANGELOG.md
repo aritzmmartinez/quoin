@@ -19,9 +19,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Long explanations move to the glossary or to a note behind a link; a screen keeps one sentence.
 - Instruments: the table is read-only and a row opens a side panel where everything is edited. Counters of what is missing (price symbol, composition, TER, category) filter the table, beside a search and an all, pending, held, closed filter.
 - Instrument: the title, value and change share one row, and a single chart switches between the price and your position.
-- Movements: 25, 50 or 100 rows per page, kept in the address.
+- Every long list (Movements, an instrument's movements, Sales, the tax view's sales, Instruments) shows 10, 25, 50 or 100 rows per page, with the range shown. The size is kept in the address and remembered for next time; a list of 10 rows or fewer has no pager. Sales repeats a year's header with «continúa» when a page starts inside it, and the year's totals stay whole.
 - Realized, tax view: the savings scale is drawn to proportion with a cut in the open bracket, and gains and losses, savings income, withholdings and how it is calculated are blocks of their own. Sales shows gains, losses, the number of sales and the share that won.
 - Target: a long note shows two lines and opens whole in a dialog; versions are a list that unfolds.
+- Summary: three figures beside the value (cost, time-weighted and money-weighted return), a pill with the current year's savings base that opens the tax view, and a card with that year's base, its gains and income, and the quota.
+- Allocation, rebalance: the plan's monthly contribution is the starting amount and the split is recalculated as you type; each line shows its drift in signed points, and a block shows the total drift now and after the contribution. Positions outside the plan are listed apart, with a link to Target.
+- Projection: a fan chart with the 10th, 50th and 90th percentiles each year, drawn from the same simulated paths as the figures, and with a goal set, the share of paths that reach it. Positions outside the plan fold into one line, and how it was computed is its own section.
+- Charts: the last value, the high and the low carry the same mark in every chart, and the point that follows the cursor has no ring.
+- Tables: every table has the same row height, padding, column gap and hover, its headers line up with their columns, and figures are right-aligned with digits of equal width. A narrow window scrolls a table sideways instead of cutting its last column.
+- Instruments: the whole row opens the editor, from the keyboard too, and ends in an arrow that lights up on hover or focus. The editor gathers the price symbol, its source, closes and history in one section, the euro hedge is a switch that explains each state, and the footer stays in view.
+- Allocation, overlap: each pair shows its two funds on two lines and one line with the companies in common and the largest contributor, whose name is cleaned of share-class and currency tails. The matrix shows each pair once, shaded by its overlap, and a column header names its fund on hover.
+- Residence names start with a capital when they stand alone and stay in lower case inside a sentence.
+- A tooltip opens in place, without showing for an instant in the corner.
 
 ## [0.17.0] - 2026-11-23
 

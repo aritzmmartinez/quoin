@@ -24,6 +24,7 @@ import {
   IngestModal,
   InstrumentsTable,
   NoteLink,
+  Pagination,
   RebuildHistories,
   Section,
   SegmentedLinks,
@@ -54,6 +55,10 @@ import {
   copyFromMatches,
   intlTag,
   needsMapping,
+  PAGE_PARAM,
+  paginate,
+  parsePage,
+  parsePageSize,
   parseLocale,
   toInstrumentListItems,
   useCopy,
@@ -119,7 +124,8 @@ export async function loader({ request }: Route.LoaderArgs) {
     valuation.prices,
     BASE_CURRENCY,
   );
-  const tag = intlTag(parseLocale(request.headers.get("Cookie")));
+  const cookie = request.headers.get("Cookie");
+  const tag = intlTag(parseLocale(cookie));
   const items = toInstrumentListItems(
     instruments,
     positions,
@@ -133,6 +139,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
   return {
     items,
+    pageSize: parsePageSize(new URL(request.url).searchParams, cookie),
     unmapped: needsMapping(items).length,
     unrated: unratedNames(
       valuation.unrated,
@@ -258,18 +265,23 @@ export function shouldRevalidate({
 export default function Instruments({ loaderData }: Route.ComponentProps) {
   const t = useCopy();
   const copy = t.instruments;
-  const { items, unmapped, unrated } = loaderData;
+  const { items, pageSize, unmapped, unrated } = loaderData;
   const [params, setParams] = useSearchParams();
   const [editing, setEditing] = useState<string | null>(null);
   const filter = parseInstrumentFilter(params);
   const query = params.get(QUERY_PARAM) ?? "";
   const coarse = items.filter((item) => item.coarseHistory);
   const counts = pendingCounts(items);
-  const shown = filterInstruments(items, filter, query);
+  const shown = paginate(
+    filterInstruments(items, filter, query),
+    parsePage(params),
+    pageSize,
+  );
   const editingItem = items.find((item) => item.id === editing);
 
   const hrefFor = (next: InstrumentFilter): string => {
     const p = new URLSearchParams(params);
+    p.delete(PAGE_PARAM);
     if (next === "all") p.delete(FILTER_PARAM);
     else p.set(FILTER_PARAM, next);
     return `?${p.toString()}`;
@@ -279,6 +291,7 @@ export default function Instruments({ loaderData }: Route.ComponentProps) {
     setParams(
       (prev) => {
         const p = new URLSearchParams(prev);
+        p.delete(PAGE_PARAM);
         if (value === "") p.delete(QUERY_PARAM);
         else p.set(QUERY_PARAM, value);
         return p;
@@ -339,13 +352,17 @@ export default function Instruments({ loaderData }: Route.ComponentProps) {
               }`}
             >
               <span
-                className={`font-mono text-[32px] font-extralight leading-none ${
+                className={`text-[32px] font-extralight tabular-nums leading-none ${
                   counts[kind] === 0 ? "text-muted" : "text-text"
                 }`}
               >
                 {counts[kind]}
               </span>
-              <span className="text-[14px] text-body group-hover:text-text">
+              <span
+                className={`text-[14px] group-hover:text-text ${
+                  counts[kind] === 0 ? "text-muted" : "text-body"
+                }`}
+              >
                 {copy.pending[kind].label}
               </span>
               <span className="text-[12px] text-muted">
@@ -381,7 +398,8 @@ export default function Instruments({ loaderData }: Route.ComponentProps) {
             />
           </label>
         </div>
-        <InstrumentsTable items={shown} onOpen={setEditing} />
+        <InstrumentsTable items={shown.items} onOpen={setEditing} />
+        <Pagination info={shown.info} />
         <p className="text-[12px] text-muted">{copy.rowHint}</p>
       </Section>
 

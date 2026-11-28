@@ -29,7 +29,7 @@ export function RealizedViewTabs({
         key: view,
         label:
           view === "tax"
-            ? copy.tax(t.realized.fiscal.residenceName[residence])
+            ? copy.tax(t.labels.residence[residence])
             : copy[view],
         href: realizedViewHref(params, view),
       }))}

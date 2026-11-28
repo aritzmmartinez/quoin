@@ -21,12 +21,13 @@ export function Hint({
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
 
-  function place(event: React.ToggleEvent<HTMLDivElement>) {
-    if (event.newState !== "open") return;
+  function place() {
     const anchor = trigger.current?.getBoundingClientRect();
     const box = panel.current;
     if (!anchor || !box) return;
 
+    box.style.left = "0px";
+    box.style.top = "0px";
     const { width, height } = box.getBoundingClientRect();
     const { left, top } = placePopover({
       anchor,
@@ -39,7 +40,12 @@ export function Hint({
   }
 
   const pinned = useRef(false);
-  const show = () => panel.current?.showPopover();
+  const show = () => {
+    const box = panel.current;
+    if (!box || box.matches(":popover-open")) return;
+    box.showPopover();
+    place();
+  };
   const hide = () => {
     if (!pinned.current) panel.current?.hidePopover();
   };
@@ -71,7 +77,6 @@ export function Hint({
         role="tooltip"
         onToggle={(event) => {
           if (event.newState !== "open") pinned.current = false;
-          place(event);
         }}
         className={PANEL}
       >

@@ -1,21 +1,36 @@
-export const PAGE_SIZE = 50;
+import { readCookie } from "./cookie";
+
+export const PAGE_SIZE = 10;
 
 export const PAGE_PARAM = "page";
 
-export const PAGE_SIZES = [25, 50, 100] as const;
+export const PAGE_SIZES = [10, 25, 50, 100] as const;
 
 export const SIZE_PARAM = "size";
 
-export function parsePageSize(params: URLSearchParams): number {
-  const raw = Number(params.get(SIZE_PARAM));
-  return (PAGE_SIZES as readonly number[]).includes(raw) ? raw : PAGE_SIZE;
+export const PAGE_SIZE_COOKIE = "quoin-page-size";
+
+function offeredSize(raw: string | null): number | null {
+  if (raw === null) return null;
+  const size = Number(raw);
+  return (PAGE_SIZES as readonly number[]).includes(size) ? size : null;
+}
+
+export function parsePageSize(
+  params: URLSearchParams,
+  cookieHeader: string | null = null,
+): number {
+  return (
+    offeredSize(params.get(SIZE_PARAM)) ??
+    offeredSize(readCookie(cookieHeader, PAGE_SIZE_COOKIE)) ??
+    PAGE_SIZE
+  );
 }
 
 export function pageSizeHref(params: URLSearchParams, size: number): string {
   const next = new URLSearchParams(params);
   next.delete(PAGE_PARAM);
-  if (size === PAGE_SIZE) next.delete(SIZE_PARAM);
-  else next.set(SIZE_PARAM, String(size));
+  next.set(SIZE_PARAM, String(size));
   return `?${next.toString()}`;
 }
 
