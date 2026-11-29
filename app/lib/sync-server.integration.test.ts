@@ -89,8 +89,7 @@ const pcRow = (sql: string, ...params: unknown[]) => {
   const db = new Database(pcFile, { readonly: true });
   try {
     return db.prepare(sql).get(...params) as
-      | Record<string, unknown>
-      | undefined;
+      Record<string, unknown> | undefined;
   } finally {
     db.close();
   }

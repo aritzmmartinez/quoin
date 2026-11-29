@@ -46,10 +46,12 @@ describe("getTaxScale", () => {
   it("taxes régimen común from 2025 at 19% up to 6000 and 30% above 300000", () => {
     const scale = getTaxScale("comun", 2026)!;
     expect(scale.year).toBe(2025);
-    expect(computeSavingsQuota(Money.fromString("6000"), scale).toString()).toBe("1140");
-    expect(computeSavingsQuota(Money.fromString("310000"), scale).toString()).toBe(
-      "74880",
-    );
+    expect(
+      computeSavingsQuota(Money.fromString("6000"), scale).toString(),
+    ).toBe("1140");
+    expect(
+      computeSavingsQuota(Money.fromString("310000"), scale).toString(),
+    ).toBe("74880");
   });
 });
 

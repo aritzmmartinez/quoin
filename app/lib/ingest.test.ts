@@ -333,9 +333,7 @@ describe("the hint when a symbol has no price", () => {
     expect(message).toContain("DOGE/EUR");
     expect(message).toContain("DOGE/USD");
     expect(message).not.toContain(".MI");
-    expect(noDailyHistoryMessage(copyFor("en"), "DOGE")).toContain(
-      "DOGE/USD",
-    );
+    expect(noDailyHistoryMessage(copyFor("en"), "DOGE")).toContain("DOGE/USD");
   });
 
   it("knows a crypto asset by its type, by its code", () => {

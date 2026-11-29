@@ -26,9 +26,9 @@ describe("parsePageSize", () => {
     expect(parsePageSize(new URLSearchParams("size=25"), cookie)).toBe(25);
     expect(parsePageSize(new URLSearchParams(""), cookie)).toBe(50);
     expect(parsePageSize(new URLSearchParams("size=7"), cookie)).toBe(50);
-    expect(
-      parsePageSize(new URLSearchParams(""), "quoin-page-size=13"),
-    ).toBe(PAGE_SIZE);
+    expect(parsePageSize(new URLSearchParams(""), "quoin-page-size=13")).toBe(
+      PAGE_SIZE,
+    );
     expect(parsePageSize(new URLSearchParams(""), null)).toBe(PAGE_SIZE);
   });
 });

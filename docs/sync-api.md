@@ -18,14 +18,21 @@ the merge the phone runs is the one in `core/sync`, pinned by `test/contract/syn
   send `Accept-Encoding: gzip` to receive one. A body may take up to 4 MiB as sent and
   16 MiB decompressed.
 - **Every error is `{ "error": "<code>" }`**, sometimes with more fields, never text. The
-  codes are listed under *Errors*.
+  codes are listed under _Errors_.
 
 ## Pairing
 
 The QR shown in Settings → Devices holds one line of JSON:
 
 ```json
-{ "v": 1, "host": "192.168.1.20", "port": 3443, "sha256": "<pin>", "token": "<one-use token>", "name": "<computer>" }
+{
+  "v": 1,
+  "host": "192.168.1.20",
+  "port": 3443,
+  "sha256": "<pin>",
+  "token": "<one-use token>",
+  "name": "<computer>"
+}
 ```
 
 1. Connect to `host:port`, check the pin, and optionally call `GET /v1/hello`.
@@ -95,7 +102,15 @@ a new symbol, the rates of a new currency) run afterwards, one at a time.
 The phone reports, per instrument, the series it holds:
 
 ```json
-{ "instruments": [{ "instrumentId": "IE00TEST0001", "seriesVersion": "<version or null>", "last": "<newest asOf or null>" }] }
+{
+  "instruments": [
+    {
+      "instrumentId": "IE00TEST0001",
+      "seriesVersion": "<version or null>",
+      "last": "<newest asOf or null>"
+    }
+  ]
+}
 ```
 
 Each answer is one of:
@@ -123,22 +138,22 @@ nothing sends null for both and gets `full`. Rows carry `asOf`, `price` (a decim
 
 ## Errors
 
-| Status | Code | When |
-|---|---|---|
-| 400 | `invalid-request` | A body that is not JSON, a gzip that does not decompress, or a pairing or prices body of the wrong shape |
-| 400 | `invalid-exchange` | An exchange that does not parse |
-| 400 | `unsupported-schema-version` | With `found`, `supported` and `update`: `server` when the computer is the one to update, `client` when the phone is |
-| 400 | `same-device` | An exchange carrying the computer's own `deviceId` |
-| 401 | `invalid-token` | A pairing token that is wrong, already used, or with no pairing under way |
-| 401 | `unauthorized` | A missing or wrong device token, or an unknown `X-Quoin-Device` |
-| 403 | `rejected` | The owner rejected the pairing |
-| 403 | `revoked` | The device was revoked |
-| 403 | `device-mismatch` | The body's `deviceId` is not the header's |
-| 404 | `not-found` | Any other method or path |
-| 409 | `state-changed` | `If-Match` is not the current ETag, or is missing |
-| 410 | `expired` | The pairing ran out of time, the phone hung up, or a new pairing replaced it |
-| 413 | `too-large` | A body over either limit |
-| 415 | `unsupported-encoding` | A `Content-Encoding` other than gzip |
-| 429 | `too-many-attempts` | Every request but hello, once more than five pairing or device tokens in a row have failed, with `Retry-After` in seconds: 1, then doubling up to 60. Any success resets it |
-| 500 | `internal` | Anything else; the computer logs the cause |
-| 503 | `busy` | The database is busy with another write; nothing was done. Retry after `Retry-After` (1 s) |
+| Status | Code                         | When                                                                                                                                                                        |
+| ------ | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400    | `invalid-request`            | A body that is not JSON, a gzip that does not decompress, or a pairing or prices body of the wrong shape                                                                    |
+| 400    | `invalid-exchange`           | An exchange that does not parse                                                                                                                                             |
+| 400    | `unsupported-schema-version` | With `found`, `supported` and `update`: `server` when the computer is the one to update, `client` when the phone is                                                         |
+| 400    | `same-device`                | An exchange carrying the computer's own `deviceId`                                                                                                                          |
+| 401    | `invalid-token`              | A pairing token that is wrong, already used, or with no pairing under way                                                                                                   |
+| 401    | `unauthorized`               | A missing or wrong device token, or an unknown `X-Quoin-Device`                                                                                                             |
+| 403    | `rejected`                   | The owner rejected the pairing                                                                                                                                              |
+| 403    | `revoked`                    | The device was revoked                                                                                                                                                      |
+| 403    | `device-mismatch`            | The body's `deviceId` is not the header's                                                                                                                                   |
+| 404    | `not-found`                  | Any other method or path                                                                                                                                                    |
+| 409    | `state-changed`              | `If-Match` is not the current ETag, or is missing                                                                                                                           |
+| 410    | `expired`                    | The pairing ran out of time, the phone hung up, or a new pairing replaced it                                                                                                |
+| 413    | `too-large`                  | A body over either limit                                                                                                                                                    |
+| 415    | `unsupported-encoding`       | A `Content-Encoding` other than gzip                                                                                                                                        |
+| 429    | `too-many-attempts`          | Every request but hello, once more than five pairing or device tokens in a row have failed, with `Retry-After` in seconds: 1, then doubling up to 60. Any success resets it |
+| 500    | `internal`                   | Anything else; the computer logs the cause                                                                                                                                  |
+| 503    | `busy`                       | The database is busy with another write; nothing was done. Retry after `Retry-After` (1 s)                                                                                  |

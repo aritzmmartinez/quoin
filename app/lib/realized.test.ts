@@ -223,15 +223,17 @@ describe("pageRealizedYears", () => {
 
   it("pages by row and marks a year that started on an earlier page", () => {
     const first = pageRealizedYears(years, 1, 3);
-    expect(first.years.map((y) => [y.year, y.continued, y.rows.length])).toEqual([
+    expect(
+      first.years.map((y) => [y.year, y.continued, y.rows.length]),
+    ).toEqual([
       [2025, false, 2],
       [2024, false, 1],
     ]);
 
     const second = pageRealizedYears(years, 2, 3);
-    expect(second.years.map((y) => [y.year, y.continued, y.rows.length])).toEqual([
-      [2024, true, 2],
-    ]);
+    expect(
+      second.years.map((y) => [y.year, y.continued, y.rows.length]),
+    ).toEqual([[2024, true, 2]]);
     expect(second.info).toMatchObject({ page: 2, from: 4, to: 5, total: 5 });
   });
 
@@ -240,4 +242,3 @@ describe("pageRealizedYears", () => {
     expect(second.years[0]!.totals.count).toBe(3);
   });
 });
-

@@ -4,7 +4,11 @@ import type { TradeEvent } from "../domain";
 
 import Decimal from "decimal.js";
 
-import { carryforwardPool, carryforwardPools, gainsNetOf } from "./carryforward";
+import {
+  carryforwardPool,
+  carryforwardPools,
+  gainsNetOf,
+} from "./carryforward";
 import { computeTaxHistory, type TaxOptions } from "./tax-lots";
 
 const MADRID = "Europe/Madrid";
@@ -167,21 +171,32 @@ describe("carryforwardPools", () => {
 
   it("crosses a year's negative pool against up to the limit of the other's same-year balance", () => {
     const result = carryforwardPools(
-      [nets({ 2025: "200", 2026: "-1000" }), nets({ 2025: "-50", 2026: "300" })],
+      [
+        nets({ 2025: "200", 2026: "-1000" }),
+        nets({ 2025: "-50", 2026: "300" }),
+      ],
       2026,
       4,
       "0.25",
     );
     const [gains, income] = result.pools;
-    expect(gains.steps[3]).toMatchObject({ crossOffset: "-50", finalNet: "150" });
+    expect(gains.steps[3]).toMatchObject({
+      crossOffset: "-50",
+      finalNet: "150",
+    });
     expect(income.steps[3]).toMatchObject({ crossOffset: "50", finalNet: "0" });
-    expect(gains.steps[4]).toMatchObject({ crossOffset: "75", finalNet: "-925" });
+    expect(gains.steps[4]).toMatchObject({
+      crossOffset: "75",
+      finalNet: "-925",
+    });
     expect(income.finalNet).toBe("225");
     expect(result.savingsBase).toBe("225");
   });
 
-  const cross = (gains: Record<number, string>, income: Record<number, string>) =>
-    carryforwardPools([nets(gains), nets(income)], 2025, 4, "0.25");
+  const cross = (
+    gains: Record<number, string>,
+    income: Record<number, string>,
+  ) => carryforwardPools([nets(gains), nets(income)], 2025, 4, "0.25");
 
   it("lets the year's cross and an earlier loss's cross share one 25% limit", () => {
     const result = cross({ 2024: "-3000", 2025: "-400" }, { 2025: "2000" });
@@ -200,7 +215,10 @@ describe("carryforwardPools", () => {
   });
 
   it("absorbs a pool's own pending loss before crossing what is left", () => {
-    const [gains, income] = cross({ 2024: "-1000", 2025: "600" }, { 2025: "2000" }).pools;
+    const [gains, income] = cross(
+      { 2024: "-1000", 2025: "600" },
+      { 2025: "2000" },
+    ).pools;
     expect(gains.steps[4]).toMatchObject({
       consumedFromCarryforward: "600",
       crossedToOther: "400",
@@ -210,7 +228,10 @@ describe("carryforwardPools", () => {
   });
 
   it("crosses an earlier loss only into what the other pool has left after its own", () => {
-    const [gains, income] = cross({ 2024: "-1000" }, { 2024: "-1900", 2025: "2000" }).pools;
+    const [gains, income] = cross(
+      { 2024: "-1000" },
+      { 2024: "-1900", 2025: "2000" },
+    ).pools;
     expect(income.steps[4]).toMatchObject({
       consumedFromCarryforward: "1900",
       absorbedFromOther: "100",
@@ -222,7 +243,11 @@ describe("carryforwardPools", () => {
 
   it("never crosses a year's own loss as if it were pending", () => {
     const [gains, income] = cross({ 2025: "-1000" }, { 2025: "2000" }).pools;
-    expect(gains.steps[4]).toMatchObject({ crossOffset: "500", crossedToOther: "0", finalNet: "-500" });
+    expect(gains.steps[4]).toMatchObject({
+      crossOffset: "500",
+      crossedToOther: "0",
+      finalNet: "-500",
+    });
     expect(income.finalNet).toBe("1500");
   });
 });

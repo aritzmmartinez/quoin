@@ -14,7 +14,10 @@ const usd = (day: string, rate: string): FxRate => ({
   rate,
 });
 
-const BOOK = rateBookFrom([usd("2026-04-02", "1.25"), usd("2026-04-07", "1.6")]);
+const BOOK = rateBookFrom([
+  usd("2026-04-02", "1.25"),
+  usd("2026-04-07", "1.6"),
+]);
 
 const snapshot = (
   asOf: string,

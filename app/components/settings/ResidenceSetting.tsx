@@ -18,7 +18,10 @@ export function ResidenceSetting({ residence }: { residence: Residence }) {
       value={value}
       disabled={fetcher.state !== "idle"}
       onChange={(next) =>
-        fetcher.submit({ intent: "residence", residence: next }, { method: "post" })
+        fetcher.submit(
+          { intent: "residence", residence: next },
+          { method: "post" },
+        )
       }
       options={RESIDENCES.map((key) => ({
         value: key,

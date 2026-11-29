@@ -150,7 +150,10 @@ describe("viewOnlyChange", () => {
       viewOnlyChange({ currentUrl: at(""), nextUrl: at("?filter=x&sort=2") }),
     ).toBe(false);
     expect(
-      viewOnlyChange({ currentUrl: at("?size=10"), nextUrl: at("?page=2&size=25") }),
+      viewOnlyChange({
+        currentUrl: at("?size=10"),
+        nextUrl: at("?page=2&size=25"),
+      }),
     ).toBe(true);
     expect(
       viewOnlyChange({

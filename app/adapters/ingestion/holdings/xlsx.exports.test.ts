@@ -13,7 +13,9 @@ import { xlsxToHoldingsCsv } from "./xlsx";
  * its name, a sheet, a fund or a holding — reaches the output: a failure names the
  * export by position and the check that failed, and every assertion is a boolean.
  */
-const DIR = fileURLToPath(new URL("../../../../data/fixtures/holdings", import.meta.url));
+const DIR = fileURLToPath(
+  new URL("../../../../data/fixtures/holdings", import.meta.url),
+);
 const files = existsSync(DIR)
   ? readdirSync(DIR)
       .filter((name) => /\.xlsx$/i.test(name))
@@ -30,12 +32,16 @@ describe.skipIf(Boolean(process.env.CI) || files.length === 0)(
         let parsed: ReturnType<typeof parseHoldingsCsv>;
         try {
           const file = readFileSync(path);
-          parsed = parseHoldingsCsv(xlsxToHoldingsCsv(new Uint8Array(file).buffer));
+          parsed = parseHoldingsCsv(
+            xlsxToHoldingsCsv(new Uint8Array(file).buffer),
+          );
         } catch {
           throw new Error(`export #${n} did not parse`);
         }
         const covered = Number(parsed.covered);
-        expect(parsed.holdings.length > 0, `export #${n}: no holdings`).toBe(true);
+        expect(parsed.holdings.length > 0, `export #${n}: no holdings`).toBe(
+          true,
+        );
         expect(
           covered > 0.5 && covered < 1.5,
           `export #${n}: covered weight outside 50%–150%`,

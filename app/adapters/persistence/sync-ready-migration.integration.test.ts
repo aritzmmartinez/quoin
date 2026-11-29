@@ -45,10 +45,30 @@ const fails = (db: Database.Database, sql: string) => () => db.exec(sql);
 describe("sync-ready migration (integration)", () => {
   it("turns each fund's composition into one block, telling a file's day from an import's", () => {
     const db = before();
-    holding(db, "IE00TEST0001", "US00TEST0101", "2026-09-30T00:00:00.000+00:00");
-    holding(db, "IE00TEST0001", "US00TEST0102", "2026-09-30T00:00:00.000+00:00");
-    holding(db, "IE00TEST0002", "US00TEST0101", "2026-10-24T22:30:00.123+00:00");
-    holding(db, "IE00TEST0003", "US00TEST0101", "2026-01-15T23:10:00.000+00:00");
+    holding(
+      db,
+      "IE00TEST0001",
+      "US00TEST0101",
+      "2026-09-30T00:00:00.000+00:00",
+    );
+    holding(
+      db,
+      "IE00TEST0001",
+      "US00TEST0102",
+      "2026-09-30T00:00:00.000+00:00",
+    );
+    holding(
+      db,
+      "IE00TEST0002",
+      "US00TEST0101",
+      "2026-10-24T22:30:00.123+00:00",
+    );
+    holding(
+      db,
+      "IE00TEST0003",
+      "US00TEST0101",
+      "2026-01-15T23:10:00.000+00:00",
+    );
 
     db.exec(sqlOf(TARGET));
 
@@ -60,9 +80,24 @@ describe("sync-ready migration (integration)", () => {
         )
         .all(),
     ).toEqual([
-      { instrumentId: "IE00TEST0001", asOf: "2026-09-30", asOfInferred: 0, hlc: null },
-      { instrumentId: "IE00TEST0002", asOf: "2026-10-25", asOfInferred: 1, hlc: null },
-      { instrumentId: "IE00TEST0003", asOf: "2026-01-16", asOfInferred: 1, hlc: null },
+      {
+        instrumentId: "IE00TEST0001",
+        asOf: "2026-09-30",
+        asOfInferred: 0,
+        hlc: null,
+      },
+      {
+        instrumentId: "IE00TEST0002",
+        asOf: "2026-10-25",
+        asOfInferred: 1,
+        hlc: null,
+      },
+      {
+        instrumentId: "IE00TEST0003",
+        asOf: "2026-01-16",
+        asOfInferred: 1,
+        hlc: null,
+      },
     ]);
     expect(
       db
@@ -70,7 +105,9 @@ describe("sync-ready migration (integration)", () => {
         .all()
         .map((column) => (column as { name: string }).name),
     ).not.toContain("asOf");
-    expect(db.prepare(`SELECT count(*) AS n FROM "EtfHolding"`).get()).toEqual({ n: 4 });
+    expect(db.prepare(`SELECT count(*) AS n FROM "EtfHolding"`).get()).toEqual({
+      n: 4,
+    });
     db.close();
   });
 
@@ -78,11 +115,13 @@ describe("sync-ready migration (integration)", () => {
     const db = before();
     db.exec(sqlOf(TARGET));
 
-    const rows = db.prepare(`SELECT "deviceId", "lastHlc" FROM "SyncDevice"`).all();
+    const rows = db
+      .prepare(`SELECT "deviceId", "lastHlc" FROM "SyncDevice"`)
+      .all();
     expect(rows).toHaveLength(1);
-    expect(fails(db, `INSERT INTO "SyncDevice" ("id", "deviceId") VALUES (2, 'x')`)).toThrow(
-      /CHECK constraint failed/,
-    );
+    expect(
+      fails(db, `INSERT INTO "SyncDevice" ("id", "deviceId") VALUES (2, 'x')`),
+    ).toThrow(/CHECK constraint failed/);
     db.close();
   });
 

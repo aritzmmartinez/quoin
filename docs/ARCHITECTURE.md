@@ -19,9 +19,9 @@ app (routes, components, root)  ->  adapters  ->  core
 The direction points inward and is **enforced by lint** (`no-restricted-imports` per folder,
 no heavy plugins):
 
-- `app/core/**`     pure domain. MUST NOT import from `adapters` or `app`.
+- `app/core/**` pure domain. MUST NOT import from `adapters` or `app`.
 - `app/adapters/**` implement core's ports. May use `core`, NOT `app`.
-- `app/**` (rest)   may use everything.
+- `app/**` (rest) may use everything.
 
 Convention: internal imports always use the `~/...` alias.
 
@@ -49,18 +49,20 @@ Three decisions worth keeping:
   things to two people.
 
 ### core
-- `domain/`      value objects (Money as string + decimal.js), ledger event types, exposure leaves, `resolveIntrinsic` / `resolveWithHoldings` / `canonicaliseLeaves`, `InflationIndex` + `Period` / `periodOf` / `deflate` and the `Revalue` function every projection takes to work in real terms, the portfolio target and `getActiveTarget`
-- `ports/`       interfaces: `LedgerRepository`, `InstrumentRepository`, `MarketDataProvider`, `PriceRepository`, `HoldingsRepository`, `SecurityIdentityResolver`, `SecurityIdentityRepository`, `InflationRepository`, `TargetRepository` (planned: `FxProvider`)
+
+- `domain/` value objects (Money as string + decimal.js), ledger event types, exposure leaves, `resolveIntrinsic` / `resolveWithHoldings` / `canonicaliseLeaves`, `InflationIndex` + `Period` / `periodOf` / `deflate` and the `Revalue` function every projection takes to work in real terms, the portfolio target and `getActiveTarget`
+- `ports/` interfaces: `LedgerRepository`, `InstrumentRepository`, `MarketDataProvider`, `PriceRepository`, `HoldingsRepository`, `SecurityIdentityResolver`, `SecurityIdentityRepository`, `InflationRepository`, `TargetRepository` (planned: `FxProvider`)
 - `projections/` pure functions: `walkAvco` and the two views over it (`computePositions`, `computeRealizedGains`), `computeTradeMeta`, `computeMarketValues`, `computeCostBasisTimeline`, `computeInvestedVsValueSeries`, `computePortfolioSummary` / `computeAllocation` / `computeTopPositions`, `computeReturns` and `computePortfolioReturns` over the shared `xirr` solver, `computeExposures` (look-through), `computeCurrencyExposure`, `computeFundOverlap` / `computeAllFundOverlaps`, `realBasis`, `deriveTargetWeights`, `computeRebalance`, `computeProjection` / `projectionWindow` / `solveContribution` / `solveHorizon`
-- `tax/`         the capital-gains projection of the residence's territory (Bizkaia *foral* or régimen común), separate from `projections/` because it answers a different question about the same ledger: `walkFifo` (the shared FIFO fold, in the one trade order core fixes), `assessWashSales` (how much of each loss sale was repurchased, and by which units), `walkDeferredLosses` (where each non-computable loss travels and when it computes), `computeTaxHistory` (one pass over the whole ledger) with `taxYearOf` / `computeTaxLots` (one fiscal year) and `carryforwardPools` over it, and `territory.ts` (`TerritoryRules`: citations, scales, repurchase and swap rules, carryforward years, the cross limit, the unlisted notice). `Territory` is `"bizkaia" | "comun"` — Spanish IRPF, not a multi-country abstraction.
+- `tax/` the capital-gains projection of the residence's territory (Bizkaia _foral_ or régimen común), separate from `projections/` because it answers a different question about the same ledger: `walkFifo` (the shared FIFO fold, in the one trade order core fixes), `assessWashSales` (how much of each loss sale was repurchased, and by which units), `walkDeferredLosses` (where each non-computable loss travels and when it computes), `computeTaxHistory` (one pass over the whole ledger) with `taxYearOf` / `computeTaxLots` (one fiscal year) and `carryforwardPools` over it, and `territory.ts` (`TerritoryRules`: citations, scales, repurchase and swap rules, carryforward years, the cross limit, the unlisted notice). `Territory` is `"bizkaia" | "comun"` — Spanish IRPF, not a multi-country abstraction.
 
 ### adapters
-- `ingestion/`   `TradeRepublicCsvAdapter` + `KrakenCsvAdapter` (CSV -> events; filter card spending / non-BTC crypto; dedup by transaction id) and `holdings/`, one issuer-agnostic parser for fund compositions
+
+- `ingestion/` `TradeRepublicCsvAdapter` + `KrakenCsvAdapter` (CSV -> events; filter card spending / non-BTC crypto; dedup by transaction id) and `holdings/`, one issuer-agnostic parser for fund compositions
 - `persistence/` Prisma 7 + SQLite (schema, generated client, and the repositories behind every port: ledger, instrument, price, holdings, identity, inflation and target)
-- `marketdata/`  `YahooMarketDataProvider` (stocks and funds) and `KrakenMarketDataProvider` (crypto, `OHLC` daily candles and the last trade, one request a second for the whole process) behind the `MarketDataProvider` port; `MarketDataRouter` sends each `quoteSymbol` to the provider `quoteSourceOf` names (a `BASE/QUOTE` pair is Kraken's, anything else Yahoo's). How a Kraken answer becomes quotes is pure, in `core/prices/kraken.ts`, and pinned by the `kraken` contract for the mobile client
-- `identity/`    `OpenFigiIdentityResolver` behind the `SecurityIdentityResolver` port; maps an ISIN or a ticker to a share-class FIGI
-- `inflation/`   `ine/`, the consumer price index from INE's Tempus3 API (national and Bizkaia), parsed pure and separately from the fetch that feeds it
-- `fx/`          (planned) exchange rates for non-EUR quotes
+- `marketdata/` `YahooMarketDataProvider` (stocks and funds) and `KrakenMarketDataProvider` (crypto, `OHLC` daily candles and the last trade, one request a second for the whole process) behind the `MarketDataProvider` port; `MarketDataRouter` sends each `quoteSymbol` to the provider `quoteSourceOf` names (a `BASE/QUOTE` pair is Kraken's, anything else Yahoo's). How a Kraken answer becomes quotes is pure, in `core/prices/kraken.ts`, and pinned by the `kraken` contract for the mobile client
+- `identity/` `OpenFigiIdentityResolver` behind the `SecurityIdentityResolver` port; maps an ISIN or a ticker to a share-class FIGI
+- `inflation/` `ine/`, the consumer price index from INE's Tempus3 API (national and Bizkaia), parsed pure and separately from the fetch that feeds it
+- `fx/` (planned) exchange rates for non-EUR quotes
 
 #### The holdings parser has no per-issuer branch
 
@@ -80,7 +82,7 @@ venue (`SAN.ES`), folded to ISO country codes so two issuers spelling it `US` an
 
 #### Canonical identity closes the gap between issuers
 
-Venue qualification is not enough, because issuers disagree on *what* to publish: some
+Venue qualification is not enough, because issuers disagree on _what_ to publish: some
 give an ISIN, others only a ticker, and they share hundreds of companies. Both are
 mapped to a **share-class FIGI**, the level that links one share class across countries.
 Composite FIGI would only link venues within a country and leave the gap open; the
@@ -387,4 +389,4 @@ native date picker are drawn by the operating system, so they ignore the palette
 carry a description per option. The cost is honest and worth stating — both post through a
 hidden input, so with JavaScript disabled a form still submits, but only with the value it
 was rendered with. The screens that mutate are already interactive ones; nothing that only
-*reads* the portfolio depends on this.
+_reads_ the portfolio depends on this.

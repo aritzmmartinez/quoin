@@ -18,7 +18,10 @@ import { assignQuoteSymbol, clearQuoteSymbol } from "./quote-symbol";
 const MADRID = "Europe/Madrid";
 
 const NOW = new Date("2026-10-08T15:00:00Z");
-const NO_RATES: EnsureRates = async () => ({ book: new Map(), unavailable: [] });
+const NO_RATES: EnsureRates = async () => ({
+  book: new Map(),
+  unavailable: [],
+});
 
 const INSTRUMENT: Instrument = {
   id: "XS00TEST0003",
@@ -82,9 +85,7 @@ function fakes(stored: Instrument | null, history: PriceSnapshot[] = []) {
       snapshots: readonly PriceSnapshot[],
       options: ReplaceHistoryOptions = {},
     ) => {
-      calls.push(
-        `replace:${snapshots.length}:${String(options.quoteSymbol)}`,
-      );
+      calls.push(`replace:${snapshots.length}:${String(options.quoteSymbol)}`);
       return history.length;
     },
   } as unknown as PriceRepository;
@@ -217,7 +218,13 @@ describe("assignQuoteSymbol", () => {
       asked.push(...needs);
       return {
         book: rateBookFrom([
-          { source: "ECB", base: "EUR", quote: "USD", day: "2026-10-07", rate: "1.1" },
+          {
+            source: "ECB",
+            base: "EUR",
+            quote: "USD",
+            day: "2026-10-07",
+            rate: "1.1",
+          },
         ]),
         unavailable: [],
       };

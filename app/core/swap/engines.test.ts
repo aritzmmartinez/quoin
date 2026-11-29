@@ -52,10 +52,17 @@ interface SwapSpec {
 function swap(spec: SwapSpec): { sell: TradeEvent; buy: TradeEvent } {
   const link = { linkId: spec.linkId, linkKind: "swap" };
   return {
-    sell: trade("SELL", spec.out.id, spec.out.quantity, spec.out.value, spec.ts, {
-      ...link,
-      externalId: `${spec.linkId}:sell`,
-    }),
+    sell: trade(
+      "SELL",
+      spec.out.id,
+      spec.out.quantity,
+      spec.out.value,
+      spec.ts,
+      {
+        ...link,
+        externalId: `${spec.linkId}:sell`,
+      },
+    ),
     buy: trade("BUY", spec.in.id, spec.in.quantity, spec.in.value, spec.ts, {
       ...link,
       fees: spec.in.fee,

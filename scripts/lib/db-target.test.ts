@@ -265,9 +265,9 @@ describe("describeDatabase", () => {
   });
 
   it("says when another file does not exist yet", () => {
-    expect(describeDatabase({ kind: "other", path: "/x.sqlite" }, false)).toMatch(
-      /\(data\/dev\.sqlite\), does not exist yet$/,
-    );
+    expect(
+      describeDatabase({ kind: "other", path: "/x.sqlite" }, false),
+    ).toMatch(/\(data\/dev\.sqlite\), does not exist yet$/);
   });
 
   it("says when the file does not exist, because Prisma would create it", () => {

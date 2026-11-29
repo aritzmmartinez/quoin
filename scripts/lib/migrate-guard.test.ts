@@ -37,9 +37,12 @@ describe("shouldBackupBeforeDeploy", () => {
     ["the scratch database", SCRATCH],
     ["another file", OTHER],
     ["an unresolved URL", UNRESOLVED],
-  ])("never backs up for %s, because db:backup snapshots the ledger", (_l, t) => {
-    expect(shouldBackupBeforeDeploy(t, true, 1)).toBe(false);
-  });
+  ])(
+    "never backs up for %s, because db:backup snapshots the ledger",
+    (_l, t) => {
+      expect(shouldBackupBeforeDeploy(t, true, 1)).toBe(false);
+    },
+  );
 });
 
 describe("migrateDevRefusal", () => {

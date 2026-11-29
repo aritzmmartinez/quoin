@@ -101,10 +101,17 @@ export function savingsIncomeOf(
     exemption
       ? Decimal.min(eligible.get(year) ?? zero, exemption.rule.limit)
       : zero;
-  return { grossOf, exemptOf, netOf: (year) => grossOf(year).minus(exemptOf(year)) };
+  return {
+    grossOf,
+    exemptOf,
+    netOf: (year) => grossOf(year).minus(exemptOf(year)),
+  };
 }
 
-function isExemptible(e: DividendEvent, { rule, isCollective }: DividendExemption) {
+function isExemptible(
+  e: DividendEvent,
+  { rule, isCollective }: DividendExemption,
+) {
   return !(rule.excludesCollectiveInvestment && isCollective(e.instrumentId));
 }
 

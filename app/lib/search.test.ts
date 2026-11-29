@@ -44,7 +44,9 @@ describe("filterBySearch", () => {
       { term: "MWR / TIR", short: "Cómo lo ha hecho tu dinero" },
     ];
     expect(
-      filterBySearch(terms, "como", (t) => [t.term, t.short]).map((t) => t.term),
+      filterBySearch(terms, "como", (t) => [t.term, t.short]).map(
+        (t) => t.term,
+      ),
     ).toEqual(["TWR", "MWR / TIR"]);
   });
 });

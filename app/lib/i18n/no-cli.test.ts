@@ -28,12 +28,15 @@ describe("copy", () => {
   it.each([
     ["es", es],
     ["en", en],
-  ])("never sends the reader to a command in %s: the image carries none", (_l, copy) => {
-    const offenders = texts(copy, "")
-      .filter(([, text]) => /\bpnpm\b/.test(text))
-      .map(([path]) => path);
-    expect(offenders).toEqual([]);
-  });
+  ])(
+    "never sends the reader to a command in %s: the image carries none",
+    (_l, copy) => {
+      const offenders = texts(copy, "")
+        .filter(([, text]) => /\bpnpm\b/.test(text))
+        .map(([path]) => path);
+      expect(offenders).toEqual([]);
+    },
+  );
 
   it("reads every string, functions included", () => {
     const paths = texts(es, "").map(([path]) => path);

@@ -1,11 +1,5 @@
 export type MovementColumnKey =
-  | "date"
-  | "type"
-  | "instrument"
-  | "quantity"
-  | "price"
-  | "costs"
-  | "amount";
+  "date" | "type" | "instrument" | "quantity" | "price" | "costs" | "amount";
 
 export interface MovementColumnDef {
   key: MovementColumnKey;

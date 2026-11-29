@@ -68,7 +68,9 @@ describe("isAllowedHost", () => {
 describe("decideRequest", () => {
   it("refuses an unknown host on every method, reads included", () => {
     for (const method of ["GET", "HEAD", "POST"]) {
-      expect(decideRequest(request({ method, host: "evil.com:3000" }), none)).toEqual({
+      expect(
+        decideRequest(request({ method, host: "evil.com:3000" }), none),
+      ).toEqual({
         ok: false,
         reason: "forbidden-host",
       });
@@ -76,12 +78,16 @@ describe("decideRequest", () => {
   });
 
   it("lets a read through whatever site it comes from", () => {
-    expect(decideRequest(request({ secFetchSite: "cross-site" }), none)).toEqual({ ok: true });
+    expect(
+      decideRequest(request({ secFetchSite: "cross-site" }), none),
+    ).toEqual({ ok: true });
   });
 
   it.each(["cross-site", "same-site"])("refuses a write marked %s", (site) => {
     for (const method of ["POST", "PUT", "PATCH", "DELETE", "post"]) {
-      expect(decideRequest(request({ method, secFetchSite: site }), none)).toEqual({
+      expect(
+        decideRequest(request({ method, secFetchSite: site }), none),
+      ).toEqual({
         ok: false,
         reason: "cross-site",
       });
@@ -91,7 +97,11 @@ describe("decideRequest", () => {
   it.each(["same-origin", "none"])("allows a write marked %s", (site) => {
     expect(
       decideRequest(
-        request({ method: "POST", secFetchSite: site, origin: "http://evil.com" }),
+        request({
+          method: "POST",
+          secFetchSite: site,
+          origin: "http://evil.com",
+        }),
         none,
       ),
     ).toEqual({ ok: true });
@@ -108,7 +118,9 @@ describe("decideRequest", () => {
     it("allows a write whose Origin is the host", () => {
       expect(post("http://localhost:3000")).toEqual({ ok: true });
       expect(post("http://[::1]:3000", "[::1]:3000")).toEqual({ ok: true });
-      expect(post("https://192.168.1.20", "192.168.1.20")).toEqual({ ok: true });
+      expect(post("https://192.168.1.20", "192.168.1.20")).toEqual({
+        ok: true,
+      });
     });
 
     it.each([

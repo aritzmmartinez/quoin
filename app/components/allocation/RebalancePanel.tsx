@@ -158,7 +158,8 @@ function usePoints() {
   return (fraction: string, signed = false): string => {
     const value = new Decimal(fraction).times(100);
     const text = formatQuantity(value.abs().toFixed(1), 1);
-    const sign = !signed || value.abs().lt(0.05) ? "" : value.isNeg() ? "−" : "+";
+    const sign =
+      !signed || value.abs().lt(0.05) ? "" : value.isNeg() ? "−" : "+";
     return copy.points(`${sign}${text}`);
   };
 }
@@ -278,10 +279,7 @@ function Drift({ plan }: { plan: RebalancePlan }) {
     formatQuantity(new Decimal(fraction).times(100).toFixed(1), 1);
 
   return (
-    <Section
-      title={copy.totalDrift.title}
-      label={copy.totalDrift.title}
-    >
+    <Section title={copy.totalDrift.title} label={copy.totalDrift.title}>
       <div className="flex items-baseline gap-3">
         <span className="font-mono text-[40px] font-extralight leading-none">
           {pts(plan.totalDriftBefore)}

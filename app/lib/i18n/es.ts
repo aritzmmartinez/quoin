@@ -628,7 +628,8 @@ export const es = {
     top: {
       title: "Mayores posiciones",
       link: "Ver cartera",
-      count: (n: number): string => (n === 1 ? "1 posición" : `${n} posiciones`),
+      count: (n: number): string =>
+        n === 1 ? "1 posición" : `${n} posiciones`,
       empty: "Sin posiciones valoradas.",
     },
   },
@@ -1129,7 +1130,8 @@ export const es = {
       hedged: "Cubierto a euro",
       hedgedOn: "Sí",
       hedgedOff: "No",
-      hedgedYes: "Cuenta en euros: la cobertura neutraliza la divisa de lo que tiene dentro.",
+      hedgedYes:
+        "Cuenta en euros: la cobertura neutraliza la divisa de lo que tiene dentro.",
       hedgedNo: "Cuenta en la divisa de lo que tiene dentro.",
       composition: "Composición",
       replace: "Sustituir",

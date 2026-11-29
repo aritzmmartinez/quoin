@@ -44,13 +44,21 @@ export function originOf(value: string): string {
  * The next mark after `last`, never earlier than it whatever the physical clock
  * says, so a clock set back after a sync cannot hide a change made since.
  */
-export function tick(last: string | null, nowMs: number, deviceId: string): string {
+export function tick(
+  last: string | null,
+  nowMs: number,
+  deviceId: string,
+): string {
   const previous = last ? parseHlc(last) : null;
   if (!previous || nowMs > previous.ms) {
     return formatHlc({ ms: nowMs, counter: 0, deviceId });
   }
   if (previous.counter < MAX_COUNTER) {
-    return formatHlc({ ms: previous.ms, counter: previous.counter + 1, deviceId });
+    return formatHlc({
+      ms: previous.ms,
+      counter: previous.counter + 1,
+      deviceId,
+    });
   }
   return formatHlc({ ms: previous.ms + 1, counter: 0, deviceId });
 }

@@ -489,15 +489,19 @@ describe("repurchase rules", () => {
     const buy = trade("BUY", "X", "10", "1000", { ts: "2025-01-01" });
     const sell = trade("SELL", "X", "10", "700", { ts: "2025-03-01" });
 
-    expect(assess([buy, sell]).bySale.get(sell.id)?.rule.assetClass).toBe("listed-security");
+    expect(assess([buy, sell]).bySale.get(sell.id)?.rule.assetClass).toBe(
+      "listed-security",
+    );
   });
 });
 
 describe("acquisitions received in kind", () => {
-  const cashOnly = territoryRules("bizkaia").repurchase.map((rule): RepurchaseRule => ({
-    ...rule,
-    acquisitions: "cash-only",
-  }));
+  const cashOnly = territoryRules("bizkaia").repurchase.map(
+    (rule): RepurchaseRule => ({
+      ...rule,
+      acquisitions: "cash-only",
+    }),
+  );
   const buy = trade("BUY", "X", "10", "1000", { ts: "2025-01-01" });
   const sell = trade("SELL", "X", "10", "700", { ts: "2025-03-01" });
   const reward: TradeEvent = {

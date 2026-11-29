@@ -28,9 +28,7 @@ export function RealizedViewTabs({
       segments={REALIZED_VIEWS.map((view) => ({
         key: view,
         label:
-          view === "tax"
-            ? copy.tax(t.labels.residence[residence])
-            : copy[view],
+          view === "tax" ? copy.tax(t.labels.residence[residence]) : copy[view],
         href: realizedViewHref(params, view),
       }))}
     />

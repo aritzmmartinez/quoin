@@ -120,18 +120,12 @@ export function TaxSaleItem({
           )}
         </div>
 
-        <span className={`${TABLE_NUM}`}>
-          {formatQuantity(sale.quantity)}
-        </span>
-        <span className={`${TABLE_NUM}`}>
-          {formatMoney(sale.grossAmount)}
-        </span>
+        <span className={`${TABLE_NUM}`}>{formatQuantity(sale.quantity)}</span>
+        <span className={`${TABLE_NUM}`}>{formatMoney(sale.grossAmount)}</span>
         <span className={`${TABLE_NUM} font-normal text-muted`}>
           {Number(sale.fees) === 0 ? DASH : formatMoney(sale.fees)}
         </span>
-        <span className={`${TABLE_NUM}`}>
-          {formatMoney(sale.costBasis)}
-        </span>
+        <span className={`${TABLE_NUM}`}>{formatMoney(sale.costBasis)}</span>
         <span className={`${TABLE_NUM}`}>
           <SignedMoney value={sale.realizedPnL} />
         </span>
@@ -149,12 +143,8 @@ export function TaxSaleItem({
             className={`grid ${TAX_LOT_GRID} gap-2 pb-1 text-[12px] text-muted`}
           >
             <span>{copy.lotsColumns.acquiredAt}</span>
-            <span className={`${TABLE_NUM}`}>
-              {copy.lotsColumns.quantity}
-            </span>
-            <span className={`${TABLE_NUM}`}>
-              {copy.lotsColumns.unitCost}
-            </span>
+            <span className={`${TABLE_NUM}`}>{copy.lotsColumns.quantity}</span>
+            <span className={`${TABLE_NUM}`}>{copy.lotsColumns.unitCost}</span>
           </div>
           {sale.lots.map((lot) => (
             <div
@@ -240,9 +230,7 @@ function WashSaleBreakdown({
           className={`grid ${TAX_RECIPIENT_GRID} gap-2 py-1 font-mono text-[12px]`}
         >
           <span>{formatInstant(r.acquiredAt)}</span>
-          <span className={`${TABLE_NUM}`}>
-            {formatQuantity(r.quantity)}
-          </span>
+          <span className={`${TABLE_NUM}`}>{formatQuantity(r.quantity)}</span>
           <span className={`${TABLE_NUM}`}>
             <DeferredAmount value={r.deferredLoss} />
           </span>

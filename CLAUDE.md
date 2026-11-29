@@ -14,7 +14,7 @@ Two consequences shape everything below:
   projection is ambiguous, the ambiguity gets resolved and documented, not averaged over.
 - **The repository is public; the portfolio is not.** Code, architecture and reasoning are
   meant to be read. Holdings, symbols, quantities and broker exports are not, and never
-  enter version control (see *Privacy*).
+  enter version control (see _Privacy_).
 
 License: AGPL-3.0-only.
 
@@ -57,7 +57,8 @@ pnpm lint                         # eslint
 pnpm test                         # vitest, unit
 pnpm test:watch
 pnpm test:integration             # migrate deploy against a temp sqlite db
-pnpm verify                       # lint + typecheck + build + test (the four unit-level checks)
+pnpm verify                       # format:check + lint + typecheck + build + test (the unit-level checks)
+pnpm format                       # prettier --write over the repo
 pnpm verify:full                  # verify + test:integration — the full CI gate, run before a tag
 pnpm db:generate                  # prisma generate
 pnpm db:migrate                   # prisma migrate dev — development only, refuses the ledger
@@ -160,9 +161,10 @@ piece of the contract with the mobile client, which must assign the same days.
   `Z` or an offset (`z.iso.datetime({ offset: true })`); without one `new Date` reads
   the process's zone and the same row is two instants in Docker and in Madrid. Kraken's
   `time` has none and is UTC by definition (`parseTime` appends `Z`).
-- **Golden cases live in `test/contract/*.json`**, read through `loadContract(name,
-  schema)`. All but `calendar` (written by hand) come from `test/contract/<name>-contract.ts`
-  (`pnpm tsx test/contract/<name>-contract.ts`), and a test fails while a file and its
+- **Golden cases live in `test/contract/*.json`**, read through
+  `loadContract(name, schema)`. All but `calendar` (written by hand) come from
+  `test/contract/<name>-contract.ts` (`pnpm tsx test/contract/<name>-contract.ts`), and a
+  test fails while a file and its
   generator disagree. They are shared with the mobile client, which compares amounts
   as text: change a case only together with the implementation that reproduces it on both
   sides, and never reformat the files (`.prettierignore`, `eol=lf`).
@@ -221,7 +223,7 @@ file at once vs. a preview, a commit and two follow-up steps).
   for any one of them.
 - **A destructive option stays CLI-only.** `ipc:sync --force-rebase` replaces a series
   wholesale, so `scripts/ipc-sync.ts` owns the flag and `syncInflation` cannot rebase at
-  all: it *reports* `rebaseBlocked`, and the endpoint names the affected series without
+  all: it _reports_ `rebaseBlocked`, and the endpoint names the affected series without
   acting. A button is one click; a flag is a decision. Same reasoning as `db-guard`.
   Replacing an instrument's price history **is** on a button, and that is not an
   exception: it downloads before it deletes, refuses when nothing arrives, and can be
@@ -357,8 +359,8 @@ This has caused misdirected generation more than once:
 - **Once a day has its candle, that candle is the day's only row** (`planDailyWrite`, applied
   by `PriceRepository.saveDaily` in one transaction). Any other row that Madrid day is
   deleted by id, `YAHOO` or `YAHOO_LIVE`; a candle on an `asOf` already stored updates it.
-  Each candle is *inserted* (its day had no candle, even if a live or old `YAHOO` row is
-  replaced), *corrected* (same `asOf`, new price) or *unchanged* (not written). Only
+  Each candle is _inserted_ (its day had no candle, even if a live or old `YAHOO` row is
+  replaced), _corrected_ (same `asOf`, new price) or _unchanged_ (not written). Only
   inserted ones are "recovered" on screen: the overlap re-reads a week every time, so a
   count of candles written would claim recoveries on every click.
 - **A candle Yahoo has not consolidated arrives dated correctly with `close: null`**, and
@@ -442,10 +444,10 @@ Three defences, and it is worth knowing which one actually carries the weight:
    mistyped path, or a snapshot under `data/backups/` — every one a file nobody chose to
    destroy. It also **fails closed**: unset, in-memory or non-`file:` refuses too,
    because a guard that passes when it cannot tell what it is guarding is not a guard.
-   Run it as the *first* link of a destructive chain (`scripts/db-guard.ts`), never the
+   Run it as the _first_ link of a destructive chain (`scripts/db-guard.ts`), never the
    second — `db:seed` used to run `prisma migrate deploy` before the guard spoke.
 3. **The deny-list in `.claude/settings.json` — a speed bump, not a barrier.** Do not
-   rely on it and do not describe it as protection. It matches *invocation patterns*, so
+   rely on it and do not describe it as protection. It matches _invocation patterns_, so
    it catches `pnpm prisma migrate reset` and misses a wrapper script, an unlisted
    package.json alias, or three lines of TypeScript calling `fs.unlink`. Its job is to
    make the obvious destructive command require a deliberate second step.
@@ -482,7 +484,7 @@ ledger while that rule is in force. Useful, but do not mistake it for a sandbox.
   `backupDatabase` as `db:backup`), `migrate` refuses the ledger. It spawns Prisma as
   `node_modules/prisma/build/index.js` under `process.execPath`, never through a shell:
   the checkout path has a space in it.
-- The seed is **synthetic and stays synthetic** — same reason fixtures are (see *Privacy*).
+- The seed is **synthetic and stays synthetic** — same reason fixtures are (see _Privacy_).
   It encodes the shapes that have caused bugs: `fees ≠ 0`, an unpriced position, a fund
   with no holdings, two funds sharing constituents, a partial sell.
 - **`db:seed:showcase` does not exist, and `data/showcase.sqlite` is what it left behind.**
@@ -627,8 +629,8 @@ no data. A refusal is a 403 `{ error: "forbidden-host" | "cross-site" }` and a
 - **The Host header decides, on every method, reads included.** DNS rebinding makes
   `evil.com` same-origin for the browser, so `Sec-Fetch-Site` cannot see it; only `Host`
   does. Allowed: `localhost`, any IP literal (rebinding needs a name), and the names in
-  `QUOIN_ALLOWED_HOSTS`. The port is ignored: it varies legitimately (`-p 8080:3000`,
-  5173) and an attacker gains nothing from it. No normalisation: `localhost.` is refused.
+  `QUOIN_ALLOWED_HOSTS`. The port is ignored: it varies legitimately
+  (`-p 8080:3000`, 5173) and an attacker gains nothing from it. No normalisation: `localhost.` is refused.
   Read the header itself, never `request.url`'s host or `X-Forwarded-Host`, which a
   same-origin page can set.
 - **A write refuses `Sec-Fetch-Site` `cross-site` and `same-site`**: on localhost every
@@ -648,7 +650,7 @@ exports — this repo is public and that data would publish the author's portfol
 `*.csv` is gitignored, and so is `*.quoin.json`, the only name `sync:export` writes.
 
 **Test fixtures are synthetic, always.** This bites in a non-obvious place: the set of funds
-whose compositions get imported *is* the portfolio. A parser test using the real Vanguard
+whose compositions get imported _is_ the portfolio. A parser test using the real Vanguard
 and Amundi exports would disclose which funds are held, as surely as committing a
 `quoteSymbol` would. Copy the shape, invent the data.
 
@@ -721,7 +723,7 @@ picks up that currency's moves), and always sanity-check the price magnitude.
 - **`Instrument.type` cannot classify a fund.** Trade Republic maps both `FUND` and
   `SYNTHETIC` to `"ETF"`, so a physical-gold ETC is stored as an ETF and is
   indistinguishable from an index fund. The information is not in the CSV — a human sets it
-  once via `exposure:map`. Never infer it from the instrument name: an ETF of gold *miners*
+  once via `exposure:map`. Never infer it from the instrument name: an ETF of gold _miners_
   has "Gold" in its name and resolves to companies, not to metal.
 - **`computeExposures` takes `Map<instrumentId, WeightedLeaf[]>`** — an array, always. That
   seam paid off exactly as intended: when look-through landed, a fund went from one leaf to
@@ -827,7 +829,7 @@ manual aliasing was abandoned — 726 confirmations is not a system.
 ## Currency exposure
 
 - **OpenFIGI's `/mapping` response has no `currency` field.** `currency` is a request
-  *filter* only. The response carries `figi`, `securityType`, `marketSector`, `exchCode`,
+  _filter_ only. The response carries `figi`, `securityType`, `marketSector`, `exchCode`,
   `securityType2`, `ticker`, `name`, `shareClassFIGI`, `compositeFIGI`,
   `securityDescription`. Checked against the official docs; do not go looking for it again.
 - **OpenFIGI does not say which listing is primary, and no rule over that payload can.**
@@ -898,9 +900,9 @@ manual aliasing was abandoned — 726 confirmations is not a system.
   **FIFO** exists only for foral tax (`computeTaxHistory`, over the `walkFifo` fold in
   `core/tax/`) and is a **separate** projection. Do not merge them.
 - **Two money-in figures, both with fees included, and they are not interchangeable.**
-  *Cost of what you hold* ("Coste de lo que tienes") is the AVCO cost of the open
+  _Cost of what you hold_ ("Coste de lo que tienes") is the AVCO cost of the open
   positions — `computePositions.costBasis`, `computeCostBasisTimeline`, the chart's cost
-  line, and `PortfolioSummary.openCost` (priced or not). *Total contributed* ("Total
+  line, and `PortfolioSummary.openCost` (priced or not). _Total contributed_ ("Total
   aportado") is the money that left the bank: every purchase paid in cash, sold ones
   included — `computeReturns.totalInvested` and `computeTotalContributed`, which in real mode
   restates each purchase at its own month. The XIRR flows use the same per-trade amounts.
@@ -908,7 +910,7 @@ manual aliasing was abandoned — 726 confirmations is not a system.
   value, and excluding them flatters returns.
 - **An `IN_KIND` purchase is cost but not contribution.** A Kraken reward or a Trade
   Republic saveback is `funding: "IN_KIND"`: it enters AVCO and FIFO at its market value on
-  receipt, and stays out of *Total contributed*, the contribution count, the average and
+  receipt, and stays out of _Total contributed_, the contribution count, the average and
   the XIRR flows (`isInKind`), on both sides of the opportunity cost too. **TWR keeps it**:
   `portfolioFlows` carries every trade and only the MWR list filters, because value
   arriving with no flow behind it is booked by TWR as return. `since` comes from the full
@@ -930,7 +932,7 @@ manual aliasing was abandoned — 726 confirmations is not a system.
   link by itself, and the series is the **merged** portfolio, so a small denominator means
   the whole portfolio was small — usually at the head of the series.
 - **An extreme link has two possible causes and they need opposite fixes.** A real move on a
-  position of pennies is a denominator problem; a bad `PriceSnapshot` is a *data* problem,
+  position of pennies is a denominator problem; a bad `PriceSnapshot` is a _data_ problem,
   and a floor applied over it hides the symptom while the wrong price still feeds every
   valuation. `--around=<date>` prints each instrument's **implied price** (value ÷ quantity)
   at both ends plus the raw snapshots either side, flagging any close ≥2× the previous one.
@@ -938,8 +940,8 @@ manual aliasing was abandoned — 726 confirmations is not a system.
   5.5× the right one.
 - **`computeRebalance` has no "surplus" phase and cannot have one.** The two-phase
   waterfall (fill the deficits, then spread the leftover by target weight) is a natural
-  design and its second phase is unreachable: weights sum to 1, so `Σ ideal =
-  totalValue + contribution` and `Σ (ideal − value) = contribution` exactly, while
+  design and its second phase is unreachable: weights sum to 1, so
+  `Σ ideal = totalValue + contribution` and `Σ (ideal − value) = contribution` exactly, while
   clamping each term at zero can only raise the sum. The total deficit is therefore
   always ≥ the contribution. A contribution big enough to fill every deficit is one
   that lands every line exactly on its ideal with nothing left over.
@@ -986,7 +988,7 @@ manual aliasing was abandoned — 726 confirmations is not a system.
   once: reading only the first and last row makes the verdict a coin toss, because each
   spread is itself an estimate; and at 8 seeds the fitted exponent for p90 read `-0.26`
   where 16, 24 and 48 seeds read `-0.43`, `-0.46`, `-0.52`. The script printed
-  *window-limited* on the strength of that noise. Hence `--seeds` defaults to 24 and the
+  _window-limited_ on the strength of that noise. Hence `--seeds` defaults to 24 and the
   verdict is withheld below 16. **On this plan nothing is window-limited.** Widening the
   window (`pnpm prices:backfill` on the limiting instrument) is still the lever that
   matters, but for **accuracy**, not for seed-to-seed steadiness. Do not conflate the two.
@@ -1020,7 +1022,7 @@ manual aliasing was abandoned — 726 confirmations is not a system.
   Today's value uses the last rate published, at most a week old; each past close uses its
   own day's (`valuationRate`). A position whose currency has no rate in that week is left
   unvalued exactly like an unpriced one and named. A fund named "USD Acc" states the fund's
-  *denomination* currency, not the currency of the line being bought — a euro line of it
+  _denomination_ currency, not the currency of the line being bought — a euro line of it
   needs no conversion.
 - Positions without a usable price are excluded from **both** `totalValue` and
   `totalInvested` (= `pricedCost`, what `returnPct` and the all-time hero change measure
@@ -1055,7 +1057,7 @@ manual aliasing was abandoned — 726 confirmations is not a system.
   each contribution's date, value at each price mark's — because restating one turns plain
   inflation into a gap between them.
 - **The month of a trade is Madrid's, never UTC's.** `periodOf` reads it in the calendar
-  zone (*Calendar and zones*). Spain is +1 in winter and +2 in summer, so the last hour(s) of
+  zone (_Calendar and zones_). Spain is +1 in winter and +2 in summer, so the last hour(s) of
   every month are already the next month locally, by a different amount either side of the
   DST switch — a fixed offset does not fix it. Any test touching periods must include a
   month boundary in both March/October, or the bug is invisible.
@@ -1083,7 +1085,7 @@ manual aliasing was abandoned — 726 confirmations is not a system.
   than it with no level is a hole, and a hole disables real mode for the whole view and
   names the months. Same rule as `UNRESOLVED` and a missing candle: reported, never spread.
 - **`latestPeriod()` and `lastSyncedAt` are different questions and both are shown.**
-  `latestPeriod()` is the newest month INE has published — what the euros on screen *mean*.
+  `latestPeriod()` is the newest month INE has published — what the euros on screen _mean_.
   `lastSyncedAt` is when we last asked — whether anybody has checked for a newer one. A
   fresh sync of a month-old index is normal; a stale sync of the same index is not, and one
   timestamp cannot say which is the case. Do not collapse them into "updated".
@@ -1122,8 +1124,8 @@ manual aliasing was abandoned — 726 confirmations is not a system.
   same convention `impliedAnnualReturn` annualises with.
 - **The fee-free twin shares the drawn month and the loop, and the cost is per path.** Both
   pots get a twin — off-plan money is in real funds paying real fees. Two runs on the same
-  seed would agree on the draws too, but subtracting p90 from p90 subtracts two *order
-  statistics*: the ninetieth-worst fee bill is not the fee bill of the ninetieth-worst path
+  seed would agree on the draws too, but subtracting p90 from p90 subtracts two _order
+  statistics_: the ninetieth-worst fee bill is not the fee bill of the ninetieth-worst path
   unless the ranks line up, which is a coincidence, not a rule. `simulate` therefore
   accumulates both and diffs before sorting.
 - **`terCost` is opt-in.** A goal solve re-runs the whole simulation about sixty times and
@@ -1136,8 +1138,8 @@ manual aliasing was abandoned — 726 confirmations is not a system.
 
 ## Portfolio target (the savings plan)
 
-- **Versions are resolved by `activeFrom`, never by `createdAt`.** `getActiveTarget(targets,
-  day)` picks the latest `activeFrom <= day` — the same rule that makes `latest()` order
+- **Versions are resolved by `activeFrom`, never by `createdAt`.**
+  `getActiveTarget(targets, day)` picks the latest `activeFrom <= day` — the same rule that makes `latest()` order
   prices by `asOf`. A plan recorded late belongs to the past it was written for.
 - **`activeFrom` is a calendar day (`YYYY-MM-DD`), one version per day.** It was an instant,
   and a version recorded at 00:00Z took over at 01:00 Madrid. Callers pass
@@ -1188,8 +1190,8 @@ between them comes from `TerritoryRules` (`citations` for what the screens and
   68.4) is not calculated, and Settings says so.
 
 - **Never cite an NF 13/2013 article number without a verifiable source for it.** Two
-  were fabricated during initial development (`Art. 47.2` for the wash-sale rule, `Art.
-  71` for carryforward — both plausible chapter-adjacent numbers, both wrong; correct are
+  were fabricated during initial development (`Art. 47.2` for the wash-sale rule,
+  `Art. 71` for carryforward — both plausible chapter-adjacent numbers, both wrong; correct are
   Art. 43 and Art. 66). The wash-sale citation was the invention, not the number: since
   NF 6/2025 (12 December, BOB 15/12/2025, effective 1 January 2025) `Art. 47.2` exists
   with other content — FIFO for fungible crypto-assets of the same type (NF 13/2013
@@ -1301,7 +1303,7 @@ between them comes from `TerritoryRules` (`citations` for what the screens and
   its day and marked `valuationSource: "kraken-amountusd"`. Only a row with no `amountusd`
   falls back to the price history at the moment of receipt, injected as `PriceAt` —
   `mapGroup` stays pure and never fetches — and is marked `"yahoo"`. Zero cost hid the
-  income *and* inflated every future realised gain by the whole value of the units.
+  income _and_ inflated every future realised gain by the whole value of the units.
 - **No value from either source means discard (`reward-unpriced`), never zero.** A discard is
   counted and printed; a zero is a wrong number that looks like data. Fix by running
   `prices:backfill` and importing again — dedup by `refid` makes re-import safe. The
@@ -1310,7 +1312,7 @@ between them comes from `TerritoryRules` (`citations` for what the screens and
   after its price step and `pnpm ingest` offers to, both merging the two writes with
   `mergeRewardRetry`. An unpriced reward still carries its instrument, so a file of nothing
   but rewards creates it and the mapping step can reach it.
-- **The lookup never reaches forward.** `priceLookupFrom` takes the last price *known* at or
+- **The lookup never reaches forward.** `priceLookupFrom` takes the last price _known_ at or
   before the timestamp, within 7 days: a daily candle counts from 24 h after its date,
   because Yahoo dates it at the session open and fills it with the close, and a live row
   from its own time (`snapshotKnownAt` in `core/prices`). Keyed by the candle's date, a
@@ -1322,7 +1324,7 @@ between them comes from `TerritoryRules` (`citations` for what the screens and
   `app/adapters/README.md`. **A discard is classified by what it does to a modelled
   position, not by asset.** `swap-unpriced` (a `stable_coin` is crypto, not fiat),
   `crypto-transfer` (on-chain in or out), `fx-unavailable` (a row in another currency
-  with no ECB rate for its day, from any adapter, see *CSV ingestion*), `reward-unpriced`,
+  with no ECB rate for its day, from any adapter, see _CSV ingestion_), `reward-unpriced`,
   `earn-return-unverified` and `invalid-crypto-code` each leave a position wrong, and `AFFECTS_POSITION` flags
   them so the wizard and `pnpm ingest` warn. Every Kraken discard
   carries a per-group detail (date, type, subtype, asset or pair — never amounts).
@@ -1428,6 +1430,7 @@ adding it in **both** places, in the same change.
   `pnpm tax:explain` through `taxExclusions`, because a holding missing from a tax
   report in silence is the worst place for it; Movements keeps the row with "—" and
   "No exchange rate" instead of an amount, and leaves it out of the net cash flow.
+
 ## CSV ingestion
 
 **The broker is detected from the header row, never from the filename and never by
@@ -1531,8 +1534,8 @@ range, a table's filters) live in that block, not in the header.
   exports through their own chunk. Write a bespoke one only when it says something the
   generic card cannot; `instrument.tsx` is the only case (it distinguishes a 404 and
   offers the way back).
-- **The error arrives as a prop, never from `useRouteError()`.** `{ error }:
-  Route.ErrorBoundaryProps` is the Framework Mode signature; the hook is Data Mode's and
+- **The error arrives as a prop, never from `useRouteError()`.**
+  `{ error }: Route.ErrorBoundaryProps` is the Framework Mode signature; the hook is Data Mode's and
   works here only by compatibility. The shared component cannot use that type at all —
   `params` and `loaderData` are generated per route, so a component with no route has no
   `Route` namespace to import. It takes `{ error }: { error: unknown }` and reads one
@@ -1704,9 +1707,9 @@ build and 904 green tests; it took `curl` against `pnpm dev` to see the `<title>
 change to copy, formatting or the shell, hit the routes and read the output — a green suite
 is not evidence that a screen renders.
 
-CI (GitHub Actions) runs lint + typecheck + build + test + test:integration on every push
-and PR — the same five `pnpm verify:full` runs locally. All five must pass. `pnpm verify`
-is the first four alone (no integration); `verify:full` is the gate to run before tagging
+CI (GitHub Actions) runs format:check + lint + typecheck + build + test + test:integration on
+every push and PR — the same six `pnpm verify:full` runs locally. All six must pass.
+`pnpm verify` is the first five alone (no integration); `verify:full` is the gate to run before tagging
 a release.
 
 ## Workflow

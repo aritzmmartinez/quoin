@@ -63,8 +63,7 @@ export class OpenFigiIdentityResolver implements SecurityIdentityResolver {
   private readonly minIntervalMs: number | undefined;
   private readonly timeoutMs: number | undefined;
   private readonly onProgress:
-    | ((done: number, total: number) => void)
-    | undefined;
+    ((done: number, total: number) => void) | undefined;
 
   constructor(options: OpenFigiOptions = {}) {
     this.apiKey = options.apiKey ?? process.env.OPENFIGI_API_KEY;

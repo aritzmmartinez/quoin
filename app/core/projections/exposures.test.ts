@@ -337,7 +337,10 @@ describe("total and weight carried on each leaf", () => {
   it("weigh against the sum of every leaf, unresolved included", () => {
     expect(total).toBe("6283.33");
     expect(exposures.find((e) => e.leaf.kind === "UNRESOLVED")?.weight).toBe(
-      leafWeight(exposures.find((e) => e.leaf.kind === "UNRESOLVED")!, "6283.33"),
+      leafWeight(
+        exposures.find((e) => e.leaf.kind === "UNRESOLVED")!,
+        "6283.33",
+      ),
     );
   });
 

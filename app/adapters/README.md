@@ -3,17 +3,19 @@
 Everything that touches the outside world. Implements the `ports` defined in `core`.
 
 Rule (enforced by lint):
+
 - `adapters` may import from `core`, NOT from `app`.
 - Swapping broker / price provider / country = a new adapter, `core` untouched.
 
 Contents:
-- `ingestion/`   `TradeRepublicCsvAdapter` + `KrakenCsvAdapter` (CSV -> ledger events; sets aside card spending; dedup by transaction id), plus `holdings/`: one issuer-agnostic parser for fund compositions. A crypto instrument's id is its asset code (`BTC`, `ETH`…) in every adapter, through `cryptoInstrumentId`, so one asset is one FIFO queue whichever broker holds it (Art. 47.2 NF 13/2013)
+
+- `ingestion/` `TradeRepublicCsvAdapter` + `KrakenCsvAdapter` (CSV -> ledger events; sets aside card spending; dedup by transaction id), plus `holdings/`: one issuer-agnostic parser for fund compositions. A crypto instrument's id is its asset code (`BTC`, `ETH`…) in every adapter, through `cryptoInstrumentId`, so one asset is one FIFO queue whichever broker holds it (Art. 47.2 NF 13/2013)
 - `persistence/` Prisma 7 + SQLite (schema, generated client, repositories for ledger, instruments, prices, holdings, identities, inflation levels and the savings plan)
-- `marketdata/`  `YahooMarketDataProvider` behind the `MarketDataProvider` port; per-instrument `quoteSymbol` mapping (kept in the local DB, not the repo)
-- `identity/`    `OpenFigiIdentityResolver` behind the `SecurityIdentityResolver` port; maps an ISIN or a venue-qualified ticker to a share-class FIGI so the same company stops being two leaves
-- `inflation/`   `ine/`, the monthly consumer price index from INE's Tempus3 API (national and Bizkaia); the fetch is one file and `parseIneSeries` is another, pure and tested without a network. The levels land through `InflationRepository`, implemented in `persistence/`
-- `fx/`          (planned) exchange rates for non-EUR quotes (e.g. ECB / `EURUSD=X`)
-- `http/`        `withTimeout`, the one bound every provider request goes through
+- `marketdata/` `YahooMarketDataProvider` behind the `MarketDataProvider` port; per-instrument `quoteSymbol` mapping (kept in the local DB, not the repo)
+- `identity/` `OpenFigiIdentityResolver` behind the `SecurityIdentityResolver` port; maps an ISIN or a venue-qualified ticker to a share-class FIGI so the same company stops being two leaves
+- `inflation/` `ine/`, the monthly consumer price index from INE's Tempus3 API (national and Bizkaia); the fetch is one file and `parseIneSeries` is another, pure and tested without a network. The levels land through `InflationRepository`, implemented in `persistence/`
+- `fx/` (planned) exchange rates for non-EUR quotes (e.g. ECB / `EURUSD=X`)
+- `http/` `withTimeout`, the one bound every provider request goes through
 
 ## ingestion/kraken — what the adapter guarantees
 
@@ -102,7 +104,7 @@ verification, since a file where nothing adds up is not a holdings table.
 The awkward parts are all pure functions with tests: `numbers.ts` (every way a spreadsheet
 writes a number), `detect.ts` (where the header starts, which column is which),
 `venue.ts` (folding venue names to ISO codes) and `parse.ts` (weights, residual, folding).
-Fixtures are synthetic — the set of funds whose holdings get imported *is* the owner's
+Fixtures are synthetic — the set of funds whose holdings get imported _is_ the owner's
 portfolio, and this repository is public.
 
 ## identity/ — why a canonical id is needed at all
