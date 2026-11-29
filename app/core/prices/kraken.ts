@@ -23,8 +23,7 @@ export function krakenSymbolFor(code: string): string {
 }
 
 export type KrakenReading<T> =
-  | { ok: true; value: T }
-  | { ok: false; error: string };
+  { ok: true; value: T } | { ok: false; error: string };
 
 // Kraken answers an unknown pair with a 200 and one of these; measured
 // 2026-11-21 (BTC/EUR-style names it does not list give the second).

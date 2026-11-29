@@ -24,7 +24,13 @@ const row = (
   asOf: string,
   source = "YAHOO",
   price = "100.000000",
-): StoredPrice => ({ id, asOf: new Date(asOf), source, price, currency: "EUR" });
+): StoredPrice => ({
+  id,
+  asOf: new Date(asOf),
+  source,
+  price,
+  currency: "EUR",
+});
 
 describe("planDailyWrite — one row per Madrid day once its candle exists", () => {
   it("a candle removes the live row of its day", () => {
@@ -91,7 +97,11 @@ describe("planDailyWrite — one row per Madrid day once its candle exists", () 
       null,
       MADRID,
     );
-    expect(plan).toMatchObject({ remove: ["legacy"], inserted: 1, corrected: 0 });
+    expect(plan).toMatchObject({
+      remove: ["legacy"],
+      inserted: 1,
+      corrected: 0,
+    });
   });
 
   it("leaves rows of other days alone, on Madrid days not UTC ones", () => {

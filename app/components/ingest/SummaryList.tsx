@@ -1,4 +1,3 @@
-
 import type {
   Broker,
   DiscardDetail,
@@ -54,7 +53,10 @@ function DiscardGroup({
   const help = pending ? copy.pendingPriceNote : copy.reasonHelp[reason];
 
   return (
-    <details open={warn} className="group mt-3 border-t border-border-subtle pt-3">
+    <details
+      open={warn}
+      className="group mt-3 border-t border-border-subtle pt-3"
+    >
       <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[12px] text-muted marker:content-[''] [&::-webkit-details-marker]:hidden">
         <Icon.chevronDown
           size={14}
@@ -134,7 +136,10 @@ function NoticeGroupItem({
   const warn = group.reason === "internal-booked-as-reward";
 
   return (
-    <details open={warn} className="group mt-3 border-t border-border-subtle pt-3">
+    <details
+      open={warn}
+      className="group mt-3 border-t border-border-subtle pt-3"
+    >
       <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[12px] text-muted marker:content-[''] [&::-webkit-details-marker]:hidden">
         <Icon.chevronDown
           size={14}

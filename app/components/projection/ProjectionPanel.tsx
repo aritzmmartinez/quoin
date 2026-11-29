@@ -431,7 +431,9 @@ function How({
                 </li>
               )}
               <li>{method.fixedWeights}</li>
-              <li>{method.tailNoise(result.simulations, result.windowMonths)}</li>
+              <li>
+                {method.tailNoise(result.simulations, result.windowMonths)}
+              </li>
             </ul>
           </NoteLink>
         </div>

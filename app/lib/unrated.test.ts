@@ -29,7 +29,10 @@ describe("unratedNames", () => {
         INSTRUMENTS,
         ["US00TEST0001", "GB00TEST0001", "IE00TEST0001"],
       ),
-    ).toEqual({ names: ["Alpha plc", "Zeta Corp"], currencies: ["GBP", "USD"] });
+    ).toEqual({
+      names: ["Alpha plc", "Zeta Corp"],
+      currencies: ["GBP", "USD"],
+    });
   });
 
   it("names a currency once however many instruments share it", () => {
@@ -47,18 +50,16 @@ describe("unratedNames", () => {
 
   it("says nothing about an instrument that is not relevant, such as one sold", () => {
     expect(
-      unratedNames(
-        new Map([["US00TEST0001", "USD"]]),
-        INSTRUMENTS,
-        ["IE00TEST0001"],
-      ),
+      unratedNames(new Map([["US00TEST0001", "USD"]]), INSTRUMENTS, [
+        "IE00TEST0001",
+      ]),
     ).toBeNull();
   });
 
   it("falls back to the id of an instrument it does not know", () => {
-    expect(
-      unratedNames(new Map([["XX", "USD"]]), [], ["XX"])?.names,
-    ).toEqual(["XX"]);
+    expect(unratedNames(new Map([["XX", "USD"]]), [], ["XX"])?.names).toEqual([
+      "XX",
+    ]);
   });
 });
 
@@ -66,8 +67,8 @@ describe("openInstrumentIds", () => {
   it("keeps only positions still held", () => {
     const position = (instrumentId: string, quantity: string) =>
       ({ instrumentId, quantity }) as Position;
-    expect(
-      openInstrumentIds([position("A", "2"), position("B", "0")]),
-    ).toEqual(["A"]);
+    expect(openInstrumentIds([position("A", "2"), position("B", "0")])).toEqual(
+      ["A"],
+    );
   });
 });

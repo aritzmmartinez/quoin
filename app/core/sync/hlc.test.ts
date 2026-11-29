@@ -12,7 +12,9 @@ describe("HLC marks", () => {
     expect(mark).toBe(`00${T}-0007-${DEVICE}`);
     expect(parseHlc(mark)).toEqual({ ms: T, counter: 7, deviceId: DEVICE });
     expect(originOf(mark)).toBe(DEVICE);
-    expect(formatHlc({ ms: 999, counter: 0, deviceId: DEVICE }) < mark).toBe(true);
+    expect(formatHlc({ ms: 999, counter: 0, deviceId: DEVICE }) < mark).toBe(
+      true,
+    );
   });
 
   it("refuses a value that is not a mark", () => {
@@ -21,9 +23,13 @@ describe("HLC marks", () => {
   });
 
   it("takes the physical clock when it is ahead", () => {
-    expect(tick(null, T, DEVICE)).toBe(formatHlc({ ms: T, counter: 0, deviceId: DEVICE }));
+    expect(tick(null, T, DEVICE)).toBe(
+      formatHlc({ ms: T, counter: 0, deviceId: DEVICE }),
+    );
     const last = formatHlc({ ms: T - 1, counter: 3, deviceId: DEVICE });
-    expect(tick(last, T, DEVICE)).toBe(formatHlc({ ms: T, counter: 0, deviceId: DEVICE }));
+    expect(tick(last, T, DEVICE)).toBe(
+      formatHlc({ ms: T, counter: 0, deviceId: DEVICE }),
+    );
   });
 
   it("never goes back when the clock does, or stands still", () => {

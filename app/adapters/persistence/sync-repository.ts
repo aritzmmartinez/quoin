@@ -303,21 +303,19 @@ class SqliteSyncTx implements SyncTx {
       ),
       targets: this.all(
         `SELECT "id", "name", "activeFrom", "note", "createdAt" FROM "PortfolioTarget" ORDER BY "id"`,
-      ).map(
-        (t): TargetRow => ({
-          id: String(t.id),
-          name: String(t.name),
-          activeFrom: text(t.activeFrom) ?? "",
-          note: text(t.note),
-          createdAt: fromDbInstant(t.createdAt),
-          lines: lines
-            .filter((l) => l.targetId === t.id)
-            .map((l) => ({
-              instrumentId: String(l.instrumentId),
-              monthlyAmount: String(l.monthlyAmount),
-            })),
-        }),
-      ),
+      ).map((t): TargetRow => ({
+        id: String(t.id),
+        name: String(t.name),
+        activeFrom: text(t.activeFrom) ?? "",
+        note: text(t.note),
+        createdAt: fromDbInstant(t.createdAt),
+        lines: lines
+          .filter((l) => l.targetId === t.id)
+          .map((l) => ({
+            instrumentId: String(l.instrumentId),
+            monthlyAmount: String(l.monthlyAmount),
+          })),
+      })),
       tombstones: this.all(
         `SELECT "key", "hlc" FROM "SyncTombstone" ORDER BY "entity", "key"`,
       ).map((t) => ({
@@ -327,22 +325,20 @@ class SqliteSyncTx implements SyncTx {
       })),
       holdings: this.all(
         `SELECT "instrumentId", "asOf", "asOfInferred", "hlc" FROM "EtfHoldingBlock" ORDER BY "instrumentId"`,
-      ).map(
-        (b): HoldingsBlockRow => ({
-          instrumentId: String(b.instrumentId),
-          asOf: String(b.asOf),
-          asOfInferred: flag(b.asOfInferred),
-          hlc: text(b.hlc),
-          rows: holdings
-            .filter((h) => h.instrumentId === b.instrumentId)
-            .map((h) => ({
-              identity: String(h.identity),
-              identityKind: String(h.identityKind) as "ISIN" | "TICKER",
-              name: String(h.name),
-              weight: String(h.weight),
-            })),
-        }),
-      ),
+      ).map((b): HoldingsBlockRow => ({
+        instrumentId: String(b.instrumentId),
+        asOf: String(b.asOf),
+        asOfInferred: flag(b.asOfInferred),
+        hlc: text(b.hlc),
+        rows: holdings
+          .filter((h) => h.instrumentId === b.instrumentId)
+          .map((h) => ({
+            identity: String(h.identity),
+            identityKind: String(h.identityKind) as "ISIN" | "TICKER",
+            name: String(h.name),
+            weight: String(h.weight),
+          })),
+      })),
       identities: this.all(
         `SELECT * FROM "SecurityIdentity" ORDER BY "identity"`,
       ).map((i) => ({

@@ -43,8 +43,7 @@ function main(): void {
 
   if (mode === "deploy") {
     const exists = existsSync(realDatabasePath());
-    const status =
-      target.kind === "ledger" && exists ? migrateStatus() : 0;
+    const status = target.kind === "ledger" && exists ? migrateStatus() : 0;
     if (!shouldBackupBeforeDeploy(target, exists, status)) return;
 
     console.error("Pending migrations: backing up the ledger first.");

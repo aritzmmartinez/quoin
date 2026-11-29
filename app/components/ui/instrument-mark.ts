@@ -5,11 +5,7 @@ import {
 } from "~/core/domain";
 
 export type TileGlyph =
-  | "equityFund"
-  | "bondFund"
-  | "commodityFund"
-  | "crypto"
-  | "fund";
+  "equityFund" | "bondFund" | "commodityFund" | "crypto" | "fund";
 
 export type Mark =
   | { shape: "circle"; initial: string }

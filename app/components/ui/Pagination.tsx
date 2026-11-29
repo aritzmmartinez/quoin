@@ -37,7 +37,8 @@ export function Pagination({ info }: { info: PageInfo }) {
             key: String(size),
             label: String(size),
             href: pageSizeHref(params, size),
-            onClick: () => writePreferenceCookie(PAGE_SIZE_COOKIE, String(size)),
+            onClick: () =>
+              writePreferenceCookie(PAGE_SIZE_COOKIE, String(size)),
           }))}
         />
       </span>

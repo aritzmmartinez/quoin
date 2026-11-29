@@ -165,7 +165,10 @@ export function carryforwardPools(
     targetYear: year,
     pools,
     savingsBase: pools
-      .reduce((sum, pool) => sum.plus(Decimal.max(pool.finalNet, 0)), new Decimal(0))
+      .reduce(
+        (sum, pool) => sum.plus(Decimal.max(pool.finalNet, 0)),
+        new Decimal(0),
+      )
       .toFixed(),
   };
 }

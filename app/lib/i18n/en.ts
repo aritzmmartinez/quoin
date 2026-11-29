@@ -584,8 +584,7 @@ export const en: Copy = {
       split: "Split of the base between gains and income",
       quota: "Estimated tax",
       noScale: (year: number): string => `No scale for ${year}`,
-      empty: (year: number): string =>
-        `No sales or savings income in ${year}.`,
+      empty: (year: number): string => `No sales or savings income in ${year}.`,
       detail: "See tax detail",
     },
     allocation: {
@@ -1105,7 +1104,8 @@ export const en: Copy = {
       hedged: "Hedged to euro",
       hedgedOn: "Yes",
       hedgedOff: "No",
-      hedgedYes: "Counts in euros: the hedge neutralises the currency of what it holds.",
+      hedgedYes:
+        "Counts in euros: the hedge neutralises the currency of what it holds.",
       hedgedNo: "Counts in the currency of what it holds.",
       composition: "Composition",
       replace: "Replace",

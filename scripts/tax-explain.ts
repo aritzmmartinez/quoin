@@ -192,13 +192,7 @@ async function main(): Promise<void> {
     console.log("");
   }
 
-  const view = buildTaxYearView(
-    events,
-    instruments,
-    YEAR,
-    JURISDICTION,
-    TODAY,
-  );
+  const view = buildTaxYearView(events, instruments, YEAR, JURISDICTION, TODAY);
   console.log(
     `Capital gains carryforward, ${view.carryforward[0]!.year}..${YEAR}` +
       ` (${territoryRules(result.territory).citations.gainsCarryforward}):\n`,
@@ -214,7 +208,9 @@ async function main(): Promise<void> {
   }
 
   console.log(`\nCapital gains balance:          ${eur(view.netSavingsBase)}`);
-  console.log(`Income from movable capital:    ${eur(view.savingsIncome.finalNet)}`);
+  console.log(
+    `Income from movable capital:    ${eur(view.savingsIncome.finalNet)}`,
+  );
   console.log(`Savings base for ${YEAR}:          ${eur(view.savingsBase)}`);
 
   if (!view.scale || view.quota === null) {

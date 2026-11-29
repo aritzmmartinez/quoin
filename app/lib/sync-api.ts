@@ -300,11 +300,7 @@ async function route(
   if (key === "POST /v1/prices") return postPrices(deps, request);
   if (key === "POST /v1/sync") return postSync(deps, request, auth.device);
 
-  const exchange = await exportState(
-    deps.store,
-    deps.now(),
-    deps.serverName(),
-  );
+  const exchange = await exportState(deps.store, deps.now(), deps.serverName());
   return {
     status: 200,
     body: exchange,

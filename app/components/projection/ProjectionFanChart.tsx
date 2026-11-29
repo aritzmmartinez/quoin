@@ -55,7 +55,8 @@ export function ProjectionFanChart({
   }));
   const last = bands.at(-1);
   const horizon = last?.month ?? 0;
-  const step = horizon > 240 ? 120 : horizon > 120 ? 60 : horizon > 36 ? 24 : 12;
+  const step =
+    horizon > 240 ? 120 : horizon > 120 ? 60 : horizon > 36 ? 24 : 12;
   const ticks: number[] = [];
   for (let m = 0; m <= horizon; m += step) ticks.push(m);
 
@@ -147,7 +148,9 @@ export function ProjectionFanChart({
               />
               {last && (
                 <ChartMarks
-                  marks={[{ kind: "last", t: last.month, value: Number(last.p50) }]}
+                  marks={[
+                    { kind: "last", t: last.month, value: Number(last.p50) },
+                  ]}
                   label={(mark) => eur(mark.value)}
                 />
               )}

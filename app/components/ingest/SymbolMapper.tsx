@@ -70,9 +70,7 @@ export function SymbolMapper({
 
   return (
     <div>
-      <div
-        className={`flex items-center gap-2 ${wide ? "" : "flex-wrap"}`}
-      >
+      <div className={`flex items-center gap-2 ${wide ? "" : "flex-wrap"}`}>
         <input
           value={state.symbol}
           onChange={(event) =>
@@ -173,7 +171,9 @@ function CheckDetail({
         <p className="mt-1 text-muted">{t.fx.quotedIn(check.currency)}</p>
       )}
       {check.rateSeries === "none" && (
-        <p className="mt-1 text-negative">{t.fx.noRateSeries(check.currency)}</p>
+        <p className="mt-1 text-negative">
+          {t.fx.noRateSeries(check.currency)}
+        </p>
       )}
       {check.rateSeries === "unavailable" && (
         <p className="mt-1 text-negative">{t.fx.sync.unavailable}</p>

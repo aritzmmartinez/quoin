@@ -275,10 +275,7 @@ export default function Ter({ loaderData }: Route.ComponentProps) {
             </div>
             <ul>
               {rows.map((row) => (
-                <li
-                  key={row.instrumentId}
-                  className={`${TABLE_ROW} ${GRID}`}
-                >
+                <li key={row.instrumentId} className={`${TABLE_ROW} ${GRID}`}>
                   <span className="truncate text-text">{row.name}</span>
                   <span className={`${TABLE_NUM}`}>
                     {formatMoney(row.value)}

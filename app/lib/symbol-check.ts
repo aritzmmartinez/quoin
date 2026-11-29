@@ -221,8 +221,7 @@ export async function checkQuoteAgainstLedger(
   );
   const rateSeries = rateSeriesOf(ensured, quote.currency);
   const valued = rateSeries === "base" || rateSeries === "published";
-  const candles =
-    span && valued ? await provider.getHistory(symbol, span) : [];
+  const candles = span && valued ? await provider.getHistory(symbol, span) : [];
   const dailyHistory =
     candles.length > 0 || (await hasDailyHistory(provider, symbol));
 

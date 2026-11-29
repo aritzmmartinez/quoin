@@ -23,8 +23,7 @@ import { haltsSync } from "./prices-sync";
 export type { SyncStore, SyncTx } from "~/adapters/persistence/sync-repository";
 
 export type EffectOutcome = { effect: Effect } & (
-  | { ok: true }
-  | { ok: false; reason: string }
+  { ok: true } | { ok: false; reason: string }
 );
 
 export type RunEffect = (effect: Effect) => Promise<EffectOutcome>;

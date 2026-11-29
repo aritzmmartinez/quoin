@@ -27,7 +27,10 @@ export async function action({ request }: Route.ActionArgs) {
       );
       const t = copyFor(parseLocale(request.headers.get("Cookie")));
       return Response.json(
-        { ok: false, error: t.basis.sync.unavailable } satisfies IpcSyncResponse,
+        {
+          ok: false,
+          error: t.basis.sync.unavailable,
+        } satisfies IpcSyncResponse,
         { status: 503 },
       );
     }

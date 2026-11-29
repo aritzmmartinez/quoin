@@ -58,8 +58,7 @@ export function meta({ matches }: Route.MetaArgs) {
 
 function RealizedActions({ data }: { data: unknown }) {
   const loaded = data as
-    | { view?: RealizedView; fiscal?: { residence: Residence } }
-    | undefined;
+    { view?: RealizedView; fiscal?: { residence: Residence } } | undefined;
   if (!loaded?.view || !loaded.fiscal) return null;
   return (
     <RealizedViewTabs value={loaded.view} residence={loaded.fiscal.residence} />

@@ -6,7 +6,12 @@ import { SignedMoney } from "../SignedMoney";
 import { instrumentKindLabel } from "../instrument/instrument-label";
 import { InstrumentMark } from "../ui/InstrumentMark";
 import { ThesisChip } from "../ui/ThesisChip";
-import { TABLE_CELLS, TABLE_DIVIDER, TABLE_HOVER, TABLE_NUM } from "../ui/table";
+import {
+  TABLE_CELLS,
+  TABLE_DIVIDER,
+  TABLE_HOVER,
+  TABLE_NUM,
+} from "../ui/table";
 import { GRID_TEMPLATE } from "./columns";
 
 export function PortfolioRowItem({ row }: { row: PortfolioRow }) {

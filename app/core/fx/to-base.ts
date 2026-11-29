@@ -7,8 +7,7 @@ type AmountField = "grossAmount" | "fees" | "taxWithheld";
 export const BASE_DECIMALS = 2;
 
 export type BaseAmount =
-  | { ok: true; amount: Money }
-  | { ok: false; reason: "no-rate" };
+  { ok: true; amount: Money } | { ok: false; reason: "no-rate" };
 
 export function hasRate(event: LedgerEvent): boolean {
   if ((event.fxSource ?? "IDENTITY") === "IDENTITY") {

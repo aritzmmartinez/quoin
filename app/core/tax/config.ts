@@ -32,9 +32,7 @@ export function jurisdictionOf(residence: Residence): Jurisdiction {
 }
 
 export type RepurchaseAssetClass =
-  | "listed-security"
-  | "fungible-crypto"
-  | "unclassified";
+  "listed-security" | "fungible-crypto" | "unclassified";
 
 /**
  * Pérdidas patrimoniales no computables por recompra. Each rule is one entry
@@ -136,7 +134,6 @@ export function getTaxScale(
   }
   return inForce;
 }
-
 
 export function computeSavingsQuota(
   netBase: Money,

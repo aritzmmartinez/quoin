@@ -3,7 +3,11 @@ import { usePlotArea, useXAxisScale, useYAxisScale } from "recharts";
 import { SERIES } from "./chart-style";
 import type { ChartMark } from "./extremes";
 
-export const ACTIVE_DOT = { r: 3.5, fill: SERIES.main, stroke: "none" } as const;
+export const ACTIVE_DOT = {
+  r: 3.5,
+  fill: SERIES.main,
+  stroke: "none",
+} as const;
 
 const EDGE = 0.15;
 

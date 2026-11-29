@@ -306,10 +306,7 @@ export function TaxYearPanel({
             ) : (
               <div className={TABLE_SCROLL}>
                 <div className={TAX_SALE_MIN_WIDTH}>
-                  <div
-                    role="row"
-                    className={`${TABLE_HEAD} ${TAX_SALE_GRID}`}
-                  >
+                  <div role="row" className={`${TABLE_HEAD} ${TAX_SALE_GRID}`}>
                     <span>{copy.columns.date}</span>
                     <span>{copy.columns.name}</span>
                     <span className="text-right">{copy.columns.quantity}</span>

@@ -28,7 +28,10 @@ const BIZKAIA = jurisdictionOf("bizkaia");
 
 const NOW = new Date("2026-07-13T12:00:00.000Z");
 
-const NO_RATES: EnsureRates = async () => ({ book: new Map(), unavailable: [] });
+const NO_RATES: EnsureRates = async () => ({
+  book: new Map(),
+  unavailable: [],
+});
 
 const USD_BOOK = rateBookFrom([
   { source: "ECB", base: "EUR", quote: "USD", day: "2025-07-31", rate: "1.25" },
@@ -55,9 +58,9 @@ describe("checkSymbol", () => {
 
   it("carries whether the ECB publishes rates for a quote not in euros", () => {
     const usd = quote({ currency: "USD" });
-    expect(checkSymbol(usd, "1", NOW, [], 0, true, "published").rateSeries).toBe(
-      "published",
-    );
+    expect(
+      checkSymbol(usd, "1", NOW, [], 0, true, "published").rateSeries,
+    ).toBe("published");
     expect(checkSymbol(usd, "1", NOW, [], 0, true, "none").rateSeries).toBe(
       "none",
     );

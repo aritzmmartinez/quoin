@@ -41,19 +41,19 @@ export function OpportunityTable({
                 to={`/instrument/${encodeURIComponent(row.instrumentId)}`}
                 className={`${TABLE_CELLS} ${TABLE_HOVER} ${GRID}`}
               >
-              <span className="truncate text-text">{row.name}</span>
-              <span className={`${TABLE_NUM} text-body`}>
-                {formatMoney(row.contributed)}
-              </span>
-              <span className={`${TABLE_NUM} text-body`}>
-                {formatMoney(row.realValue)}
-              </span>
-              <span className={`${TABLE_NUM} text-body`}>
-                {formatMoney(row.benchmarkValue)}
-              </span>
-              <span className={`${TABLE_NUM}`}>
-                <SignedMoney value={row.difference} />
-              </span>
+                <span className="truncate text-text">{row.name}</span>
+                <span className={`${TABLE_NUM} text-body`}>
+                  {formatMoney(row.contributed)}
+                </span>
+                <span className={`${TABLE_NUM} text-body`}>
+                  {formatMoney(row.realValue)}
+                </span>
+                <span className={`${TABLE_NUM} text-body`}>
+                  {formatMoney(row.benchmarkValue)}
+                </span>
+                <span className={`${TABLE_NUM}`}>
+                  <SignedMoney value={row.difference} />
+                </span>
               </Link>
             </li>
           ))}

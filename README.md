@@ -37,7 +37,7 @@ learning project.
 > canonical identity, not by name, so a holding counts once whether you bought
 > it directly or it arrived inside an index. Returns are time-weighted and
 > money-weighted, adjustable to today's purchasing power. Realised gains follow
-> the tax residence's rules, Bizkaia *foral* or régimen común (FIFO, wash-sale rule, loss
+> the tax residence's rules, Bizkaia _foral_ or régimen común (FIFO, wash-sale rule, loss
 > carryforward, the savings base and its quota), as a separate projection from the
 > portfolio's average-cost view.
 
@@ -120,7 +120,7 @@ volumes:
 ```
 
 To open it by another name, add `environment:` with
-`- QUOIN_ALLOWED_HOSTS=nas.local` under the service. To update, see *Updating* below.
+`- QUOIN_ALLOWED_HOSTS=nas.local` under the service. To update, see _Updating_ below.
 
 ### From source
 
@@ -203,7 +203,7 @@ return books that jump on the first day with a close instead of across the gap, 
 Kraken reward without a dollar value from that stretch cannot be valued on import.
 
 The opportunity-cost screen replays every contribution into a benchmark ETF, `VWCE.DE`
-by default. Pick another under *Benchmark index* in `/settings` — the list offers
+by default. Pick another under _Benchmark index_ in `/settings` — the list offers
 only instruments you have mapped to a symbol, in the import wizard or on Instruments,
 with a price history in euros or in a currency the ECB publishes rates for.
 
@@ -297,6 +297,8 @@ docker run -d --name quoin -p 127.0.0.1:3000:3000 -p 192.168.1.20:3443:3443 -v q
 With Docker Compose, add the line to `ports`:
 
 ```yaml
+services:
+  quoin:
     ports:
       - "127.0.0.1:3000:3000"
       - "192.168.1.20:3443:3443"
@@ -313,6 +315,7 @@ With Docker Compose, add the line to `ports`:
 ```powershell
 New-NetFirewallRule -DisplayName "Quoin sync" -Direction Inbound -Protocol TCP -LocalPort 3443 -Profile Private -Action Allow
 ```
+
 - **Only the web port still has no login.** The sync port answers only phones that were
   paired, and a pairing needs the owner to confirm the code on the computer's screen.
 
@@ -336,6 +339,7 @@ With Docker Compose:
 ```bash
 docker compose pull
 ```
+
 ```bash
 docker compose up -d
 ```
@@ -345,12 +349,13 @@ With `docker run`: pull the image, remove the container and run the same command
 ```bash
 docker pull aritzmmartinez/quoin:latest
 ```
+
 ```bash
 docker rm -f quoin
 ```
 
 Then the same `docker run` as above, with the sync port if a phone is paired (see
-*Syncing with the phone*). Either way:
+_Syncing with the phone_). Either way:
 
 - **Your data is in the volume, not the container.** Removing the container keeps it;
   the new one opens the same ledger.
@@ -365,7 +370,7 @@ Then the same `docker run` as above, with the sync port if a phone is paired (se
 - **A new tax residence applies from the moment it is saved.** Days already stored (when a
   plan took effect, the day of each price, the rate each operation was booked at) keep the
   old residence's zone; nothing is recalculated.
-- **Read the *Upgrading* notes** of each version you skip in the
+- **Read the _Upgrading_ notes** of each version you skip in the
   [CHANGELOG](CHANGELOG.md).
 
 From source, pull the new version, then migrate:
@@ -400,9 +405,11 @@ Then start it again:
 ```bash
 docker stop quoin
 ```
+
 ```bash
 docker run --rm -v quoin-data:/app/data --entrypoint sh aritzmmartinez/quoin:latest -c "rm -f /app/data/quoin.sqlite-* && cp /app/data/backups/quoin-YYYYMMDD-HHMM.sqlite /app/data/quoin.sqlite"
 ```
+
 ```bash
 docker start quoin
 ```

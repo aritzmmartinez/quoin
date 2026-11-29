@@ -27,7 +27,7 @@ describe("describeFailure", () => {
   });
 
   it("follows a cause of a cause, such as a parse error inside a request", () => {
-    const parse = new Error("ECB CSV row 261: rate \"\"");
+    const parse = new Error('ECB CSV row 261: rate ""');
     expect(
       describeFailure(
         new FxRatesUnavailableError("USD", 200, { cause: parse }),

@@ -42,7 +42,9 @@ describe("marksOf", () => {
 
   it("does not mark the last point twice when it is an extreme", () => {
     expect(
-      marksOf([at(1, 5), at(2, 2), at(3, 9)], (p) => p.value).map((m) => m.kind),
+      marksOf([at(1, 5), at(2, 2), at(3, 9)], (p) => p.value).map(
+        (m) => m.kind,
+      ),
     ).toEqual(["max", "min"]);
   });
 
@@ -52,4 +54,3 @@ describe("marksOf", () => {
     ]);
   });
 });
-

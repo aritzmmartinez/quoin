@@ -9,9 +9,36 @@ const OHLC = {
   error: [],
   result: {
     "BTC/EUR": [
-      [1795046400, "57421.6", "58227.9", "55965.3", "56467.6", "57163.0", "681.70258102", 26622],
-      [1795132800, "56471.4", "57026.4", "52655.0", "53687.6", "54469.1", "1420.69116132", 53358],
-      [1795219200, "53694.0", "53967.5", "53640.3", "53729.8", "53789.2", "116.50639245", 1711],
+      [
+        1795046400,
+        "57421.6",
+        "58227.9",
+        "55965.3",
+        "56467.6",
+        "57163.0",
+        "681.70258102",
+        26622,
+      ],
+      [
+        1795132800,
+        "56471.4",
+        "57026.4",
+        "52655.0",
+        "53687.6",
+        "54469.1",
+        "1420.69116132",
+        53358,
+      ],
+      [
+        1795219200,
+        "53694.0",
+        "53967.5",
+        "53640.3",
+        "53729.8",
+        "53789.2",
+        "116.50639245",
+        1711,
+      ],
     ],
     last: 1795132800,
   },
@@ -49,7 +76,9 @@ describe("KrakenMarketDataProvider", () => {
 
   it("goes back the span of a range, and to the start for max", () => {
     const now = new Date("2026-11-21T00:00:00Z");
-    expect(krakenSince("1y", now)).toBe(now.getTime() / 1000 - 365 * 86_400 - 1);
+    expect(krakenSince("1y", now)).toBe(
+      now.getTime() / 1000 - 365 * 86_400 - 1,
+    );
     expect(krakenSince("max", now)).toBe(0);
   });
 
@@ -57,7 +86,9 @@ describe("KrakenMarketDataProvider", () => {
     const fetch = answer({
       error: [],
       result: {
-        "BTC/EUR": [["53736.00000", "0.05582849", 1795225211.79, "s", "l", "", 1]],
+        "BTC/EUR": [
+          ["53736.00000", "0.05582849", 1795225211.79, "s", "l", "", 1],
+        ],
         last: "1",
       },
     });
@@ -68,7 +99,9 @@ describe("KrakenMarketDataProvider", () => {
       currency: "EUR",
       asOf: new Date("2026-11-21T01:40:11Z"),
     });
-    expect(String(fetch.mock.calls[0]![0])).toContain("/Trades?pair=BTC%2FEUR&count=1");
+    expect(String(fetch.mock.calls[0]![0])).toContain(
+      "/Trades?pair=BTC%2FEUR&count=1",
+    );
   });
 
   it("answers empty for a pair Kraken does not know", async () => {
@@ -120,8 +153,12 @@ describe("MarketDataRouter", () => {
     await router.getHistory("BTC/EUR", "1y");
     await router.getHistory("VWCE.DE", "1y");
 
-    expect(String(fetch.mock.calls[0]![0])).toMatch(/^https:\/\/api\.kraken\.com\//);
-    expect(String(fetch.mock.calls[1]![0])).toMatch(/^https:\/\/query1\.finance\.yahoo\.com\//);
+    expect(String(fetch.mock.calls[0]![0])).toMatch(
+      /^https:\/\/api\.kraken\.com\//,
+    );
+    expect(String(fetch.mock.calls[1]![0])).toMatch(
+      /^https:\/\/query1\.finance\.yahoo\.com\//,
+    );
     expect(router.sourceOf("BTC/EUR")).toBe("KRAKEN");
     expect(router.sourceOf("VWCE.DE")).toBe("YAHOO");
   });

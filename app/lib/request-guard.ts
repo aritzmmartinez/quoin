@@ -8,8 +8,7 @@ export type RequestHeaders = {
 export type RefusalReason = "forbidden-host" | "cross-site";
 
 export type RequestDecision =
-  | { ok: true }
-  | { ok: false; reason: RefusalReason };
+  { ok: true } | { ok: false; reason: RefusalReason };
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
