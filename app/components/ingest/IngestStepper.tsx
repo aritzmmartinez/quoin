@@ -1,4 +1,3 @@
-import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import type { ImportSummary } from "~/adapters/ingestion";
@@ -24,6 +23,7 @@ import { DoneStep } from "./DoneStep";
 import { FileStep } from "./FileStep";
 import { MappingStep } from "./MappingStep";
 import { PricesStep } from "./PricesStep";
+import { Icon } from "../ui/icons";
 import { STAGES, StepNav, type Stage } from "./StepNav";
 import { StepperNav } from "./StepperNav";
 
@@ -176,7 +176,7 @@ export function IngestStepper({
   }
 
   return (
-    <div className="pb-4">
+    <div className="flex flex-col gap-6">
       <StepNav
         stage={stage}
         reached={reached}
@@ -184,7 +184,7 @@ export function IngestStepper({
         disabled={busy !== null}
       />
 
-      <div className="relative border-t border-border pt-4">
+      <div className="relative min-h-40">
         {stage === "file" && (
           <FileStep
             fileName={file?.name ?? null}
@@ -236,14 +236,14 @@ export function IngestStepper({
         )}
 
         {busy && (
-          <div className="absolute inset-0 flex items-center justify-center gap-2 bg-surface/80 text-[12px] text-muted">
-            <Loader2 size={14} strokeWidth={1.75} className="animate-spin" />
+          <div className="absolute inset-0 flex items-center justify-center gap-2 rounded-[18px] bg-panel/85 text-[13px] text-muted">
+            <Icon.loading size={16} className="animate-spin" />
             {busy}
           </div>
         )}
       </div>
 
-      {error && <p className="mt-3 text-[12px] text-negative">{error}</p>}
+      {error && <p className="text-[13px] text-negative">{error}</p>}
 
       <StepperNav
         onPrevious={previous}

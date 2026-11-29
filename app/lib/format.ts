@@ -60,9 +60,12 @@ export function createFormat(locale: Locale, zone: string): Format {
     const number = new Intl.NumberFormat(tag, {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
+      useGrouping: "always",
     }).format(new Decimal(value).toNumber());
     return `${number} ${currency}`;
   }
+
+  const GROUPED = { useGrouping: "always" } as const;
 
   function formatPrice(value: string, currency = BASE_CURRENCY): string {
     const price = new Decimal(value);
@@ -75,15 +78,17 @@ export function createFormat(locale: Locale, zone: string): Format {
         style: "currency",
         currency,
         ...digits,
+        ...GROUPED,
       }).format(exact(value));
     }
-    return `${new Intl.NumberFormat(tag, digits).format(exact(value))} ${currency}`;
+    return `${new Intl.NumberFormat(tag, { ...digits, ...GROUPED }).format(exact(value))} ${currency}`;
   }
 
   function formatQuantity(value: string, maximumFractionDigits = 10): string {
-    return new Intl.NumberFormat(tag, { maximumFractionDigits }).format(
-      exact(value),
-    );
+    return new Intl.NumberFormat(tag, {
+      maximumFractionDigits,
+      ...GROUPED,
+    }).format(exact(value));
   }
 
   function formatSignedMoney(
@@ -163,6 +168,7 @@ export function createFormat(locale: Locale, zone: string): Format {
       style: "percent",
       minimumFractionDigits: maximumFractionDigits,
       maximumFractionDigits,
+      ...GROUPED,
       ...(options.signed ? { signDisplay: "exceptZero" as const } : {}),
     });
     if (

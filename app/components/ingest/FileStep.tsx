@@ -1,5 +1,3 @@
-import { FileText } from "lucide-react";
-
 import {
   nothingToImport,
   operationsToWrite,
@@ -8,6 +6,7 @@ import { importAction, useCopy, useFormat, type IngestPreview } from "~/lib";
 import { Button } from "../ui/Button";
 import { FileDropzone } from "../ui/FileDropzone";
 import { SummaryList } from "./SummaryList";
+import { Icon } from "../ui/icons";
 
 export function FileStep({
   fileName,
@@ -50,15 +49,15 @@ export function FileStep({
 
   return (
     <>
-      <div className="mb-3 flex items-center gap-3.5 rounded-card border border-border bg-surface p-4">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-accent/15 text-accent">
-          <FileText size={18} strokeWidth={1.5} aria-hidden />
+      <div className="mb-4 flex items-center gap-4 rounded-[18px] bg-surface-2 p-4">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-tile border border-border bg-surface text-body">
+          <Icon.csvFile size={22} />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="truncate font-mono text-[13px] font-semibold">
+          <span className="truncate font-mono text-[14px] text-text">
             {fileName}
           </span>
-          <span className="text-[11px] leading-none text-muted">
+          <span className="text-[12px] leading-none text-muted">
             {copy.detected(copy.brokerLabel(preview.broker))}
           </span>
         </div>

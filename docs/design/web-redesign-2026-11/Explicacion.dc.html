@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Quoin · Explicación</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0a0a0b}
+.mono{font-family:'Geist Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.muted{color:#8b8b93}.pos{color:#00d68f}.neg{color:#ff4757}.r{text-align:right}.lbl{font-size:12px;color:#8b8b93}
+.pill{height:40px;padding:0 18px;border-radius:999px;border:1px solid #26262a;background:transparent;color:#c9c9cf;font:inherit;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;cursor:pointer}
+.pill-on{background:#f2f2f4;color:#0a0a0b;border-color:#f2f2f4;font-weight:500}
+.dlg{background:#151518;border:1px solid #26262a;border-radius:28px;box-shadow:0 40px 120px -30px rgba(0,0,0,.9);display:flex;flex-direction:column;box-sizing:border-box}
+.x{width:36px;height:36px;border-radius:999px;border:1px solid #26262a;background:transparent;color:#8b8b93;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-top:1px solid #1f1f24;font-size:14px}
+.field{display:flex;align-items:center;gap:10px;height:44px;padding:0 16px;border-radius:999px;background:#0a0a0b;border:1px solid #3a3a40;color:#ffffff;box-sizing:border-box}
+.field input{flex:1;min-width:0;background:transparent;border:none;outline:none;color:#ffffff;font:inherit;font-size:14px}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; position: relative; overflow: hidden; background: #0a0a0b; color: #ffffff; font-family: 'Geist', ui-sans-serif, system-ui, sans-serif">
+<div aria-hidden="true" style="position: absolute; left: 16px; top: 16px; bottom: 16px; width: 248px; border-radius: 32px; background: #111113; border: 1px solid #1f1f24"></div>
+<div aria-hidden="true" style="position: absolute; left: 320px; top: 44px; right: 72px; display: flex; flex-direction: column; gap: 28px">
+<div style="width: 220px; height: 26px; border-radius: 8px; background: #1a1a1e"></div>
+<div style="width: 420px; height: 64px; border-radius: 12px; background: #151518"></div>
+<div style="display: flex; gap: 40px"><div style="flex: 2; height: 320px; border-radius: 18px; background: #151518"></div><div style="flex: 1; height: 320px; border-radius: 18px; background: #151518"></div></div>
+<div style="height: 220px; border-radius: 18px; background: #151518"></div>
+</div>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(5,5,6,.74)"></div>
+<div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center"><div class="dlg" role="dialog" aria-modal="true" aria-label="Sobre el coste del TER" style="width: 560px; max-height: 820px"><div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 26px 28px 0"><div style="display: flex; flex-direction: column; gap: 6px"><h2 style="margin: 0; font-size: 22px; font-weight: 500; letter-spacing: -0.01em">Sobre el coste del TER</h2></div><button class="x" aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M18.9991 19L5 5.00098"/><path d="M19 5L5.00092 18.999"/></svg></button></div><div style="padding: 20px 28px 26px; display: flex; flex-direction: column; gap: 16px; font-size: 15px; line-height: 1.65; color: #c9c9cf">
+<p style="margin: 0">El precio de un fondo ya viene neto de su TER: la gestora lo cobra cada día, poco a poco, del propio valor. Por eso nunca lo ves como un cargo.</p>
+<p style="margin: 0">Aquí no se resta nada. Se simula un gemelo de tu cartera que no cobrara comisión, con los mismos meses sorteados, y se compara camino a camino. La diferencia entre los dos es la comisión.</p>
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border-radius: 18px; background: #1a1a1e"><span class="lbl">Ejemplo</span><span>Un TER del <span class="mono" style="color: #ffffff">0,20 %</span> sobre <span class="mono" style="color: #ffffff">10.000 €</span> son <span class="mono" style="color: #ffffff">20 €</span> al año.</span></div>
+</div><div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 28px 24px; border-top: 1px solid #1f1f24; margin-top: auto"><a href="#" class="muted" style="font-size: 13px">Ver en el glosario</a><div style="display: flex; gap: 10px"><button class="pill pill-on">Entendido</button></div></div></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

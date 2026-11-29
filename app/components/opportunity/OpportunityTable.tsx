@@ -3,10 +3,17 @@ import { Link } from "react-router";
 import { type OpportunityRow, useCopy, useFormat } from "~/lib";
 
 import { SignedMoney } from "../SignedMoney";
-import { TABLE_HEAD, TABLE_NUM, TABLE_ROW, TABLE_SCROLL } from "../ui/table";
+import {
+  TABLE_CELLS,
+  TABLE_DIVIDER,
+  TABLE_HEAD,
+  TABLE_HOVER,
+  TABLE_NUM,
+  TABLE_SCROLL,
+} from "../ui/table";
 
-const GRID = "grid-cols-[minmax(140px,2fr)_repeat(4,minmax(90px,1fr))]";
-const MIN_WIDTH = "min-w-[640px]";
+const GRID = "grid-cols-[minmax(160px,2fr)_repeat(4,minmax(104px,1fr))]";
+const MIN_WIDTH = "min-w-[680px]";
 
 export function OpportunityTable({
   rows,
@@ -29,34 +36,25 @@ export function OpportunityTable({
 
         <ul>
           {rows.map((row) => (
-            <li
-              key={row.instrumentId}
-              className={`${TABLE_ROW} ${GRID} min-h-11 hover:bg-surface-2`}
-            >
+            <li key={row.instrumentId} className={TABLE_DIVIDER}>
               <Link
                 to={`/instrument/${encodeURIComponent(row.instrumentId)}`}
-                className="truncate text-[13px] transition-colors hover:text-text"
+                className={`${TABLE_CELLS} ${TABLE_HOVER} ${GRID}`}
               >
-                {row.name}
-              </Link>
-              <span
-                className={`${TABLE_NUM} text-right font-normal text-muted`}
-              >
+              <span className="truncate text-text">{row.name}</span>
+              <span className={`${TABLE_NUM} text-body`}>
                 {formatMoney(row.contributed)}
               </span>
-              <span
-                className={`${TABLE_NUM} text-right font-normal text-muted`}
-              >
+              <span className={`${TABLE_NUM} text-body`}>
                 {formatMoney(row.realValue)}
               </span>
-              <span
-                className={`${TABLE_NUM} text-right font-normal text-muted`}
-              >
+              <span className={`${TABLE_NUM} text-body`}>
                 {formatMoney(row.benchmarkValue)}
               </span>
-              <span className={`${TABLE_NUM} text-right`}>
+              <span className={`${TABLE_NUM}`}>
                 <SignedMoney value={row.difference} />
               </span>
+              </Link>
             </li>
           ))}
         </ul>

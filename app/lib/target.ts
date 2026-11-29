@@ -1,13 +1,17 @@
 import {
   deriveTargetWeights,
+  type ExposureKind,
   monthlyTotal,
   type Instrument,
+  type InstrumentType,
   type PortfolioTarget,
 } from "~/core/domain";
 
 export interface TargetRow {
   instrumentId: string;
   name: string;
+  type: InstrumentType | null;
+  exposureKind: ExposureKind | null;
   monthlyAmount: string;
   weight: string;
   held: boolean;
@@ -24,6 +28,8 @@ export function toTargetRows(
     return {
       instrumentId: allocation.instrumentId,
       name: instrument?.name ?? allocation.instrumentId,
+      type: instrument?.type ?? null,
+      exposureKind: instrument?.exposureKind ?? null,
       monthlyAmount: allocation.monthlyAmount,
       weight: allocation.weight,
       held: heldIds.has(allocation.instrumentId),

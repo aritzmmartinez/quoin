@@ -1,11 +1,10 @@
-import { ArrowRight } from "lucide-react";
 import { Link } from "react-router";
 
 import { useCopy, useFormat } from "~/lib";
 
-import { Donut, donutColor } from "../charts/Donut";
-import { Card } from "../ui/Card";
-import { TABLE_DIVIDER } from "../ui/table";
+import { categoryFill } from "../charts/palette";
+import { Icon } from "../ui/icons";
+import { Section } from "../ui/Section";
 
 export interface AllocationRow {
   category: string;
@@ -14,56 +13,76 @@ export interface AllocationRow {
   weight: string;
 }
 
-export function AllocationCard({ rows }: { rows: readonly AllocationRow[] }) {
+export function AllocationCard({
+  rows,
+  className = "",
+}: {
+  rows: readonly AllocationRow[];
+  className?: string;
+}) {
   const { formatMoney, formatPercent } = useFormat();
   const t = useCopy();
   const a = t.summary.allocation;
 
   return (
-    <Card className="flex min-w-0 flex-col justify-between gap-6 p-4 md:p-6">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-[14px] font-semibold">{a.title}</h2>
+    <Section
+      title={a.title}
+      label={a.title}
+      className={className}
+      actions={
         <Link
           to="/allocation"
-          className="flex shrink-0 items-center gap-1.5 text-[12px] font-medium text-muted transition-colors hover:text-text"
+          aria-label={a.link}
+          className="flex size-9 items-center justify-center rounded-full border border-border text-body transition-colors hover:bg-surface-2 hover:text-text"
         >
-          {a.link}
-          <ArrowRight size={12} strokeWidth={1.75} aria-hidden />
+          <Icon.open size={16} />
         </Link>
-      </div>
+      }
+    >
       {rows.length === 0 ? (
-        <p className="py-8 text-center text-[13px] text-muted">{a.empty}</p>
+        <p className="py-8 text-[13px] text-muted">{a.empty}</p>
       ) : (
-        <div className="flex flex-1 flex-wrap items-center gap-8">
-          <Donut slices={rows} label={a.title} />
-          <ul className="min-w-0 flex-1 basis-55">
-            {rows.map((row, index) => (
-              <li
-                key={row.category}
-                className={`${TABLE_DIVIDER} grid h-9 items-center gap-3`}
-                style={{
-                  gridTemplateColumns: "8px minmax(0, 1fr) auto 56px",
-                }}
-              >
+        <>
+          <div aria-hidden className="flex h-32 gap-1.5">
+            {rows.map((row, index) => {
+              const fill = categoryFill(index);
+              return (
                 <span
-                  aria-hidden
-                  className="size-2 rounded-xs"
-                  style={{ background: donutColor(index) }}
+                  key={row.category}
+                  className={`min-w-1.5 rounded-2xl ${fill.hatched ? "hatch ring-1 ring-inset ring-muted" : ""}`}
+                  style={{
+                    flexGrow: Math.max(Number(row.weight), 0),
+                    backgroundColor: fill.color,
+                  }}
                 />
-                <span className="truncate text-[13px] font-medium">
-                  {row.label}
-                </span>
-                <span className="font-mono text-[12px] text-muted">
-                  {formatMoney(row.value)}
-                </span>
-                <span className="text-right font-mono text-[13px] font-semibold">
-                  {formatPercent(row.weight)}
-                </span>
-              </li>
-            ))}
+              );
+            })}
+          </div>
+          <ul className="flex flex-col gap-3 text-[14px]">
+            {rows.map((row, index) => {
+              const fill = categoryFill(index);
+              return (
+                <li key={row.category} className="flex items-center gap-2.5">
+                  <span
+                    aria-hidden
+                    className={`size-2.5 shrink-0 rounded-full ${fill.hatched ? "hatch ring-1 ring-inset ring-muted" : ""}`}
+                    style={{ backgroundColor: fill.color }}
+                  />
+                  <span className="min-w-0 flex-1 truncate text-body">
+                    {row.label}
+                  </span>
+                  <span className="font-mono text-[12px] text-muted">
+                    {formatMoney(row.value)}
+                  </span>
+                  <span className="w-14 text-right font-mono">
+                    {formatPercent(row.weight)}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
-        </div>
+        </>
       )}
-    </Card>
+    </Section>
   );
 }

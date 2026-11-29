@@ -1,99 +1,60 @@
+import type { PeriodReturns } from "~/core/projections";
 import { useCopy, useFormat } from "~/lib";
 
-import { signClass } from "../ui/signed";
+import { periodReturnTile, signClass } from "../ui/signed";
 import { StatTile } from "../ui/StatTile";
-
-export interface SummaryStatsProps {
-  openCost: string;
-  totalContributed: string;
-  unpricedCount: number;
-  unpricedCost: string;
-  unrealizedPnL: string;
-  realizedPnL: string;
-  positionCount: number;
-  opportunity?: { difference: string; symbol: string } | null;
-  ter?: { weightedTer: string; annualCost: string } | null;
-  realReference?: string | null;
-}
 
 export function SummaryStats({
   openCost,
-  totalContributed,
-  unpricedCount,
-  unpricedCost,
-  unrealizedPnL,
-  realizedPnL,
-  positionCount,
-  opportunity = null,
-  ter = null,
-  realReference = null,
-}: SummaryStatsProps) {
-  const { formatMoney, formatSignedMoney, formatPercent, formatPeriod } =
-    useFormat();
+  period,
+  pricedCount,
+  openCount,
+  realBasis,
+}: {
+  openCost: string;
+  period: PeriodReturns;
+  pricedCount: number;
+  openCount: number;
+  realBasis: boolean;
+}) {
   const t = useCopy();
+  const format = useFormat();
   const s = t.summary.stats;
+  const r = t.summary.returns;
+  const extra = [
+    pricedCount < openCount ? `${r.coverage(pricedCount, openCount)}.` : "",
+    realBasis ? r.nominal : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const tile = (kind: "twr" | "mwr") => {
+    const figure = periodReturnTile(period, kind, format, t);
+    const name = kind === "twr" ? r.twr : r.mwr;
+    const label = period.annualized
+      ? kind === "twr"
+        ? r.twrAnnual
+        : r.mwrAnnual
+      : name;
+    return (
+      <StatTile
+        label={label}
+        hint={{ name, label: [figure.sub, extra].filter(Boolean).join(" ") }}
+        value={figure.value}
+        valueClass={signClass(figure.sign)}
+      />
+    );
+  };
+
   return (
-    <div
-      className="grid gap-3"
-      style={{ gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))" }}
-    >
+    <div className="grid min-w-0 max-w-140 flex-[1_1_420px] grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-8">
       <StatTile
         label={s.cost.label}
-        sub={s.cost.sub}
-        value={formatMoney(openCost)}
+        hint={{ name: s.cost.label, label: s.cost.sub }}
+        value={format.formatMoney(openCost)}
       />
-      <StatTile
-        label={s.unrealized.label}
-        sub={
-          unpricedCount > 0
-            ? s.unrealized.subUnpriced(unpricedCount, formatMoney(unpricedCost))
-            : s.unrealized.sub
-        }
-        value={formatSignedMoney(unrealizedPnL).text}
-        valueClass={signClass(unrealizedPnL)}
-      />
-      <StatTile
-        label={s.realized.label}
-        sub={
-          realReference
-            ? s.realized.subReal(formatPeriod(realReference))
-            : s.realized.sub
-        }
-        value={formatSignedMoney(realizedPnL).text}
-        valueClass={signClass(realizedPnL)}
-        to="/realized?view=tax"
-      />
-      <StatTile
-        label={s.invested.label}
-        sub={
-          realReference
-            ? s.invested.subReal(formatPeriod(realReference))
-            : s.invested.sub
-        }
-        value={formatMoney(totalContributed)}
-      />
-      <StatTile
-        label={s.positions.label}
-        sub={s.positions.sub}
-        value={String(positionCount)}
-      />
-      {opportunity && (
-        <StatTile
-          label={s.opportunity.label}
-          sub={s.opportunity.sub(opportunity.symbol)}
-          value={formatSignedMoney(opportunity.difference).text}
-          valueClass={signClass(opportunity.difference)}
-          to="/opportunity-cost"
-        />
-      )}
-      {ter && (
-        <StatTile
-          label={s.ter.label}
-          sub={s.ter.sub(formatMoney(ter.annualCost))}
-          value={formatPercent(ter.weightedTer, 2)}
-          to="/ter-cost"
-        />
-      )}
+      {tile("twr")}
+      {tile("mwr")}
     </div>
   );
 }

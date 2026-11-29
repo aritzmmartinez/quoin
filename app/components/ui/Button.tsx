@@ -1,19 +1,25 @@
 import type { ButtonHTMLAttributes, Ref } from "react";
 
 const BASE =
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium transition-colors disabled:pointer-events-none disabled:opacity-30";
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full transition-colors disabled:pointer-events-none disabled:opacity-30";
 
 const VARIANTS = {
-  default: "border border-border bg-surface text-text hover:bg-surface-2",
+  default:
+    "border border-border text-body hover:bg-surface-2 hover:text-text",
   primary:
-    "border border-accent bg-accent font-semibold text-on-accent hover:border-accent/85 hover:bg-accent/85",
-  ghost: "text-muted hover:text-text",
+    "border border-accent bg-accent font-medium text-on-accent hover:border-accent/85 hover:bg-accent/85",
+  ghost: "text-muted hover:bg-surface-2 hover:text-text",
+  danger:
+    "border border-negative bg-negative font-medium text-bg hover:bg-negative/85",
+  dangerOutline:
+    "border border-negative/45 text-negative hover:bg-negative/10",
 } as const;
 
 const SIZES = {
-  md: "h-[34px] rounded-md px-3.5 text-[13px]",
-  sm: "h-8 rounded-md px-3 text-[12px]",
-  icon: "size-[30px] rounded-md",
+  lg: "h-11 px-5 text-[13px]",
+  md: "h-9 px-4 text-[13px]",
+  sm: "h-8 px-3 text-[12px]",
+  icon: "size-9",
 } as const;
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

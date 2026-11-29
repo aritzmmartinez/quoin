@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Quoin · Importar operaciones · Resumen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0a0a0b}
+.mono{font-family:'Geist Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.muted{color:#8b8b93}.pos{color:#00d68f}.neg{color:#ff4757}.r{text-align:right}.lbl{font-size:12px;color:#8b8b93}
+.pill{height:40px;padding:0 18px;border-radius:999px;border:1px solid #26262a;background:transparent;color:#c9c9cf;font:inherit;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;cursor:pointer}
+.pill-on{background:#f2f2f4;color:#0a0a0b;border-color:#f2f2f4;font-weight:500}
+.dlg{background:#151518;border:1px solid #26262a;border-radius:28px;box-shadow:0 40px 120px -30px rgba(0,0,0,.9);display:flex;flex-direction:column;box-sizing:border-box}
+.x{width:36px;height:36px;border-radius:999px;border:1px solid #26262a;background:transparent;color:#8b8b93;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-top:1px solid #1f1f24;font-size:14px}
+.field{display:flex;align-items:center;gap:10px;height:44px;padding:0 16px;border-radius:999px;background:#0a0a0b;border:1px solid #3a3a40;color:#ffffff;box-sizing:border-box}
+.field input{flex:1;min-width:0;background:transparent;border:none;outline:none;color:#ffffff;font:inherit;font-size:14px}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; position: relative; overflow: hidden; background: #0a0a0b; color: #ffffff; font-family: 'Geist', ui-sans-serif, system-ui, sans-serif">
+<div aria-hidden="true" style="position: absolute; left: 16px; top: 16px; bottom: 16px; width: 248px; border-radius: 32px; background: #111113; border: 1px solid #1f1f24"></div>
+<div aria-hidden="true" style="position: absolute; left: 320px; top: 44px; right: 72px; display: flex; flex-direction: column; gap: 28px">
+<div style="width: 220px; height: 26px; border-radius: 8px; background: #1a1a1e"></div>
+<div style="width: 420px; height: 64px; border-radius: 12px; background: #151518"></div>
+<div style="display: flex; gap: 40px"><div style="flex: 2; height: 320px; border-radius: 18px; background: #151518"></div><div style="flex: 1; height: 320px; border-radius: 18px; background: #151518"></div></div>
+<div style="height: 220px; border-radius: 18px; background: #151518"></div>
+</div>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(5,5,6,.74)"></div>
+<div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center"><div class="dlg" role="dialog" aria-modal="true" aria-label="Importar operaciones" style="width: 600px; max-height: 820px"><div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 26px 28px 0"><div style="display: flex; flex-direction: column; gap: 6px"><h2 style="margin: 0; font-size: 22px; font-weight: 500; letter-spacing: -0.01em">Importar operaciones</h2></div><button class="x" aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M18.9991 19L5 5.00098"/><path d="M19 5L5.00092 18.999"/></svg></button></div><ol aria-label="Pasos" style="list-style: none; margin: 0; padding: 22px 28px 0; display: flex; align-items: center; gap: 10px"><li style="display: flex; align-items: center; gap: 10px"><span style="width: 28px; height: 28px; border-radius: 999px; background: #f2f2f4; color: #0a0a0b; display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 14L8.5 17.5L19 6.5"/></svg></span><span style="font-size: 14px; color: #c9c9cf">Fichero<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)"> (hecho)</span></span></li><li aria-hidden="true" style="flex: 1; height: 1px; background: #f2f2f4"></li><li style="display: flex; align-items: center; gap: 10px"><span style="width: 28px; height: 28px; border-radius: 999px; background: #f2f2f4; color: #0a0a0b; display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 14L8.5 17.5L19 6.5"/></svg></span><span style="font-size: 14px; color: #c9c9cf">Símbolos<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)"> (hecho)</span></span></li><li aria-hidden="true" style="flex: 1; height: 1px; background: #f2f2f4"></li><li style="display: flex; align-items: center; gap: 10px"><span style="width: 28px; height: 28px; border-radius: 999px; background: #f2f2f4; color: #0a0a0b; display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 14L8.5 17.5L19 6.5"/></svg></span><span style="font-size: 14px; color: #c9c9cf">Precios<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)"> (hecho)</span></span></li><li aria-hidden="true" style="flex: 1; height: 1px; background: #f2f2f4"></li><li style="display: flex; align-items: center; gap: 10px"><span class="mono" style="width: 28px; height: 28px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px #f2f2f4; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 13px">4</span><span style="font-size: 14px; color: #ffffff; font-weight: 500">Resumen<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)"> (paso actual)</span></span></li></ol><div style="padding: 28px; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; align-items: center; gap: 18px"><span style="width: 60px; height: 60px; border-radius: 999px; background: rgba(0,214,143,.12); color: #00d68f; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 14L8.5 17.5L19 6.5"/></svg></span><div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 22px; font-weight: 400">Todo dentro</span><span class="muted" style="font-size: 14px">Las cifras de la cartera ya incluyen estas operaciones.</span></div></div>
+<div><div class="row"><span style="color: #c9c9cf">Operaciones importadas</span><span class="mono">13</span></div><div class="row"><span style="color: #c9c9cf">Instrumentos nuevos</span><span class="mono">1</span></div><div class="row"><span style="color: #c9c9cf">Con símbolo asignado</span><span class="mono">1 de 2</span></div><div class="row"><span style="color: #c9c9cf">Precios descargados</span><span class="mono">365 desde el 26 nov 2025</span></div></div>
+<div style="display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 18px; border: 1px solid #26262a"><span class="muted"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><circle cx="12" cy="12" r="10"/><path d="M12 16V12"/><path d="M12.125 8.25H12M12.25 8.25C12.25 8.11193 12.1381 8 12 8C11.8619 8 11.75 8.11193 11.75 8.25C11.75 8.38807 11.8619 8.5 12 8.5C12.1381 8.5 12.25 8.38807 12.25 8.25Z"/></svg></span><p style="margin: 0; font-size: 13px; line-height: 1.55; color: #c9c9cf">WisdomTree Physical Silver no tiene símbolo: se valora al coste hasta que se lo asignes en Instrumentos.</p></div>
+</div><div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 28px 24px; border-top: 1px solid #1f1f24; margin-top: auto"><a href="Instrumentos.dc.html" class="pill" style="text-decoration: none">Ir a Instrumentos</a><div style="display: flex; gap: 10px"><button class="pill pill-on">Cerrar</button></div></div></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

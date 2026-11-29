@@ -3,21 +3,16 @@ import { isRouteErrorResponse, Link } from "react-router";
 import type { Route } from "./+types/instrument";
 
 import Decimal from "decimal.js";
-import { SearchX } from "lucide-react";
 
 import { ErrorBoundary as SharedErrorBoundary } from "~/components/ui/ErrorBoundary";
 import { buttonClass } from "~/components/ui/Button";
 import { ErrorState } from "~/components/ui/ErrorState";
+import { Icon } from "~/components/ui/icons";
 import { Explainer } from "~/components/ui/Explainer";
 import { UnratedNotice } from "~/components/ui/UnratedNotice";
-import {
-  Card,
-  InstrumentHeader,
-  InstrumentStats,
-  MovementsTable,
-} from "~/components";
-import { InstrumentPriceChart } from "~/components/instrument/InstrumentPriceChart";
-import { InstrumentValueChart } from "~/components/instrument/InstrumentValueChart";
+import { Section, InstrumentStats, MovementsTable } from "~/components";
+import { InstrumentChart } from "~/components/instrument/InstrumentChart";
+import { InstrumentPageHeader } from "~/components/instrument/InstrumentHeader";
 import { buildPriceChartData } from "~/components/instrument/price-chart-data";
 import {
   PrismaInstrumentRepository,
@@ -37,6 +32,7 @@ import {
   copyFromMatches,
   paginate,
   parsePage,
+  parsePageSize,
   toMovementRows,
   useCopy,
 } from "~/lib";
@@ -54,12 +50,15 @@ export const handle = {
     (data as { instrument?: { name?: string } } | undefined)?.instrument
       ?.name ?? t.instrument.viewFallback,
   parent: "/portfolio",
+  header: InstrumentPageHeader,
 };
 
 export async function loader({ params, request }: Route.LoaderArgs) {
   const id = params.instrumentId;
   const now = new Date();
-  const page = parsePage(new URL(request.url).searchParams);
+  const search = new URL(request.url).searchParams;
+  const page = parsePage(search);
+  const pageSize = parsePageSize(search, request.headers.get("Cookie"));
 
   const [instrument, events, history, { jurisdiction }] = await Promise.all([
     new PrismaInstrumentRepository().get(id),
@@ -132,6 +131,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   const { items: movements, info: movementsPage } = paginate(
     toMovementRows(events, [instrument], { instrumentId: id }),
     page,
+    pageSize,
   );
 
   return {
@@ -139,6 +139,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
       id: instrument.id,
       name: instrument.name,
       type: instrument.type,
+      exposureKind: instrument.exposureKind ?? null,
       thesis: instrument.thesis,
       quantity: quantity.toFixed(),
       price: latest
@@ -161,7 +162,6 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 export default function Instrument({ loaderData }: Route.ComponentProps) {
   const t = useCopy();
   const {
-    instrument,
     kpis,
     priceChartData,
     ivvData,
@@ -172,26 +172,42 @@ export default function Instrument({ loaderData }: Route.ComponentProps) {
   } = loaderData;
   return (
     <>
-      <InstrumentHeader instrument={instrument} />
-      <UnratedNotice unrated={unrated} className="mb-4" />
-      <InstrumentStats kpis={kpis} />
-      {unratedCloses > 0 && (
-        <Explainer tone="notice" className="mb-4">
-          {t.fx.unratedCloses(unratedCloses)}
-        </Explainer>
-      )}
-      <InstrumentPriceChart data={priceChartData} unrated={unratedCloses > 0} />
-      <InstrumentValueChart data={ivvData} />
-      <Card className="overflow-hidden">
-        <div className="px-gutter pb-3 pt-4 text-[14px] font-semibold">
-          {t.instrument.movements.title}
-        </div>
+      <div className="flex flex-col gap-3 empty:hidden">
+        <UnratedNotice unrated={unrated} />
+        {unratedCloses > 0 && (
+          <Explainer tone="notice">
+            {t.fx.unratedCloses(unratedCloses)}
+          </Explainer>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-x-12 gap-y-11">
+        <InstrumentChart
+          price={priceChartData}
+          position={ivvData}
+          unrated={unratedCloses > 0}
+          className="min-w-0 flex-[2_1_620px]"
+        />
+        <InstrumentStats
+          kpis={kpis}
+          title={t.instrument.position}
+          className="min-w-0 flex-[1_1_300px]"
+        />
+      </div>
+      <Section
+        title={t.instrument.movements.title}
+        label={t.instrument.movements.title}
+        actions={
+          <Link to="/movements" className={buttonClass()}>
+            {t.instrument.movements.seeAll}
+          </Link>
+        }
+      >
         <MovementsTable
           rows={movements}
           info={movementsPage}
           showInstrument={false}
         />
-      </Card>
+      </Section>
     </>
   );
 }
@@ -204,7 +220,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 
   return (
     <ErrorState
-      icon={SearchX}
+      icon={Icon.notFound}
       tone="neutral"
       title={t.instrument.notFound.title}
       body={t.instrument.notFound.body}

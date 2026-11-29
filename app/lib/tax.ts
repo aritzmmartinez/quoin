@@ -35,6 +35,7 @@ import {
 } from "~/core/tax";
 
 import { namesOf } from "./opportunity-cost";
+import { PAGE_PARAM } from "./pagination";
 import { REALIZED_VIEW_PARAM } from "./realized";
 
 function isSellTrade(event: LedgerEvent): event is TradeEvent {
@@ -46,7 +47,9 @@ function isDividendOrInterest(event: LedgerEvent): boolean {
 }
 
 function isInKindIncome(event: LedgerEvent): event is DividendEvent {
-  return event.type === "DIVIDEND" && isInKind(event) && !isSavingsIncome(event);
+  return (
+    event.type === "DIVIDEND" && isInKind(event) && !isSavingsIncome(event)
+  );
 }
 
 export function taxExclusions(
@@ -115,6 +118,7 @@ export function taxYearHref(params: URLSearchParams, year: number): string {
   const next = new URLSearchParams(params);
   next.set(REALIZED_VIEW_PARAM, "tax");
   next.set(TAX_YEAR_PARAM, String(year));
+  next.delete(PAGE_PARAM);
   return `?${next.toString()}`;
 }
 

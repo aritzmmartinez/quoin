@@ -12,6 +12,7 @@ import type {
   Thesis,
 } from "~/core/domain";
 import type { RepurchaseAssetClass, Territory } from "~/core/tax";
+import type { PendingKind } from "../instrument-filters";
 
 export interface ExcludedNotice {
   symbol: string;
@@ -142,6 +143,8 @@ const EXPOSURE_KIND_LABELS: Record<ExposureKind, string> = {
 export const es = {
   common: {
     close: "Cerrar",
+    cancel: "Cancelar",
+    save: "Guardar",
     marketDataUnavailable:
       "No se ha podido consultar la fuente de precios. Inténtalo de nuevo.",
     halted: (cause: string): string =>
@@ -185,14 +188,20 @@ export const es = {
       "domingo",
     ],
   },
+  steps: {
+    label: "Pasos",
+    done: " (hecho)",
+    current: " (paso actual)",
+    goTo: (label: string): string => `Volver a «${label}»`,
+  },
   nav: {
     brand: "Quoin",
+    home: "Quoin, ir al resumen",
     overview: "Resumen",
     portfolio: "Cartera",
     allocation: "Asignación",
     movements: "Movimientos",
     instruments: "Instrumentos",
-    soon: "Pronto",
     version: (v: string): string => `v${v}`,
     groups: {
       portfolio: "Cartera",
@@ -231,13 +240,10 @@ export const es = {
       residence: {
         label: "Residencia fiscal",
         options: {
-          bizkaia: { label: "Bizkaia", desc: "Régimen foral, NF 13/2013" },
-          comun: {
-            label: "Régimen común",
-            desc: "Península, Baleares, Ceuta y Melilla",
-          },
-          canarias: { label: "Canarias", desc: "Régimen común, hora canaria" },
-        } satisfies Record<Residence, { label: string; desc: string }>,
+          bizkaia: "Régimen foral, NF 13/2013",
+          comun: "Península, Baleares, Ceuta y Melilla",
+          canarias: "Islas Canarias, hora canaria",
+        } satisfies Record<Residence, string>,
         help: "Cambia la escala del ahorro, la regla de recompra, la compensación entre bolsas y la exención de dividendos, y también el día y el año en que cae cada operación y la hora que se muestra. Lo ya guardado no se recalcula: los días de entrada en vigor de los planes, el día de cada precio y los tipos de cambio ya aplicados se quedan como estaban.",
         ceutaMelilla:
           "La deducción por rentas obtenidas en Ceuta y Melilla no se calcula.",
@@ -414,6 +420,8 @@ export const es = {
   glossary: {
     open: "Glosario de términos",
     title: "Glosario",
+    search: "Buscar un término",
+    noResults: "Ningún término coincide con la búsqueda.",
     terms: [
       {
         term: "Resultado latente y realizado",
@@ -426,19 +434,19 @@ export const es = {
         short:
           "Lo que te cuesta al año la gestión de tus fondos, en porcentaje.",
         detail:
-          "Un TER del 0,20 % sobre 10.000 € son 20 € al año, descontados directamente del valor del fondo. Nunca aparece como un cargo en tu extracto, porque el precio que cotiza el fondo ya sale neto de ese coste. Es la razón principal por la que dos fondos que replican el mismo índice pueden dar rentabilidades ligeramente distintas.",
+          "Un TER del 0,20 % sobre 10.000 € son 20 € al año, descontados directamente del valor del fondo. Nunca aparece como un cargo en tu extracto, porque el precio que cotiza el fondo ya sale neto de ese coste. Es la razón principal por la que dos fondos que replican el mismo índice pueden dar rentabilidades ligeramente distintas. Lo anotas tú en Instrumentos, porque no viene en ningún extracto. Un instrumento sin TER queda fuera del ponderado y cuenta como 0 % en el coste acumulado, que por eso es un suelo y no una estimación.",
       },
       {
         term: "TWR",
         short: "Mide cómo lo han hecho los activos, sin comisiones.",
         detail:
-          "Es una marca de precio pura: cómo se habría comportado tu cartera si hubieras invertido todo de golpe al principio, sin importar cuándo metiste cada euro ni cuánto te costó cada operación. Por eso diverge del MWR, que sí tiene en cuenta ambas cosas.",
+          "Es una marca de precio pura: cómo se habría comportado tu cartera si hubieras invertido todo de golpe al principio, sin importar cuándo metiste cada euro ni cuánto te costó cada operación. Por eso diverge del MWR, que sí tiene en cuenta ambas cosas. Quoin la calcula desde la primera operación incluida hasta hoy, sin depender del rango del gráfico: con un año o más se muestra anual, con lo que supone en todo el periodo al lado. Con menos, se muestra el rendimiento del periodo, porque anualizar unos meses extrapolaría una racha a un año entero. Las posiciones abiertas sin precio quedan fuera con todas sus operaciones, pero las ya cerradas sí cuentan.",
       },
       {
         term: "MWR / TIR",
         short: "Mide cómo lo ha hecho tu dinero, no el activo.",
         detail:
-          "Pondera cada aportación por cuánto tiempo lleva invertida. Si metiste 1.000 € hace 3 años y otros 1.000 € el mes pasado, una subida de hace 2 años pesa mucho en el TWR, porque el activo llevaba tiempo subiendo, pero casi nada en tu MWR, porque la mayoría de tu dinero acaba de llegar. Aportando poco a poco divergen a propósito. No es un error, son preguntas distintas.",
+          "Pondera cada aportación por cuánto tiempo lleva invertida. Si metiste 1.000 € hace 3 años y otros 1.000 € el mes pasado, una subida de hace 2 años pesa mucho en el TWR, porque el activo llevaba tiempo subiendo, pero casi nada en tu MWR, porque la mayoría de tu dinero acaba de llegar. Aportando poco a poco divergen a propósito. No es un error, son preguntas distintas. Se calcula sobre el mismo periodo y las mismas operaciones que el TWR, y siempre en euros nominales, aunque el resto de la pantalla esté en poder adquisitivo de hoy: sus flujos son los euros que salieron del banco.",
       },
       {
         term: "AVCO",
@@ -519,6 +527,8 @@ export const es = {
   },
   chart: {
     loading: "Cargando gráfico",
+    max: (value: string): string => `máx ${value}`,
+    min: (value: string): string => `mín ${value}`,
   },
   basis: {
     label: "Base de cálculo",
@@ -534,7 +544,7 @@ export const es = {
       "Cada aportación se ajusta con el IPC de su propio mes, no el total de golpe.",
     lag: "El valor de mercado es el de hoy: el IPC del mes en curso aún no está publicado, así que la referencia va unas semanas por detrás.",
     maybeBehind:
-      "El último IPC guardado tiene ya varias semanas. Puede que el INE haya publicado algún mes que aún no tienes; la app no lo sabe sin volver a preguntar.",
+      "El último IPC guardado tiene ya varias semanas. Puede que el INE haya publicado algún mes que aún no tienes, y la app no lo sabe sin volver a preguntar.",
     noIndex:
       "No hay ningún dato de IPC guardado, así que no se puede ajustar por inflación.",
     gaps: (periods: string): string =>
@@ -553,6 +563,7 @@ export const es = {
     },
   },
   pagination: {
+    size: "Filas por página",
     label: "Paginación",
     previous: "Página anterior",
     next: "Página siguiente",
@@ -562,6 +573,7 @@ export const es = {
   },
   summary: {
     title: "Resumen",
+    moreViews: "Más vistas del resumen",
     hero: {
       label: "Valor total de la cartera",
       rangeLabel: (range: string): string => `en ${range}`,
@@ -582,45 +594,31 @@ export const es = {
     },
     stats: {
       cost: {
-        label: "Coste de lo que tienes",
-        sub: "Todas las posiciones abiertas, valoradas o no",
-      },
-      unrealized: {
-        label: "Resultado latente",
-        sub: "Valor menos coste de lo valorado",
-        subUnpriced: (count: number, cost: string): string =>
-          `Valor menos coste de lo valorado. ${count} sin valorar (${cost} de coste)`,
-      },
-      invested: {
-        label: "Total aportado",
-        sub: "Lo que pusiste tú, incluido lo vendido; sin recompensas",
-        subReal: (period: string): string =>
-          `Lo que pusiste tú en euros de ${period}, incluido lo vendido; sin recompensas`,
-      },
-      realized: {
-        label: "Resultado realizado (coste medio)",
-        sub: "Todos los años. El resultado fiscal (FIFO) está en Realizado",
-        subReal: (period: string): string =>
-          `Todos los años, reexpresado en euros de ${period}. El resultado fiscal (FIFO) está en Realizado`,
-      },
-      positions: { label: "Posiciones", sub: "Abiertas y valoradas" },
-      opportunity: {
-        label: "Frente al índice",
-        sub: (symbol: string): string => `Frente a ${symbol}`,
-      },
-      ter: {
-        label: "TER ponderado",
-        sub: (annual: string): string => `${annual} al año en gestión`,
+        label: "Coste",
+        sub: "Coste de lo que tienes: todas las posiciones abiertas, valoradas o no, con comisiones.",
       },
     },
     returns: {
       twr: "TWR",
       mwr: "MWR / TIR",
+      twrAnnual: "TWR anual",
+      mwrAnnual: "MWR / TIR anual",
       coverage: (priced: number, open: number): string =>
         `Sobre ${priced} de ${open} posiciones abiertas`,
-      note: "El TWR mide cómo lo han hecho los activos; la TIR (MWR), cómo lo ha hecho tu dinero, según cuándo y cuánto aportaste. Aportando poco a poco divergen a propósito: una subida antigua pesa entera en el TWR y casi nada en la TIR, porque entonces había poco capital invertido. Las dos se calculan desde la primera operación incluida hasta hoy, sin depender del rango del gráfico. Con un año o más se muestran anuales, con lo que suponen en todo el periodo al lado; con menos, se muestra el rendimiento del periodo, porque anualizar unos meses extrapolaría una racha a un año entero. Las posiciones abiertas sin precio quedan fuera con todas sus operaciones; las ya cerradas sí cuentan.",
-      nominal:
-        "Ambas se calculan siempre en euros nominales, aunque el resto de la pantalla esté en poder adquisitivo de hoy.",
+      nominal: "En euros nominales.",
+    },
+    realizedPill: "Realizado y fiscal",
+    realizedCard: {
+      title: (year: number): string => `Realizado ${year}`,
+      base: "Base del ahorro",
+      gains: "Ganancias y pérdidas",
+      income: "Rendimientos del ahorro",
+      split: "Reparto de la base entre ganancias y rendimientos",
+      quota: "Cuota estimada",
+      noScale: (year: number): string => `Sin escala para ${year}`,
+      empty: (year: number): string =>
+        `Sin ventas ni rendimientos del ahorro en ${year}.`,
+      detail: "Ver detalle fiscal",
     },
     allocation: {
       title: "Asignación",
@@ -630,6 +628,7 @@ export const es = {
     top: {
       title: "Mayores posiciones",
       link: "Ver cartera",
+      count: (n: number): string => (n === 1 ? "1 posición" : `${n} posiciones`),
       empty: "Sin posiciones valoradas.",
     },
   },
@@ -642,9 +641,13 @@ export const es = {
       overlap: "Solapamiento",
     },
     intro:
-      "Tu posición directa más lo que llevas dentro de tus ETFs, mirando por transparencia lo que hay en cada fondo. El tramo sólido de la barra es lo que compraste tú. El apagado viaja dentro de un fondo.",
+      "Tu posición directa más lo que llevas dentro de tus ETFs, mirando por transparencia lo que hay en cada fondo.",
     title: "Exposición real por valor",
-    thresholdMark: "\u250a umbral",
+    legend: {
+      direct: "Posición directa",
+      via: "Vía ETFs",
+      threshold: (pct: string): string => `Umbral ${pct}`,
+    },
     thresholdEdit: "Cambiar el umbral en Ajustes",
     stats: {
       total: "Total resuelto",
@@ -668,6 +671,12 @@ export const es = {
     insideFund: (weight: string): string => `${weight} del fondo`,
     empty:
       "Sin exposición que mostrar. Importa operaciones y sincroniza precios.",
+    coverage: {
+      title: "Cobertura del desglose",
+      resolved: "resuelto",
+      unresolved: "sin desglosar",
+      share: (pct: string): string => `${pct} de la cartera desglosado`,
+    },
     reading: {
       title: "Lectura",
       lead: "Tu mayor concentración es ",
@@ -711,7 +720,7 @@ export const es = {
     title: "Solapamiento entre fondos",
     intro:
       "Cuánto de dos fondos es la misma empresa: por cada valor que ambos tienen, el menor de sus dos pesos, sumado. Dos fondos con nombres muy distintos pueden estar comprándote lo mismo.",
-    note: "El peso es el de cada empresa dentro de su propio fondo, no el de tu cartera: el solapamiento es una propiedad de los dos fondos entre sí, no de cuánto tengas invertido en cada uno.",
+    note: "El peso es el de cada empresa dentro de su propio fondo, no el de tu cartera.",
     modes: {
       label: "Modo de vista",
       list: "Lista",
@@ -727,23 +736,25 @@ export const es = {
     shared: (count: number): string =>
       count === 1 ? "1 empresa en común" : `${count} empresas en común`,
     none: "Ninguna empresa en común: diversificación real entre estos dos.",
-    top: "Mayor aporte",
-    contributorPair: (a: string, b: string): string => `${a} · ${b}`,
-    matrixHeader: "Cada celda es el solapamiento de la fila con la columna.",
-    matrixLegend:
-      "Las columnas van numeradas en el mismo orden que las filas. La diagonal se omite: un fondo consigo mismo es siempre 100 %.",
+    summary: (shared: string, top: string, weight: string): string =>
+      `${shared} · Mayor aporte: ${top} · ${weight}`,
   },
   rebalance: {
     title: "Rebalanceo por aportación",
     intro:
-      "Dónde poner la próxima aportación para acercarte al objetivo sin vender nada. Vender realiza ganancia y tributa, aportar no, así que el reparto solo mueve dinero nuevo hacia lo que va por debajo de su peso.",
+      "Dónde poner la próxima aportación para acercarte al objetivo sin vender nada. Vender tributa, aportar no.",
     amount: "Próxima aportación",
-    amountPlaceholder: "500",
-    threshold: "Umbral de desvío (%)",
-    submit: "Calcular",
+    threshold: "Umbral de desvío",
     noTarget:
       "Todavía no hay ningún objetivo vigente. Define tu plan de aportación en Objetivo y vuelve aquí.",
-    prompt: "Escribe cuánto vas a aportar y verás el reparto sugerido.",
+    goToTarget: "Ir a Objetivo",
+    split: "Reparto sugerido",
+    points: (value: string): string => `${value} pts`,
+    totalDrift: {
+      title: "Desvío total",
+      now: "puntos ahora",
+      after: "después de esta aportación",
+    },
     hypothesis:
       "Es una sugerencia, no una orden: no se guarda nada ni se ejecuta ninguna compra.",
     columns: {
@@ -753,26 +764,24 @@ export const es = {
       drift: "Desvío",
     },
     targetSuffix: (weight: string): string => `${weight} objetivo`,
-    driftArrow: (before: string, after: string): string =>
-      `${before} → ${after}`,
     total: "Total repartido",
     overThreshold: (drift: string, threshold: string): string =>
       `Tu cartera acumula un ${drift} de desvío, por encima de tu umbral del ${threshold}.`,
     underThreshold: (drift: string, threshold: string): string =>
       `Tu cartera acumula un ${drift} de desvío, dentro de tu umbral del ${threshold}.`,
     driftHint:
-      "El desvío es lo que se separa cada línea de su peso objetivo, y el total es la suma de todas. El umbral es informativo: el reparto siempre rellena lo que va por debajo.",
-    worsening: "Se aleja del objetivo aun recibiendo aportación",
+      "Puntos porcentuales que separan el peso actual de cada línea de su peso objetivo: en negativo va por debajo, en positivo por encima. El total suma todas las distancias. El umbral es informativo: el reparto siempre rellena lo que va por debajo.",
+    worsening: "Se aleja del objetivo",
     worseningHint:
       "Esta línea recibe aportación y aun así se aleja de su objetivo, porque otra posición del plan está sobreponderada y no se vende: el hueco que ocupa de más no se puede rellenar con dinero nuevo, solo diluir. Aportaciones mayores lo corrigen, y venderla tributaría.",
     unpriced: (names: string): string =>
       `Sin precio utilizable, así que quedan fuera del reparto: ${names}. Un precio que falta no es un valor de cero. Asígnales un símbolo en Instrumentos o, si ya lo tienen, pulsa «Refrescar precios» en Cartera antes de fiarte del reparto.`,
     offPlan: (count: number): string =>
       count === 1
-        ? "1 posición en cartera, fuera del plan"
-        : `${count} posiciones en cartera, fuera del plan`,
+        ? "1 posición fuera del plan"
+        : `${count} posiciones fuera del plan`,
     offPlanNote:
-      "Tienes posición en esto y tu objetivo vigente no lo nombra. No recibe aportación: meter dinero nuevo ahí no es rebalancear, es cambiar de plan, y eso se hace en Objetivo.",
+      "Tienes posición y tu objetivo no las nombra. No reciben aportación: meter dinero ahí es cambiar de plan, y eso se hace en Objetivo.",
     empty:
       "Ninguna línea del objetivo se puede repartir todavía. Importa operaciones y sincroniza precios.",
   },
@@ -833,7 +842,6 @@ export const es = {
     previous: "Anterior",
     next: "Siguiente",
     finish: "Cerrar",
-    goToStep: (label: string): string => `Volver a «${label}»`,
     volatile:
       "El fichero no sobrevive a un refresco de la página: si recargas ahora, vuelves al primer paso.",
     drop: "Arrastra aquí el CSV de tu bróker",
@@ -875,7 +883,7 @@ export const es = {
       sameOperation: "misma operación",
       rowTypes: ROW_TYPE_LABELS,
       completedHelp:
-        "Ya estaban importadas; se ha añadido la parte que faltaba",
+        "Ya estaban importadas, así que solo se ha añadido la parte que faltaba",
       duplicates: "Duplicadas",
       instruments: "Instrumentos",
       discarded: "Descartadas",
@@ -931,7 +939,7 @@ export const es = {
     map: {
       title: "Símbolos de cotización",
       intro:
-        "Estos instrumentos no tienen aún símbolo, así que no se pueden valorar. Para un fondo o una acción, mapea la línea de Yahoo en euros de la plaza correcta; para una cripto, su par de Kraken, como BTC/EUR. Comprueba el valor implícito antes de guardar.",
+        "Estos instrumentos no tienen aún símbolo, así que no se pueden valorar. Para un fondo o una acción, mapea la línea de Yahoo en euros de la plaza correcta. Para una cripto, su par de Kraken, como BTC/EUR. Comprueba el valor implícito antes de guardar.",
       warning:
         "Varias plazas cotizan en euros y aun así son otro fondo que replica el mismo índice, o el mismo fondo con otra proporción por participación. Compara el valor implícito con lo que dice tu bróker: la divisa sola no lo detecta, la magnitud sí.",
       placeholder: "VWCE.DE, BTC/EUR…",
@@ -1069,8 +1077,65 @@ export const es = {
   },
   instruments: {
     title: "Instrumentos",
-    intro:
+    intro: "Símbolo, categoría, TER y composición de cada uno.",
+    why: "Por qué hay que clasificar los fondos",
+    whyBody:
       "Tu bróker no dice qué es realmente cada fondo: Trade Republic etiqueta como FUND tanto un ETF de renta variable como un ETC de oro físico. Las acciones y la cripto se resuelven solas por su tipo. Los ETC y los fondos de bonos los clasificas aquí, una sola vez. Esta clasificación vive solo en tu base de datos local y la ingesta nunca la pisa.",
+    pending: {
+      label: "Pendientes",
+      noSymbol: {
+        label: "Sin símbolo de precio",
+        sub: "Queda fuera del valor",
+      },
+      noComposition: {
+        label: "Fondo sin composición",
+        sub: "No entra en la exposición real",
+      },
+      noTer: { label: "Fondo sin TER", sub: "No cuenta en el coste del TER" },
+      unclassified: {
+        label: "Sin clasificar",
+        sub: "No entra en la asignación",
+      },
+    } satisfies Record<PendingKind | "label", unknown>,
+    status: {
+      complete: "Completo",
+      closed: "Cerrado",
+      noSymbol: "sin símbolo",
+      noComposition: "sin composición",
+      noTer: "sin TER",
+      unclassified: "sin clasificar",
+    } satisfies Record<PendingKind | "complete" | "closed", string>,
+    filters: {
+      label: "Filtro",
+      all: "Todos",
+      pending: "Con algo pendiente",
+      held: "Con posición",
+      closed: "Cerrados",
+    },
+    search: "Buscar",
+    noMatch: "Ningún instrumento coincide.",
+    openRow: (name: string): string => `Editar ${name}`,
+    rowHint:
+      "Pulsa un instrumento para editar su símbolo, categoría, TER, tesis y composición.",
+    edit: {
+      title: (name: string): string => `Editar ${name}`,
+      category: "Categoría",
+      categoryHint:
+        "Para la asignación y la exposición real. Las acciones y la cripto se clasifican solas.",
+      leaf: "Hoja",
+      ter: "TER",
+      terHint: "Coste anual del fondo, de su ficha.",
+      thesis: "Tesis",
+      hedged: "Cubierto a euro",
+      hedgedOn: "Sí",
+      hedgedOff: "No",
+      hedgedYes: "Cuenta en euros: la cobertura neutraliza la divisa de lo que tiene dentro.",
+      hedgedNo: "Cuenta en la divisa de lo que tiene dentro.",
+      composition: "Composición",
+      replace: "Sustituir",
+      openPage: "Ver ficha",
+      cancel: "Cancelar",
+    },
     unmappedHint: (count: number): string =>
       count === 1
         ? "1 instrumento sigue con el valor por defecto y queda sin desglosar."
@@ -1086,6 +1151,7 @@ export const es = {
       hedged: "Divisa",
       thesis: "Tesis",
       held: "Valor",
+      status: "Estado",
     },
     hedgedShort: "Cubierta",
     thesisHint:
@@ -1109,13 +1175,18 @@ export const es = {
       "Esta composición se importó con códigos de país antiguos y no se fusiona con otros fondos. Vuelve a soltar su archivo en esta fila.",
     resolves: RESOLVES_LABELS,
     history: {
-      title: "Símbolo e histórico",
+      title: "Símbolo de precio",
+      source: (source: string, count: string, start: string | null): string =>
+        start === null
+          ? `${source} · sin cierres`
+          : `${source} · ${count} cierres desde el ${start}`,
+      rebuildOne: "Rehacer histórico",
       assign: "Usar este símbolo",
       change: "Cambiar a este símbolo",
       redownload: (symbol: string): string => `${REDOWNLOAD} de ${symbol}`,
       range: "Histórico",
       confirmReplace: (symbol: string): string =>
-        `Se descargará el histórico diario de ${symbol} y la cotización de hoy. Si llegan velas, sustituyen a los precios guardados desde la primera; con el mismo símbolo, los anteriores se conservan, y con uno nuevo se borran. Si no llega ninguna, no se toca nada. Las operaciones no cambian.`,
+        `Se descargará el histórico diario de ${symbol} y la cotización de hoy. Si llegan velas, sustituyen a los precios guardados desde la primera. Con el mismo símbolo, los anteriores se conservan, y con uno nuevo se borran. Si no llega ninguna, no se toca nada. Las operaciones no cambian.`,
       lost: (cutoff: string, earliest: string): string =>
         `Este rango empieza el ${cutoff} y tu histórico actual el ${earliest}: se perderán los precios anteriores al ${cutoff}.`,
       confirm: "Confirmar",
@@ -1130,11 +1201,11 @@ export const es = {
       noLive:
         "La fuente no ha dado cotización de hoy: pulsa «Refrescar precios» en Cartera más tarde.",
       noHistory: (symbol: string): string =>
-        `No hay histórico diario de ${symbol}. Para un fondo o una acción, busca su ticker en una bolsa en euros (.DE, .AS…); para una cripto, su par de Kraken, como BTC/EUR. No se ha tocado nada.`,
+        `No hay histórico diario de ${symbol}. Para un fondo o una acción, busca su ticker en una bolsa en euros (.DE, .AS…). Para una cripto, su par de Kraken, como BTC/EUR. No se ha tocado nada.`,
       failed: "La descarga ha fallado. No se ha tocado nada.",
       rebuild: "Rehacer todos los históricos",
       rebuildConfirm: (count: number): string =>
-        `Se volverá a descargar el histórico diario de ${count === 1 ? "1 instrumento" : `${count} instrumentos`} con símbolo, uno tras otro. Cada uno solo se sustituye si su fuente devuelve velas, lo anterior a la primera vela se conserva y las operaciones no se tocan. Si sales de esta pantalla se detiene; lo ya rehecho se queda.`,
+        `Se volverá a descargar el histórico diario de ${count === 1 ? "1 instrumento" : `${count} instrumentos`} con símbolo, uno tras otro. Cada uno solo se sustituye si su fuente devuelve velas, lo anterior a la primera vela se conserva y las operaciones no se tocan. Si sales de esta pantalla se detiene, pero lo ya rehecho se queda.`,
       rebuilding: (done: number, total: number): string =>
         `Rehaciendo ${done} de ${total}…`,
       rebuilt: (done: number, total: number): string =>
@@ -1178,8 +1249,12 @@ export const es = {
   },
   target: {
     title: "Objetivo",
-    intro:
-      "Tu plan de aportación mensual. Los importes son el dato y el peso se deriva de ellos. Un objetivo no se edita: cuando el plan cambia, guardas una versión nueva con su fecha de vigencia, para que siga sabiéndose qué objetivo estaba vigente en cada fecha.",
+    intro: "Cuánto quieres aportar cada mes a cada instrumento.",
+    versionsAbout: "Cómo funcionan las versiones",
+    versionsBody:
+      "Los importes son el dato y el peso se deriva de ellos. Un objetivo no se edita: cuando el plan cambia, guardas una versión nueva con su fecha de vigencia, para que siga sabiéndose qué objetivo estaba vigente en cada fecha.",
+    readNote: "Leer la nota entera",
+    noteTitle: (name: string): string => `Nota de «${name}»`,
     none: {
       title: "Aún no tienes objetivo",
       body: "Escribe abajo cuánto quieres aportar cada mes a cada instrumento. Puede nombrar instrumentos que todavía no has comprado. Con él se calculan el reparto de cada aportación y la proyección.",
@@ -1230,7 +1305,7 @@ export const es = {
   projection: {
     title: "Proyección",
     intro:
-      "Si sigues aportando según tu plan vigente, dónde podría acabar la cartera. No es una previsión: es un remuestreo de los meses que tus propios instrumentos ya han vivido. Por eso responde con un rango y no con una cifra: una única línea fingiría conocer el futuro.",
+      "Si sigues aportando según tu plan vigente, dónde podría acabar la cartera.",
     noTarget:
       "No hay ningún objetivo vigente que proyectar. Define tu plan de aportación en Objetivo y vuelve aquí.",
     fromTarget: "Simula tu plan actual",
@@ -1247,6 +1322,7 @@ export const es = {
         `En Instrumentos, abre ${instrument} y pulsa «${REDOWNLOAD}» con un rango más largo (por defecto son 5 años). En cuanto la ventana llegue al mínimo, la pantalla da cifras.`,
     },
     form: {
+      title: "Parámetros",
       horizon: "Horizonte (años)",
       contribution: "Aportación mensual",
       goal: "Objetivo (opcional)",
@@ -1254,33 +1330,53 @@ export const es = {
       submit: "Proyectar",
       detail: "Ver más detalle",
       detailHint:
-        "Añade los cuartiles (percentiles 25 y 75) entre los tres escenarios. No vuelve a simular: son dos lecturas más de la misma distribución ya calculada.",
+        "Añade los cuartiles (percentiles 25 y 75) a las cifras. No vuelve a simular: son dos lecturas más de la misma distribución ya calculada.",
     },
-    bands: {
-      title: (years: number): string =>
-        years === 1 ? "Dentro de 1 año" : `Dentro de ${years} años`,
-      p10: "Escenario malo",
-      p25: "Cuartil bajo",
-      p50: "Escenario central",
-      p75: "Cuartil alto",
-      p90: "Escenario bueno",
-      p10Hint:
-        "Percentil 10: una de cada diez simulaciones acaba por debajo de esta cifra.",
-      p25Hint:
-        "Percentil 25: una de cada cuatro simulaciones acaba por debajo de esta cifra. Entre el escenario malo y el central está la mitad del riesgo que no se ve con tres cifras.",
-      p75Hint:
-        "Percentil 75: solo una de cada cuatro simulaciones acaba por encima de esta cifra.",
-      p50Hint:
+    figures: {
+      median: (years: number): string =>
+        `Escenario mediano a ${years === 1 ? "1 año" : `${years} años`}`,
+      range: "Rango probable (p10–p90)",
+      quartiles: "Cuartiles (p25–p75)",
+      probability: "Probabilidad de llegar al objetivo",
+      medianHint:
         "Percentil 50: la mitad de las simulaciones acaba por encima y la mitad por debajo. Es la mediana, no un promedio.",
-      p90Hint:
-        "Percentil 90: solo una de cada diez simulaciones acaba por encima de esta cifra. Es la que se estima con menos caminos, así que es la que más se mueve al cambiar de semilla.",
+      rangeHint:
+        "Ocho de cada diez simulaciones acaban dentro de este rango: una de cada diez por debajo y otra por encima. La cifra alta es la menos firme: es la que se estima con menos caminos.",
+      quartilesHint:
+        "La mitad de las simulaciones acaba dentro de este rango. No vuelve a simular: son dos lecturas más de la misma distribución.",
+      probabilityHint: (amount: string): string =>
+        `Parte de los caminos simulados que acaban el horizonte en ${amount} o más.`,
       real: (amount: string): string => `${amount} en euros de hoy`,
+      realRange: (low: string, high: string): string =>
+        `${low} – ${high} en euros de hoy`,
       noReal: `Sin datos de IPC no se puede expresar en euros de hoy. Para tenerlos, ${REFRESH_CPI}.`,
     },
-    contributed: (amount: string): string =>
-      `De ahí, ${amount} sale de tu bolsillo: lo que ya tienes simulado más todas las aportaciones del horizonte.`,
+    chart: {
+      label: (low: string, median: string, high: string): string =>
+        `Abanico de escenarios: al final del horizonte, entre ${low} y ${high}, con la mediana en ${median}`,
+      median: "Mediana",
+      band: "p10–p90",
+      contributed: "Lo que aportas",
+      goal: (amount: string): string => `Objetivo ${amount}`,
+    },
+    offPlan: {
+      summary: (amount: string, count: number): string =>
+        `${amount} en ${count} ${count === 1 ? "posición" : "posiciones"} fuera del plan`,
+      show: "Ver cuáles",
+    },
+    how: {
+      body: "Se sortean meses reales de la historia de tus activos, con los pesos de tu plan, miles de veces. Cada camino es un futuro posible, y el abanico muestra dónde cae la mayoría.",
+      contributed: "Aportarás",
+      contributedHint:
+        "Lo que ya tienes simulado más todas las aportaciones del horizonte.",
+      window: "Ventana de historia usada",
+      paths: "Caminos simulados",
+      more: "Más sobre el cálculo",
+    },
     method: {
       title: "Cómo se ha calculado",
+      resample:
+        "No es una previsión: es un remuestreo de los meses que tus propios instrumentos ya han vivido. Por eso responde con un rango y no con una cifra: una única línea fingiría conocer el futuro.",
       window: (months: number, instrument: string): string =>
         `Se remuestrean ${months} meses de histórico, la ventana que comparten todas las líneas del plan. La recorta ${instrument}, que es la que menos historial tiene: rellenar los meses que le faltan sería inventarlos.`,
       drift: (annual: string, years: number): string =>
@@ -1296,7 +1392,7 @@ export const es = {
       twoPots: (offPlan: string): string =>
         `La parte de fuera del plan que llega a la ventana (${offPlan}) se simula aparte, con sus propios rendimientos y sin recibir aportaciones, porque prestarle la varianza del plan a otra cosa sería inventarse su riesgo. Ambos botes avanzan sobre el mismo mes sorteado, así que un mal mes lo es para toda la cartera a la vez.`,
       allOffPlanExcluded:
-        "El bote de fuera del plan queda vacío, y no porque no tengas nada fuera del plan: es que nada de lo que tienes ahí llega a la ventana, así que todo ello queda sin simular. Lo tienes detallado arriba, con su importe.",
+        "El bote de fuera del plan queda vacío, y no porque no tengas nada fuera del plan: es que nada de lo que tienes ahí llega a la ventana, así que todo ello queda sin simular.",
       noOffPlan:
         "Todo lo que tienes en cartera lo nombra el plan, así que no hay nada que simular aparte.",
     },
@@ -1432,9 +1528,13 @@ export const es = {
       "Cada venta cerrada, con el coste que consumió en el momento de venderla. Las comisiones de compra ya van dentro del coste y las de venta se restan del bruto.",
     avcoWarning:
       "Cálculo AVCO (coste medio ponderado), el mismo criterio que la cartera. No coincide con el criterio fiscal FIFO: en la declaración cada venta se empareja con las compras más antiguas, así que el resultado por operación será otro.",
-    salesNoun: (count: number): string =>
-      count === 1 ? "venta ·" : "ventas ·",
-    resultNoun: "de resultado",
+    resultNoun: "Resultado realizado",
+    stats: {
+      gains: "Ganancias",
+      losses: "Pérdidas",
+      count: "Ventas",
+      winners: "Con ganancia",
+    },
     columns: {
       date: "Fecha",
       name: "Instrumento",
@@ -1451,29 +1551,22 @@ export const es = {
     sales: (count: number): string =>
       `${count} ${count === 1 ? "venta" : "ventas"}`,
     total: "Total",
+    continued: "continúa",
     empty: {
       title: "Sin ventas todavía",
       body: "Cuando vendas algo, aquí aparecerá el resultado de cada operación.",
     },
     fiscal: {
       about: "Sobre el criterio fiscal",
-      territoryName: {
-        bizkaia: "Bizkaia",
-        comun: "régimen común",
-      } satisfies Record<Territory, string>,
-      residenceName: {
-        bizkaia: "Bizkaia",
-        comun: "régimen común",
-        canarias: "régimen común · Canarias",
-      } satisfies Record<Residence, string>,
       intro: {
         bizkaia:
-          "Mismas ventas, con criterio FIFO en vez de AVCO, que es el que exige la declaración foral de Bizkaia (NF 13/2013) y no el de la pestaña de Ventas. Las pérdidas con recompra en los dos meses anteriores o posteriores se difieren según el Art. 43 (letra g para valores homogéneos y, en las transmisiones desde el 1 de enero de 2025, letra i para criptoactivos del mismo tipo), en la proporción recomprada, y se integran cuando se transmiten los recomprados; la compensación con años anteriores sigue el Art. 66. La aritmética de la recompra sigue las consultas de la DGT V1403-21, V1117-21 y V3282-18 sobre la norma estatal paralela, que no vinculan a la Hacienda Foral.",
+          "Mismas ventas, con criterio FIFO en vez de AVCO, que es el que exige la declaración foral de Bizkaia (NF 13/2013) y no el de la pestaña de Ventas. Las pérdidas con recompra en los dos meses anteriores o posteriores se difieren según el Art. 43 (letra g para valores homogéneos y, en las transmisiones desde el 1 de enero de 2025, letra i para criptoactivos del mismo tipo), en la proporción recomprada, y se integran cuando se transmiten los recomprados. La compensación con años anteriores sigue el Art. 66. La aritmética de la recompra sigue las consultas de la DGT V1403-21, V1117-21 y V3282-18 sobre la norma estatal paralela, que no vinculan a la Hacienda Foral.",
         comun:
-          "Mismas ventas, con criterio FIFO en vez de AVCO, que es el que exige el IRPF (Ley 35/2006) y no el de la pestaña de Ventas; en criptomonedas, FIFO por activo (DGT V1604-18 y V0975-22). Las pérdidas de acciones y ETF con recompra en los dos meses anteriores o posteriores no computan según el art. 33.5.f, en la proporción recomprada, y se integran cuando se transmiten los recomprados. Esa es la regla de los valores admitidos a negociación en un mercado regulado del EEE o equivalente (EE. UU. incluido, DGT V0778-25); los no admitidos tienen un año (art. 33.5.g), y Quoin no sabe en qué mercado cotiza cada valor. Las criptomonedas no tienen regla de recompra: su pérdida computa entera. Las permutas se valoran por el mayor de los dos valores (art. 37.1.h, DGT V0999-18). La compensación entre bolsas y con años anteriores sigue el art. 49. La aritmética de la recompra sigue las consultas de la DGT V1403-21, V1117-21 y V3282-18.",
+          "Mismas ventas, con criterio FIFO en vez de AVCO, que es el que exige el IRPF (Ley 35/2006) y no el de la pestaña de Ventas. En criptomonedas, es FIFO por activo (DGT V1604-18 y V0975-22). Las pérdidas de acciones y ETF con recompra en los dos meses anteriores o posteriores no computan según el art. 33.5.f, en la proporción recomprada, y se integran cuando se transmiten los recomprados. Esa es la regla de los valores admitidos a negociación en un mercado regulado del EEE o equivalente (EE. UU. incluido, DGT V0778-25). Los no admitidos tienen un año (art. 33.5.g), y Quoin no sabe en qué mercado cotiza cada valor. Las criptomonedas no tienen regla de recompra: su pérdida computa entera. Las permutas se valoran por el mayor de los dos valores (art. 37.1.h, DGT V0999-18). La compensación entre bolsas y con años anteriores sigue el art. 49. La aritmética de la recompra sigue las consultas de la DGT V1403-21, V1117-21 y V3282-18.",
       } satisfies Record<Territory, string>,
       yearLabel: "Año fiscal",
-      noYears: "No hay ventas ni rendimientos registrados todavía en ningún año.",
+      noYears:
+        "No hay ventas ni rendimientos registrados todavía en ningún año.",
       summary: {
         netBase: "Base liquidable del ahorro",
         gainsBalance: "Saldo de ganancias y pérdidas",
@@ -1490,6 +1583,25 @@ export const es = {
           "Las retenciones son pagos a cuenta de todo el IRPF, no solo de la base del ahorro, y no se restan de la cuota. Suma lo retenido este año en intereses y dividendos cobrados en efectivo y en el saveback de Trade Republic, sin separar retenciones españolas y extranjeras.",
         interestWithoutWithholding:
           "Algún interés de este año no tiene retención registrada. Los intereses importados antes de esta versión pueden no traer su retención aunque la tuvieran: compruébalos con el extracto del bróker.",
+        scaleBar: "Escala del ahorro · dónde cae tu base",
+        scaleCut: "Tramo recortado: no está a escala",
+        withheldTitle: "Retenciones",
+        withheldShort:
+          "Pagos a cuenta de todo el IRPF: se muestran aparte y no se restan de la cuota.",
+        gainsTitle: "Ganancias y pérdidas",
+        gains: "Ganancias",
+        losses: "Pérdidas",
+        consumed: "Compensado con pérdidas de años anteriores",
+        incomeTitle: "Rendimientos del ahorro",
+        exemptionUsed: (used: string, limit: string): string =>
+          `Exención de dividendos: ${used} de ${limit} usados`,
+        howTitle: "Cómo se calcula",
+        how: {
+          bizkaia:
+            "FIFO por activo, recompra de dos meses (Art. 43) y dos bolsas que no se cruzan (Art. 66): es una estimación, no tu declaración.",
+          comun:
+            "FIFO por activo, recompra de dos meses (art. 33.5.f) y dos bolsas que se cruzan hasta el 25 % (art. 49): es una estimación, no tu declaración.",
+        } satisfies Record<Territory, string>,
         scale: (source: string): string => `Escala aplicada: ${source}.`,
         scaleInForce: (year: number, territory: string): string =>
           `Se aplica la escala vigente desde ${year} en ${territory}. Si se aprueba una nueva para este año, la cuota cambiará.`,
@@ -1537,12 +1649,12 @@ export const es = {
       minorDeferralReason: (share: string, cent: string): string =>
         `Hay compras del mismo activo dentro de la ventana de recompra (${share} de las uds vendidas): la pérdida que difieren es inferior a ${cent} y no cambia ninguna cifra.`,
       carriedOverReason: (amount: string): string =>
-        `Las uds vendidas traían pérdida diferida de ventas anteriores; ${amount} pasa a las nuevas uds recompradas, aunque esta venta sea con ganancia. La ganancia propia no se bloquea.`,
+        `Las uds vendidas traían pérdida diferida de ventas anteriores, y ${amount} pasa a las nuevas uds recompradas, aunque esta venta sea con ganancia. La ganancia propia no se bloquea.`,
       windowOpenReason: (date: string): string =>
         `Ventana de recompra abierta hasta el ${date}: una compra del mismo activo hasta ese día todavía puede diferir esta pérdida, así que la cifra del año puede cambiar.`,
       unlistedReason: {
         bizkaia: (date: string): string =>
-          `Criptomoneda vendida antes de 2025: la regla de recompra de criptoactivos (Art. 43.i) rige para las transmisiones desde el 1 de enero de 2025, así que la pérdida computa entera. Hay una nueva compra el ${date}; parte de la doctrina aplicaría la regla de recompra en el año siguiente. No está resuelto y no cambia ninguna cifra.`,
+          `Criptomoneda vendida antes de 2025: la regla de recompra de criptoactivos (Art. 43.i) rige para las transmisiones desde el 1 de enero de 2025, así que la pérdida computa entera. Hay una nueva compra el ${date}, y parte de la doctrina aplicaría la regla de recompra en el año siguiente. No está resuelto y no cambia ninguna cifra.`,
         comun: (date: string): string =>
           `Criptomoneda vendida con pérdida y comprada de nuevo el ${date}. En régimen común no hay regla de recompra específica para criptoactivos. Podría aplicarse el art. 33.5.e (recompra del mismo activo en el año siguiente), pero la DGT no lo ha resuelto. Quoin no difiere la pérdida: computa entera.`,
       } satisfies Record<Territory, (date: string) => string>,
@@ -1616,7 +1728,7 @@ export const es = {
         decemberInterest:
           "Los intereses de diciembre se cobran el 1 de enero y cuentan para este año.",
         exemptNote: (source: string, limit: string) =>
-          `Los dividendos de acciones están exentos hasta ${limit} al año; los de ETF y fondos, no (${source}). Salen del saldo, pero sus retenciones siguen en las registradas. No se comprueba la regla de los dos meses.`,
+          `Los dividendos de acciones están exentos hasta ${limit} al año, pero los de ETF y fondos no (${source}). Salen del saldo, pero sus retenciones siguen en las registradas. No se comprueba la regla de los dos meses.`,
         finalNet: "Saldo tras el arrastre",
       },
       inKind: {
@@ -1716,7 +1828,7 @@ export const es = {
     coverageOf: "de",
     coverageSuffix: "tienen TER en ficha",
     unknown: (names: string): string =>
-      `Sin TER en ficha: ${names}. Quedan fuera del ponderado y cuentan como 0 % en la proyección, así que el coste acumulado es un suelo, no una estimación. Anótalo en la pantalla de instrumentos.`,
+      `Sin TER en ficha, fuera del ponderado y del coste acumulado, que es un suelo: ${names}.`,
     none: {
       title: "Ningún instrumento tiene TER",
       body: "Anota el TER de tus fondos en la pantalla de instrumentos y esta pantalla empezará a decir algo.",
@@ -1766,7 +1878,7 @@ export const es = {
       },
       totalInvested: {
         label: "Total aportado",
-        sub: "lo que pusiste tú, incluido lo vendido; sin recompensas",
+        sub: "lo que pusiste tú, incluido lo vendido, sin contar recompensas",
       },
       buyCount: { label: "Aportaciones", sub: "compras realizadas" },
       avgBuyAmount: { label: "Importe medio", sub: "por aportación" },
@@ -1775,6 +1887,7 @@ export const es = {
       title: "Precio y operaciones",
       price: "Precio",
       avgCost: "Coste medio",
+      avgCostAt: (value: string): string => `Tu coste medio · ${value}`,
       buy: "Compra",
       sell: "Venta",
       empty: "Sin operaciones registradas.",
@@ -1788,8 +1901,11 @@ export const es = {
       building:
         "El valor se irá dibujando conforme el histórico de precio se acumule.",
     },
+    position: "Tu posición",
+    chartView: { label: "Gráfico", price: "Precio", position: "Tu posición" },
     movements: {
       title: "Movimientos de este activo",
+      seeAll: "Ver todos",
     },
     notFound: {
       title: "Instrumento no encontrado",
@@ -1846,7 +1962,6 @@ export const es = {
   },
   a11y: {
     mainNav: "Principal",
-    breadcrumb: "Ruta",
   },
   labels: {
     thesis: THESIS_LABELS,
@@ -1854,5 +1969,15 @@ export const es = {
     instrumentType: TYPE_LABELS,
     exposureKind: EXPOSURE_KIND_LABELS,
     exposureKindFallback: "Sin clasificar",
+    residence: {
+      bizkaia: "Bizkaia",
+      comun: "Régimen común",
+      canarias: "Régimen común · Canarias",
+    } satisfies Record<Residence, string>,
+    residenceInline: {
+      bizkaia: "Bizkaia",
+      comun: "régimen común",
+      canarias: "régimen común · Canarias",
+    } satisfies Record<Residence, string>,
   },
 };

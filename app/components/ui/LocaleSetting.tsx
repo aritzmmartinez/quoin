@@ -11,7 +11,7 @@ import {
   writePreferenceCookie,
 } from "~/lib";
 
-import { Select } from "./Select";
+import { SegmentedButtons } from "./Segmented";
 
 const ENDONYM: Record<Locale, string> = { es: "Español", en: "English" };
 
@@ -23,21 +23,22 @@ export function LocaleSetting() {
   const [locale, setLocale] = useState<Locale>(root?.locale ?? DEFAULT_LOCALE);
   const revalidator = useRevalidator();
 
-  function select(next: string) {
+  function select(next: Locale) {
+    if (next === locale) return;
     writePreferenceCookie(LOCALE_COOKIE, next);
-    setLocale(next as Locale);
+    setLocale(next);
     void revalidator.revalidate();
   }
 
   return (
-    <Select
+    <SegmentedButtons
       label={t.settings.preferences.language.label}
       value={locale}
-      onChange={select}
-      options={LOCALE_KEYS.map((key) => ({
-        value: key,
+      onSelect={select}
+      segments={LOCALE_KEYS.map((key) => ({
+        key,
         label: ENDONYM[key],
-        desc: intlTag(key),
+        hint: intlTag(key),
       }))}
     />
   );

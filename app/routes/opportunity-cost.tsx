@@ -1,4 +1,3 @@
-import { Scale } from "lucide-react";
 import { Link } from "react-router";
 
 import type { Route } from "./+types/opportunity-cost";
@@ -8,8 +7,8 @@ import {
   PrismaLedgerRepository,
 } from "~/adapters/persistence";
 import {
-  Card,
   EmptyState,
+  Icon,
   IngestModal,
   OpportunityTable,
   Explainer,
@@ -18,6 +17,7 @@ import {
   signClass,
   signedPercent,
   InfoHint,
+  Section,
 } from "~/components";
 import { buttonClass } from "~/components/ui/Button";
 import { UnratedNotice } from "~/components/ui/UnratedNotice";
@@ -46,7 +46,22 @@ export function meta({ matches }: Route.MetaArgs) {
   ];
 }
 
-export const handle = { title: (t: Copy) => t.opportunity.title, parent: "/" };
+function OpportunityActions({ data }: { data: unknown }) {
+  const t = useCopy();
+  const symbol = (data as { symbol?: string } | undefined)?.symbol;
+  return (
+    <Link to="/settings" className={buttonClass()}>
+      {symbol ? <span className="font-mono">{symbol}</span> : null}
+      {t.opportunity.chooseBenchmark}
+    </Link>
+  );
+}
+
+export const handle = {
+  title: (t: Copy) => t.opportunity.title,
+  parent: "/",
+  actions: OpportunityActions,
+};
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { calendarZone } = await loadResidence();
@@ -106,7 +121,7 @@ function ExcludedNotice<T extends ExcludedPurchases>({
   const { formatMoney } = useFormat();
   if (!excluded) return null;
   return (
-    <Explainer tone="notice" className="mt-2">
+    <Explainer tone="notice">
       {text(excluded, formatMoney(excluded.amount))}
     </Explainer>
   );
@@ -120,21 +135,19 @@ export default function OpportunityCost({ loaderData }: Route.ComponentProps) {
 
   if (!loaderData.ok) {
     return (
-      <Card>
-        <EmptyState
-          icon={Scale}
-          title={o.title}
-          body={
-            loaderData.reason === "unmapped"
-              ? o.unmapped(loaderData.symbol)
-              : o.noHistory(loaderData.symbol)
-          }
-        >
-          <Link to="/settings" className={buttonClass()}>
-            {o.chooseBenchmark}
-          </Link>
-        </EmptyState>
-      </Card>
+      <EmptyState
+        icon={Icon.opportunityCost}
+        title={o.title}
+        body={
+          loaderData.reason === "unmapped"
+            ? o.unmapped(loaderData.symbol)
+            : o.noHistory(loaderData.symbol)
+        }
+      >
+        <Link to="/settings" className={buttonClass()}>
+          {o.chooseBenchmark}
+        </Link>
+      </EmptyState>
     );
   }
 
@@ -148,158 +161,155 @@ export default function OpportunityCost({ loaderData }: Route.ComponentProps) {
     instruments: t.nav.instruments,
   };
 
+  if (rows.length === 0) {
+    return (
+      <EmptyState
+        icon={Icon.opportunityCost}
+        title={o.empty.title}
+        body={o.empty.body}
+      >
+        <IngestModal variant="primary" size="md" />
+      </EmptyState>
+    );
+  }
+
   return (
     <>
-      <header className="mb-4 flex flex-wrap items-center gap-2 text-[13px] text-muted">
-        <span>
+      <section className="flex flex-col gap-3">
+        <span className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
           {o.headlinePre} <span className="font-mono text-text">{symbol}</span>{" "}
           {o.headlinePost}
+          <InfoHint
+            size={18}
+            name={o.about}
+            label={
+              <>
+                <span>{o.intro(symbol)}</span>
+                <span className="text-muted">{o.taxWarning}</span>
+              </>
+            }
+          />
         </span>
-        <InfoHint
-          name={o.about}
-          label={
-            <>
-              <span>{o.intro(symbol)}</span>
-              <span className="text-muted">{o.taxWarning}</span>
-            </>
+        <span
+          className={`font-mono text-[clamp(44px,7vw,64px)] font-extralight leading-none tracking-[-0.04em] ${signClass(totals.difference)}`}
+        >
+          {formatSignedMoney(totals.difference).text}
+        </span>
+        <span className="text-[13px] text-muted">{o.stats.difference.sub}</span>
+      </section>
+
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] gap-x-10 gap-y-8">
+        <StatTile
+          tone="raised"
+          label={o.stats.real.label}
+          sub={o.stats.real.sub}
+          value={formatMoney(totals.realValue)}
+          hint={
+            totals.realizedProceeds === "0"
+              ? undefined
+              : {
+                  name: o.stats.real.label,
+                  label: o.proceeds(formatMoney(totals.realizedProceeds)),
+                }
           }
         />
-      </header>
+        <StatTile
+          tone="raised"
+          label={o.stats.benchmark.label}
+          sub={o.stats.benchmark.sub}
+          value={formatMoney(totals.benchmarkValue)}
+        />
+        <StatTile
+          tone="raised"
+          label={o.stats.realMwr.label}
+          sub={
+            totals.realMwr === null ? o.stats.unavailable : o.stats.realMwr.sub
+          }
+          value={signedPercent(formatPercent, totals.realMwr)}
+          valueClass={signClass(totals.realMwr)}
+        />
+        <StatTile
+          tone="raised"
+          label={o.stats.benchmarkMwr.label}
+          sub={
+            totals.benchmarkMwr === null
+              ? o.stats.unavailable
+              : o.stats.benchmarkMwr.sub
+          }
+          value={signedPercent(formatPercent, totals.benchmarkMwr)}
+          valueClass={signClass(totals.benchmarkMwr)}
+        />
+        <StatTile
+          tone="raised"
+          label={o.stats.mwrDifference.label}
+          sub={
+            totals.mwrDifference === null
+              ? o.stats.unavailable
+              : o.stats.mwrDifference.sub
+          }
+          value={signedPercent(formatPercent, totals.mwrDifference)}
+          valueClass={signClass(totals.mwrDifference)}
+        />
+      </div>
 
-      {rows.length === 0 ? (
-        <Card>
-          <EmptyState icon={Scale} title={o.empty.title} body={o.empty.body}>
-            <IngestModal variant="primary" size="md" />
-          </EmptyState>
-        </Card>
-      ) : (
-        <>
-          <div
-            className="mb-3 grid gap-3"
-            style={{
-              gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
-            }}
-          >
-            <StatTile
-              label={o.stats.real.label}
-              sub={o.stats.real.sub}
-              value={formatMoney(totals.realValue)}
-              hint={
-                totals.realizedProceeds === "0"
-                  ? undefined
-                  : {
-                      name: o.stats.real.label,
-                      label: o.proceeds(formatMoney(totals.realizedProceeds)),
-                    }
+      <div className="flex flex-col gap-3 empty:hidden">
+        <ExcludedNotice
+          excluded={truncated}
+          text={(e, amount) =>
+            o.truncated({
+              ...notice,
+              day: formatCalendarDate(e.firstDay),
+              count: e.count,
+              amount,
+            })
+          }
+        />
+        <ExcludedNotice
+          excluded={stale}
+          text={(e, amount) =>
+            o.stale({
+              ...notice,
+              day: formatCalendarDate(e.lastDay),
+              count: e.count,
+              amount,
+            })
+          }
+        />
+        <ExcludedNotice
+          excluded={gaps}
+          text={(e, amount) => o.gaps({ ...notice, count: e.count, amount })}
+        />
+        {unpriced.length > 0 && (
+          <Explainer tone="notice">{o.unpriced(unpriced.join(", "))}</Explainer>
+        )}
+        <UnratedNotice unrated={unrated} />
+      </div>
+
+      <Section
+        title={
+          <span className="flex items-center gap-1.5">
+            {o.table.title}
+            <InfoHint
+              size={18}
+              name={o.table.noteTitle}
+              label={
+                <>
+                  <span>{o.table.note}</span>
+                  <span className="text-muted">{o.nominal}</span>
+                </>
               }
             />
-            <StatTile
-              label={o.stats.benchmark.label}
-              sub={o.stats.benchmark.sub}
-              value={formatMoney(totals.benchmarkValue)}
-            />
-            <StatTile
-              label={o.stats.difference.label}
-              sub={o.stats.difference.sub}
-              value={formatSignedMoney(totals.difference).text}
-              valueClass={signClass(totals.difference)}
-            />
-          </div>
-
-          <div
-            className="mb-4 grid gap-3"
-            style={{
-              gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
-            }}
-          >
-            <StatTile
-              label={o.stats.realMwr.label}
-              sub={
-                totals.realMwr === null
-                  ? o.stats.unavailable
-                  : o.stats.realMwr.sub
-              }
-              value={signedPercent(formatPercent, totals.realMwr)}
-              valueClass={signClass(totals.realMwr)}
-            />
-            <StatTile
-              label={o.stats.benchmarkMwr.label}
-              sub={
-                totals.benchmarkMwr === null
-                  ? o.stats.unavailable
-                  : o.stats.benchmarkMwr.sub
-              }
-              value={signedPercent(formatPercent, totals.benchmarkMwr)}
-              valueClass={signClass(totals.benchmarkMwr)}
-            />
-            <StatTile
-              label={o.stats.mwrDifference.label}
-              sub={
-                totals.mwrDifference === null
-                  ? o.stats.unavailable
-                  : o.stats.mwrDifference.sub
-              }
-              value={signedPercent(formatPercent, totals.mwrDifference)}
-              valueClass={signClass(totals.mwrDifference)}
-            />
-          </div>
-
-          <ExcludedNotice
-            excluded={truncated}
-            text={(e, amount) =>
-              o.truncated({
-                ...notice,
-                day: formatCalendarDate(e.firstDay),
-                count: e.count,
-                amount,
-              })
-            }
-          />
-          <ExcludedNotice
-            excluded={stale}
-            text={(e, amount) =>
-              o.stale({
-                ...notice,
-                day: formatCalendarDate(e.lastDay),
-                count: e.count,
-                amount,
-              })
-            }
-          />
-          <ExcludedNotice
-            excluded={gaps}
-            text={(e, amount) => o.gaps({ ...notice, count: e.count, amount })}
-          />
-          {unpriced.length > 0 && (
-            <Explainer tone="notice" className="mt-2">
-              {o.unpriced(unpriced.join(", "))}
-            </Explainer>
-          )}
-          <UnratedNotice unrated={unrated} className="mt-2" />
-
-          <Card className="mt-4">
-            <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-gutter py-4">
-              <div className="flex items-center gap-1.5">
-                <h2 className="text-[14px] font-semibold">{o.table.title}</h2>
-                <InfoHint
-                  size={18}
-                  name={o.table.noteTitle}
-                  label={
-                    <>
-                      <span>{o.table.note}</span>
-                      <span className="text-muted">{o.nominal}</span>
-                    </>
-                  }
-                />
-              </div>
-              <span className="font-mono text-[13px]">
-                <SignedMoney value={totals.difference} />
-              </span>
-            </div>
-            <OpportunityTable rows={rows} />
-          </Card>
-        </>
-      )}
+          </span>
+        }
+        label={o.table.title}
+        actions={
+          <span className="font-mono text-[14px]">
+            <SignedMoney value={totals.difference} />
+          </span>
+        }
+      >
+        <OpportunityTable rows={rows} />
+      </Section>
     </>
   );
 }

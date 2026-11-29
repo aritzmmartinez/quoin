@@ -1,12 +1,17 @@
-import { ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 import { InfoHint } from "./Hint";
+import { Icon } from "./icons";
 
 const TONE = {
-  raised: "rounded-card border-border bg-surface",
-  inset: "rounded-xl border-border-subtle bg-bg",
+  raised: "border-t border-border-subtle pt-6",
+  inset: "",
+} as const;
+
+const SIZE = {
+  md: "text-[20px]",
+  lg: "text-[28px] font-light",
 } as const;
 
 interface Common {
@@ -16,6 +21,7 @@ interface Common {
   valueClass?: string;
   subClass?: string;
   tone?: keyof typeof TONE;
+  size?: keyof typeof SIZE;
 }
 
 type Props = Common &
@@ -30,41 +36,39 @@ export function StatTile({
   sub,
   valueClass = "",
   subClass = "",
-  tone = "raised",
+  tone = "inset",
+  size = "md",
   to,
   hint,
 }: Props) {
   const body = (
     <>
-      <div className="flex items-center gap-1.5">
-        <span className="text-[12px] leading-none text-muted">{label}</span>
+      <div className="flex min-h-4.5 items-center gap-1.5">
+        <span className="text-[12px] leading-none text-muted transition-colors group-hover:text-body">
+          {label}
+        </span>
         {hint && <InfoHint size={18} name={hint.name} label={hint.label} />}
+        {to && <Icon.open size={14} className="text-muted" />}
       </div>
       <div
-        className={`font-mono text-[20px] font-semibold leading-none tracking-tight ${valueClass}`}
+        className={`font-mono leading-none tracking-tight ${SIZE[size]} ${valueClass}`}
       >
         {value}
       </div>
       {sub && (
-        <div className={`text-[11px] leading-snug text-muted ${subClass}`}>
+        <div className={`text-[12px] leading-snug text-muted ${subClass}`}>
           {sub}
         </div>
       )}
     </>
   );
 
-  const shell = `relative flex min-w-0 flex-col gap-2 border p-4 ${TONE[tone]}`;
+  const shell = `flex min-w-0 flex-col gap-2 ${TONE[tone]}`;
 
   if (!to) return <div className={shell}>{body}</div>;
 
   return (
-    <Link to={to} className={`${shell} transition-colors hover:border-faint`}>
-      <ArrowUpRight
-        size={12}
-        strokeWidth={1.75}
-        aria-hidden
-        className="absolute right-4 top-4 text-faint"
-      />
+    <Link to={to} className={`group ${shell}`}>
       {body}
     </Link>
   );

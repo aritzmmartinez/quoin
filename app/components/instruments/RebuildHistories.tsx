@@ -1,4 +1,3 @@
-import { RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useRevalidator } from "react-router";
 import { toast } from "sonner";
@@ -6,7 +5,8 @@ import { toast } from "sonner";
 import { inTurn, rangeSince, useCopy } from "~/lib";
 import { postIngest } from "../ingest/api";
 import { Button } from "../ui/Button";
-import { Modal } from "../ui/Modal";
+import { Icon } from "../ui/icons";
+import { Modal, ModalActions } from "../ui/Modal";
 
 export interface RebuildTarget {
   id: string;
@@ -108,36 +108,34 @@ export function RebuildHistories({
 
   return (
     <>
-      <Button
-        size="sm"
-        onClick={() => dialog.current?.showModal()}
-        disabled={busy}
-      >
-        <RefreshCw
-          size={13}
-          strokeWidth={1.75}
-          aria-hidden
-          className={busy ? "animate-spin" : undefined}
-        />
+      <Button onClick={() => dialog.current?.showModal()} disabled={busy}>
+        <Icon.sync size={16} className={busy ? "animate-spin" : undefined} />
         {copy.rebuild}
       </Button>
 
-      <Modal ref={dialog} title={copy.rebuild}>
-        <div className="py-4 text-[13px]">
-          <p className="text-body">{copy.rebuildConfirm(targets.length)}</p>
-          <div className="mt-4 flex justify-end gap-2">
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => dialog.current?.close()}
-            >
+      <Modal
+        ref={dialog}
+        title={copy.rebuild}
+        width="sm"
+        icon={
+          <span className="flex size-13 items-center justify-center rounded-full bg-negative/12 text-negative">
+            <Icon.sync size={24} />
+          </span>
+        }
+        footer={
+          <ModalActions>
+            <Button variant="ghost" onClick={() => dialog.current?.close()}>
               {copy.cancel}
             </Button>
-            <Button size="sm" variant="primary" onClick={() => void run()}>
+            <Button variant="danger" onClick={() => void run()}>
               {copy.confirm}
             </Button>
-          </div>
-        </div>
+          </ModalActions>
+        }
+      >
+        <p className="text-[14px] leading-relaxed text-body">
+          {copy.rebuildConfirm(targets.length)}
+        </p>
       </Modal>
     </>
   );

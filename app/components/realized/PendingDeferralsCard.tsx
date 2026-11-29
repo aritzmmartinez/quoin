@@ -2,11 +2,13 @@ import { useState } from "react";
 
 import { type TaxPendingGroup, useCopy, useFormat } from "~/lib";
 
-import { Card } from "../ui/Card";
+import { Section } from "../ui/Section";
 import {
   TABLE_CELLS,
   TABLE_DIVIDER,
   TABLE_HEAD,
+  TABLE_HOVER,
+  TABLE_MONO,
   TABLE_NUM,
   TABLE_SCROLL,
 } from "../ui/table";
@@ -29,11 +31,10 @@ export function PendingDeferralsCard({
   const copy = useCopy().realized.fiscal;
 
   return (
-    <Card>
-      <div className="border-b border-border px-gutter py-4">
-        <h2 className="text-[14px] font-semibold">{copy.pendingTitle(year)}</h2>
-        <p className="mt-1 text-[11.5px] text-muted">{copy.pendingBody(citation)}</p>
-      </div>
+    <Section title={copy.pendingTitle(year)} label={copy.pendingTitle(year)}>
+      <p className="text-[13px] leading-relaxed text-muted">
+        {copy.pendingBody(citation)}
+      </p>
       <div className={TABLE_SCROLL}>
         <div className={TAX_PENDING_MIN_WIDTH}>
           <div role="row" className={`${TABLE_HEAD} ${TAX_PENDING_GROUP_GRID}`}>
@@ -54,7 +55,7 @@ export function PendingDeferralsCard({
           </ul>
         </div>
       </div>
-    </Card>
+    </Section>
   );
 }
 
@@ -70,14 +71,14 @@ function PendingGroupItem({ group }: { group: TaxPendingGroup }) {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label={open ? copy.collapse : copy.expand}
-        className={`${TABLE_CELLS} ${TAX_PENDING_GROUP_GRID} min-h-11 w-full text-left text-[12.5px] hover:bg-surface-2`}
+        className={`${TABLE_CELLS} ${TABLE_HOVER} ${TAX_PENDING_GROUP_GRID} w-full text-left`}
       >
-        <span className="font-mono">{formatInstant(group.saleT)}</span>
+        <span className={TABLE_MONO}>{formatInstant(group.saleT)}</span>
         <span className="truncate">{group.name}</span>
         <span className="text-right text-muted">
           {copy.acquisitionsCount(group.acquisitions.length)}
         </span>
-        <span className={`${TABLE_NUM} text-right`}>
+        <span className={`${TABLE_NUM}`}>
           <DeferredAmount value={group.amount} />
         </span>
         <span aria-hidden="true" className="justify-self-end text-muted">
@@ -86,9 +87,9 @@ function PendingGroupItem({ group }: { group: TaxPendingGroup }) {
       </button>
 
       {open && (
-        <div className="border-t border-border-subtle bg-surface-2 px-gutter py-3">
+        <div className="mb-3 rounded-[18px] bg-surface-2 px-gutter py-4">
           <div
-            className={`grid ${TAX_PENDING_DETAIL_GRID} gap-2 pb-1 text-[11px] font-medium text-muted`}
+            className={`grid ${TAX_PENDING_DETAIL_GRID} gap-2 pb-1 text-[12px] text-muted`}
           >
             <span>{copy.pendingDetailColumns.acquiredAt}</span>
             <span className="text-right">
@@ -103,7 +104,7 @@ function PendingGroupItem({ group }: { group: TaxPendingGroup }) {
               <span className="font-mono">
                 {formatInstant(acquisition.acquiredAt)}
               </span>
-              <span className={`${TABLE_NUM} text-right`}>
+              <span className={`${TABLE_NUM}`}>
                 <DeferredAmount value={acquisition.amount} />
               </span>
             </div>

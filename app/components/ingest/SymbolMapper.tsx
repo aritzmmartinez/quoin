@@ -26,6 +26,7 @@ export function SymbolMapper({
   onSave,
   onVerify,
   redownload,
+  wide = false,
 }: {
   instrumentId: string;
   stored: string | null;
@@ -39,6 +40,7 @@ export function SymbolMapper({
     label: (symbol: string) => string;
     run: (symbol: string) => void;
   };
+  wide?: boolean;
 }) {
   const t = useCopy();
   const copy = t.ingest.map;
@@ -68,7 +70,9 @@ export function SymbolMapper({
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div
+        className={`flex items-center gap-2 ${wide ? "" : "flex-wrap"}`}
+      >
         <input
           value={state.symbol}
           onChange={(event) =>
@@ -83,16 +87,20 @@ export function SymbolMapper({
           placeholder={copy.placeholder}
           aria-label={copy.placeholder}
           spellCheck={false}
-          className="w-44 rounded-md border border-border bg-surface px-2 py-1.5 font-mono text-[12px]"
+          className={`rounded-full border border-border bg-transparent px-4 font-mono text-text outline-none focus:border-muted ${
+            wide ? "h-11 min-w-0 flex-1 text-[14px]" : "h-9 w-48 text-[13px]"
+          }`}
         />
         <Button
-          size="sm"
+          size={wide ? "lg" : "sm"}
           onClick={() => void verify()}
           disabled={!canVerify(state) || disabled}
         >
           {state.busy === "check" ? copy.verifying : copy.verify}
         </Button>
-        {redownload && stored !== null && symbol === stored ? (
+        {wide && symbol === stored ? null : redownload &&
+          stored !== null &&
+          symbol === stored ? (
           <Button
             size="sm"
             onClick={() => redownload.run(stored)}
@@ -102,14 +110,14 @@ export function SymbolMapper({
           </Button>
         ) : (
           <Button
-            size="sm"
+            size={wide ? "lg" : "sm"}
             onClick={() => void save()}
             disabled={!canSave(state, stored) || disabled}
           >
             {state.busy === "save" ? copy.saving : saveLabel}
           </Button>
         )}
-        {!redownload && stored !== null && stored === symbol && (
+        {!redownload && !wide && stored !== null && stored === symbol && (
           <span className="text-[12px] text-positive">{copy.saved}</span>
         )}
       </div>
@@ -144,8 +152,8 @@ function CheckDetail({
   const value = formatAmount(check.impliedValue, check.currency);
 
   return (
-    <div className="mt-2 rounded-md border border-border bg-surface-2 px-3 py-2 text-[12px]">
-      {check.name && <p className="mb-1 font-semibold">{check.name}</p>}
+    <div className="mt-3 rounded-[18px] bg-surface-2 px-4 py-3 text-[13px]">
+      {check.name && <p className="mb-1 text-text">{check.name}</p>}
       <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
         <span className="text-muted">
           {copy.price}{" "}

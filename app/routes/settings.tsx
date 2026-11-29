@@ -1,16 +1,4 @@
 import type { ReactNode } from "react";
-import {
-  ArrowLeftRight,
-  Bitcoin,
-  ChartLine,
-  Coins,
-  Gauge,
-  Globe,
-  Landmark,
-  Moon,
-  Percent,
-  TrendingUp,
-} from "lucide-react";
 
 import type { Route } from "./+types/settings";
 
@@ -69,11 +57,11 @@ export async function loader({ request }: Route.LoaderArgs) {
   const prices = new PrismaPriceRepository();
   const [instruments, events, latest, { calendarZone, residence }] =
     await Promise.all([
-    new PrismaInstrumentRepository().list(),
-    new PrismaLedgerRepository().list(),
-    prices.latest(),
-    loadResidence(),
-  ]);
+      new PrismaInstrumentRepository().list(),
+      new PrismaLedgerRepository().list(),
+      prices.latest(),
+      loadResidence(),
+    ]);
 
   const currencies = [...new Set([...latest.values()].map((s) => s.currency))];
   const [book, starts] = await Promise.all([
@@ -138,20 +126,15 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
   const rates = useFxRefresh();
 
   return (
-    <div className="flex flex-col">
-      <Section title={s.appearance.title} desc={s.appearance.desc} first>
-        <Row
-          icon={Moon}
-          label={s.appearance.theme.label}
-          hint={s.appearance.theme.hint}
-        >
+    <div className="flex flex-col gap-12">
+      <Section title={s.appearance.title} desc={s.appearance.desc}>
+        <Row label={s.appearance.theme.label} hint={s.appearance.theme.hint}>
           <ThemeSetting />
         </Row>
       </Section>
 
       <Section title={s.preferences.title} desc={s.preferences.desc}>
         <Row
-          icon={Coins}
           label={s.preferences.currency.label}
           hint={s.preferences.currency.hint}
           soon={s.soon}
@@ -164,21 +147,20 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
             disabled
           />
         </Row>
-        <Row icon={Globe} label={s.preferences.language.label}>
+        <Row label={s.preferences.language.label}>
           <LocaleSetting />
         </Row>
       </Section>
 
       <Section title={s.tax.title} desc={s.tax.desc}>
         <Row
-          icon={Landmark}
           label={s.tax.residence.label}
           detail={
             <>
-              <span className="text-[11px] text-muted">
+              <span className="text-[12px] leading-relaxed text-muted">
                 {s.tax.residence.help}
               </span>
-              <span className="text-[11px] text-muted">
+              <span className="text-[12px] text-muted">
                 {s.tax.residence.ceutaMelilla}
               </span>
             </>
@@ -190,14 +172,12 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
 
       <Section title={s.portfolio.title} desc={s.portfolio.desc}>
         <Row
-          icon={Gauge}
           label={s.portfolio.threshold.label}
           hint={s.portfolio.threshold.hint}
         >
           <ThresholdSetting threshold={threshold} />
         </Row>
         <Row
-          icon={TrendingUp}
           label={s.portfolio.benchmark.label}
           hint={s.portfolio.benchmark.hint}
         >
@@ -207,7 +187,6 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
 
       <Section title={d.title} desc={d.desc}>
         <ExternalDataSource
-          icon={ChartLine}
           label={d.prices.label}
           hint={d.prices.hint}
           status={external.prices.YAHOO.status}
@@ -215,7 +194,6 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
           busy={prices.busy}
         />
         <ExternalDataSource
-          icon={Bitcoin}
           label={d.cryptoPrices.label}
           hint={d.cryptoPrices.hint}
           status={external.prices.KRAKEN.status}
@@ -223,7 +201,6 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
           busy={cryptoPrices.busy}
         />
         <ExternalDataSource
-          icon={Percent}
           label={d.inflation.label}
           hint={d.inflation.hint}
           status={external.inflation}
@@ -231,7 +208,6 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
           busy={inflation.busy}
         />
         <ExternalDataSource
-          icon={ArrowLeftRight}
           label={d.rates.label}
           hint={d.rates.hint}
           status={external.rates}
@@ -251,29 +227,21 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
 function Section({
   title,
   desc,
-  first = false,
   children,
 }: {
   title: string;
   desc: string;
-  first?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section
-      className={`grid items-start gap-x-8 gap-y-6 py-6 ${first ? "" : "border-t border-border-subtle"}`}
-      style={{
-        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 380px), 1fr))",
-      }}
-    >
+    <section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,320px),1fr))] items-start gap-x-12 gap-y-4 border-t border-border-subtle pt-6">
       <div className="flex flex-col gap-2">
-        <h2 className="text-[14px] font-semibold leading-tight">{title}</h2>
-        <p className="text-[12px] leading-relaxed text-muted">{desc}</p>
+        <h2 className="text-[18px] font-medium tracking-tight">{title}</h2>
+        <p className="max-w-[48ch] text-[13px] leading-relaxed text-muted">
+          {desc}
+        </p>
       </div>
-
-      <div className="min-w-0 rounded-card border border-border bg-surface">
-        {children}
-      </div>
+      <div className="min-w-0">{children}</div>
     </section>
   );
 }

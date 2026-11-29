@@ -21,7 +21,7 @@ export function StepperNav({
 }) {
   const t = useCopy();
   return (
-    <div className="mt-6 flex items-center justify-between gap-2 border-t border-border pt-4">
+    <div className="-mx-7 -mb-6 flex items-center justify-between gap-2 border-t border-border-subtle px-7 py-4">
       <Button
         variant="ghost"
         onClick={onPrevious}

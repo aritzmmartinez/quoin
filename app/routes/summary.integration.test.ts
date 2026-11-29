@@ -118,7 +118,6 @@ describe("summary loader with an open unpriced position", () => {
     expect(d.summary.pricedCost).toBe("1000");
     expect(d.summary.openCost).toBe("11000");
     expect(d.summary.totalValue).toBe("1200");
-    expect(d.totalContributed).toBe("11000");
   });
 
   it("draws the line over the priced position alone", async () => {

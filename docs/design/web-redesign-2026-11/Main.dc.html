@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Quoin · Resumen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0a0a0b}
+a{color:#c9c9cf;text-decoration:none}a:hover{color:#ffffff}
+.mono{font-family:'Geist Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.muted{color:#8b8b93}.pos{color:#00d68f}.neg{color:#ff4757}.r{text-align:right}
+.card{border-top:1px solid #1f1f24;padding:22px 0 0;box-sizing:border-box;min-width:0;display:flex;flex-direction:column;gap:18px}
+.h2{margin:0;font-size:18px;font-weight:500}
+.pill{height:36px;padding:0 16px;border-radius:999px;border:1px solid #26262a;background:transparent;color:#c9c9cf;font:inherit;font-size:13px;display:inline-flex;align-items:center;gap:8px;box-sizing:border-box}
+.pill-on{background:#f2f2f4;color:#0a0a0b;border-color:#f2f2f4;font-weight:500}
+.seg{display:inline-flex;padding:4px;border-radius:999px;background:#0a0a0b;border:1px solid #1f1f24}
+.seg button{height:30px;padding:0 13px;border-radius:999px;border:none;background:transparent;color:#8b8b93;font:inherit;font-size:13px}
+.seg .on{background:#f2f2f4;color:#0a0a0b;font-weight:500}
+.hatch{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 1px,transparent 1px 8px)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{font-weight:400;font-size:12px;color:#8b8b93;text-align:left;padding:8px 14px 8px 0}
+.tbl td{border-top:1px solid #1f1f24;padding:13px 14px 13px 0}
+.av{width:36px;height:36px;border-radius:999px;background:#1a1a1e;border:1px solid #26262a;display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:#c9c9cf;flex:none}
+.lbl{font-size:12px;color:#8b8b93}
+.tile{border-radius:12px}
+.cols{display:flex;flex-wrap:wrap;gap:44px 48px}.cols>*{flex:1 1 300px;min-width:0}.cols>.s2{flex:2 1 620px}.cols>.s3{flex:1 1 100%}
+.cols4{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:32px 40px}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0a0a0b; color: #ffffff; font-family: 'Geist', ui-sans-serif, system-ui, sans-serif; display: flex; flex-wrap: wrap">
+<dc-import name="Sidebar" active="resumen" hint-size="264px,900px"></dc-import>
+<main style="flex: 999 1 560px; min-width: 0; padding: 28px 40px 48px 32px; box-sizing: border-box">
+<div style="max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 44px">
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 400; letter-spacing: -0.01em">Resumen</h1>
+<span class="muted" style="font-size: 13px">Sincronizado con el móvil hace 2 min · Bizkaia</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<span class="pill"><span style="width: 7px; height: 7px; border-radius: 999px; background: #00d68f"></span>Precios al día</span>
+<button class="pill" aria-label="Cambiar a tema claro" style="width: 36px; padding: 0; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 14.0784C20.3003 14.7189 18.9301 15.0821 17.4751 15.0821C12.7491 15.0821 8.91792 11.2509 8.91792 6.52485C8.91792 5.06986 9.28105 3.69968 9.92163 2.5C5.66765 3.49698 2.5 7.31513 2.5 11.8731C2.5 17.1899 6.8101 21.5 12.1269 21.5C16.6849 21.5 20.503 18.3324 21.5 14.0784Z"/></svg></button>
+<a href="Movimientos.dc.html" class="pill pill-on">Importar CSV</a>
+</div>
+</header>
+
+<section aria-label="Valor total de la cartera" style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span class="lbl" style="font-size: 13px">Valor total de la cartera</span>
+<div style="display: flex; align-items: baseline; gap: 2px"><span style="font-size: 72px; font-weight: 200; letter-spacing: -0.03em; line-height: 1">48.215</span><span class="muted" style="font-size: 36px; font-weight: 200">,40 €</span></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 14px"><span class="mono pos">+6.204,18 €</span><span class="mono pos" style="height: 24px; padding: 0 10px; border-radius: 999px; background: rgba(0,214,143,.12); display: inline-flex; align-items: center">+14,8 %</span><span class="muted">desde el inicio</span></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 32px; flex: 1 1 420px; max-width: 560px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Coste</span><span class="mono" style="font-size: 20px">42.011,22 €</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">TWR anual</span><span class="mono" style="font-size: 20px">12,3 %</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">MWR / TIR anual</span><span class="mono" style="font-size: 20px">13,1 %</span></div>
+</div>
+</section>
+
+<nav aria-label="Más vistas del resumen" style="display: flex; flex-wrap: wrap; gap: 8px">
+<a href="Realizado.dc.html" class="pill">Realizado y fiscal <span class="mono muted">1.245,30 €</span></a>
+<a href="CosteOportunidad.dc.html" class="pill">Coste de oportunidad <span class="mono pos">+1.113 €</span></a>
+<a href="CosteTer.dc.html" class="pill">Coste del TER <span class="mono muted">0,19 %</span></a>
+</nav>
+
+<div class="cols">
+<section class="card s2" aria-label="Evolución de la cartera" style="">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px"><h2 class="h2">Evolución de la cartera</h2><div class="muted" style="display: flex; gap: 16px; font-size: 12px"><span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 2px; background: #f2f2f4"></span>Valor</span><span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; border-top: 2px dashed #69696c"></span>Coste</span></div></div>
+<div class="seg" role="group" aria-label="Periodo"><button>1M</button><button>6M</button><button>1A</button><button class="on" aria-pressed="true">Todo</button></div>
+</div>
+<div class="hatch" style="position: relative; border-radius: 18px; height: 260px; overflow: hidden">
+<svg viewBox="0 0 800 220" preserveAspectRatio="none" style="position: absolute; left: 0; top: 20px; width: 100%; height: 220px" role="img" aria-label="El valor de la cartera ha ido por encima del coste en casi todo el periodo">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2f2f4" stop-opacity=".22"/><stop offset="1" stop-color="#f2f2f4" stop-opacity="0"/></linearGradient></defs>
+<path d="M0.0 201.2 L13.6 202.4 L27.1 194.6 L40.7 197.6 L54.2 192.1 L67.8 189.9 L81.4 192.7 L94.9 187.2 L108.5 190.4 L122.0 186.4 L135.6 189.0 L149.2 191.2 L162.7 186.6 L176.3 174.9 L189.8 176.5 L203.4 176.2 L216.9 168.6 L230.5 155.7 L244.1 149.4 L257.6 146.6 L271.2 133.5 L284.7 137.8 L298.3 127.3 L311.9 127.5 L325.4 129.6 L339.0 132.1 L352.5 131.0 L366.1 120.8 L379.7 122.6 L393.2 117.1 L406.8 110.1 L420.3 108.2 L433.9 103.3 L447.5 107.3 L461.0 111.2 L474.6 112.2 L488.1 104.0 L501.7 100.7 L515.3 99.6 L528.8 93.7 L542.4 90.4 L555.9 90.1 L569.5 80.2 L583.1 72.5 L596.6 73.3 L610.2 68.2 L623.7 64.2 L637.3 54.1 L650.8 46.4 L664.4 47.0 L678.0 35.2 L691.5 39.4 L705.1 38.1 L718.6 30.7 L732.2 33.8 L745.8 30.7 L759.3 35.8 L772.9 29.4 L786.4 21.6 L800.0 17.6 L800 220 L0 220 Z" fill="url(#g)"/>
+<path d="M0 188.4 L81.4 188.4 L81.4 173.7 L162.7 173.7 L162.7 158.9 L244.1 158.9 L244.1 144.2 L325.4 144.2 L325.4 129.4 L406.8 129.4 L406.8 114.7 L488.1 114.7 L488.1 99.9 L569.5 99.9 L569.5 85.2 L650.8 85.2 L650.8 70.4 L732.2 70.4 L732.2 55.7 L800 55.7" fill="none" stroke="#69696c" stroke-width="1.5" stroke-dasharray="5 5" vector-effect="non-scaling-stroke"/>
+<path d="M0.0 201.2 L13.6 202.4 L27.1 194.6 L40.7 197.6 L54.2 192.1 L67.8 189.9 L81.4 192.7 L94.9 187.2 L108.5 190.4 L122.0 186.4 L135.6 189.0 L149.2 191.2 L162.7 186.6 L176.3 174.9 L189.8 176.5 L203.4 176.2 L216.9 168.6 L230.5 155.7 L244.1 149.4 L257.6 146.6 L271.2 133.5 L284.7 137.8 L298.3 127.3 L311.9 127.5 L325.4 129.6 L339.0 132.1 L352.5 131.0 L366.1 120.8 L379.7 122.6 L393.2 117.1 L406.8 110.1 L420.3 108.2 L433.9 103.3 L447.5 107.3 L461.0 111.2 L474.6 112.2 L488.1 104.0 L501.7 100.7 L515.3 99.6 L528.8 93.7 L542.4 90.4 L555.9 90.1 L569.5 80.2 L583.1 72.5 L596.6 73.3 L610.2 68.2 L623.7 64.2 L637.3 54.1 L650.8 46.4 L664.4 47.0 L678.0 35.2 L691.5 39.4 L705.1 38.1 L718.6 30.7 L732.2 33.8 L745.8 30.7 L759.3 35.8 L772.9 29.4 L786.4 21.6 L800.0 17.6" fill="none" stroke="#f2f2f4" stroke-width="2" vector-effect="non-scaling-stroke"/>
+<line x1="555.9" y1="0" x2="555.9" y2="220" stroke="#8b8b93" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>
+</svg>
+<div class="mono" aria-hidden="true" style="position: absolute; inset: 20px auto 20px 12px; display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; color: #8b8b93; pointer-events: none"><span>50.000 €</span><span>40.000 €</span><span>30.000 €</span><span>20.000 €</span></div>
+<div style="position: absolute; left: calc(69.5% - 80px); top: 26px; background: #26262a; border: 1px solid #3a3a40; border-radius: 14px; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; min-width: 140px">
+<span class="lbl" style="font-size: 11px">12 mar 2026</span><span class="mono" style="font-size: 15px">39.880,12 €</span><span class="mono lbl" style="font-size: 11px">Coste 36.410,00 €</span>
+</div>
+</div>
+<div class="mono" style="display: flex; justify-content: space-between; font-size: 11px; color: #8b8b93"><span>2023</span><span>2024</span><span>2025</span><span>2026</span></div>
+</section>
+
+<section class="card" aria-label="Asignación">
+<div style="display: flex; align-items: center; justify-content: space-between"><h2 class="h2">Asignación</h2><a href="Asignacion.dc.html" class="pill" aria-label="Ver asignación" style="width: 36px; padding: 0; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6.65032C9 6.65032 15.9383 6.10759 16.9154 7.08463C17.8924 8.06167 17.3496 15 17.3496 15M16.5 7.5L6.5 17.5"/></svg></a></div>
+<div style="display: flex; height: 130px; gap: 6px"><div style="flex: 62; border-radius: 16px; background: #f2f2f4"></div><div style="flex: 22; border-radius: 16px; background: #a8a8ac"></div><div style="flex: 11; border-radius: 16px; background: #7a7a7f"></div><div class="hatch" style="flex: 5; border-radius: 16px; background-color: #69696c; box-shadow: inset 0 0 0 1px #8b8b93"></div></div>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; font-size: 14px">
+<li style="display: flex; align-items: center; gap: 10px"><span style="width: 10px; height: 10px; border-radius: 999px; background: #f2f2f4"></span><span style="flex: 1; color: #c9c9cf">Renta variable</span><span class="mono">62 %</span></li>
+<li style="display: flex; align-items: center; gap: 10px"><span style="width: 10px; height: 10px; border-radius: 999px; background: #a8a8ac"></span><span style="flex: 1; color: #c9c9cf">Renta fija</span><span class="mono">22 %</span></li>
+<li style="display: flex; align-items: center; gap: 10px"><span style="width: 10px; height: 10px; border-radius: 999px; background: #7a7a7f"></span><span style="flex: 1; color: #c9c9cf">Cripto</span><span class="mono">11 %</span></li>
+<li style="display: flex; align-items: center; gap: 10px"><span class="hatch" style="width: 10px; height: 10px; border-radius: 999px; background-color: #69696c; box-shadow: inset 0 0 0 1px #8b8b93"></span><span style="flex: 1; color: #c9c9cf">Materias primas</span><span class="mono">5 %</span></li>
+</ul>
+</section>
+
+<section class="card s2" aria-label="Mayores posiciones" style="gap: 8px">
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px"><h2 class="h2">Mayores posiciones</h2><a href="Cartera.dc.html" class="pill">Ver cartera</a></div>
+<div style="overflow-x: auto"><table class="tbl" style="min-width: 560px">
+<thead><tr><th>Activo</th><th class="r">Peso</th><th class="r">Valor</th><th class="r">Resultado</th></tr></thead>
+<tbody>
+<tr><td><a href="Instrumento.dc.html" style="display: flex; align-items: center; gap: 12px; color: #ffffff"><span class="av tile" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.25"/><path d="M7.6 3.7C6.6 4.6 5.8 5.2 6.4 6.2C7 7.2 6.6 8 7.2 8.8C7.6 9.4 7.4 10 8.2 10.4C9 10.8 9.6 11.2 10.2 11.8C10.6 12.2 10.4 12.8 10.8 13.4C11.4 14.4 11.6 15.6 12 16.8C12.4 17.8 12.8 18.8 13.4 19.6C14.2 18.6 14.6 17.4 15.6 16.6C16.6 15.8 17.2 14.6 17.6 13.4C17.8 12.6 17.2 12 16.2 11.8C15.2 11.6 14.4 11.4 13.6 11C12.8 10.6 12 10.8 11.6 10.2C11.4 9.6 11.8 9 12.6 9C13.4 9 13.8 8.4 14.6 7.8C15.4 7.2 16.4 7 17 6.2C17.4 5.6 17.8 5.4 18.4 5.3"/><path d="M20.6 8.5C19.6 9 19 10 19.4 11.2C19.7 12 20.4 12.6 21.1 13.4"/><path d="M3 10C4 10.2 4.8 11 5 12C5.2 13 4.6 14 3.6 15.8"/></svg></span><span style="display: flex; flex-direction: column; gap: 2px"><span>Vanguard FTSE All-World</span><span class="lbl">ETF · Renta variable</span></span></a></td><td class="mono r" style="color: #c9c9cf">38,2 %</td><td class="mono r">18.420,10 €</td><td class="mono r pos">+16,2 %</td></tr>
+<tr><td><span style="display: flex; align-items: center; gap: 12px"><span class="av tile" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.25"/><path d="M7.6 3.7C6.6 4.6 5.8 5.2 6.4 6.2C7 7.2 6.6 8 7.2 8.8C7.6 9.4 7.4 10 8.2 10.4C9 10.8 9.6 11.2 10.2 11.8C10.6 12.2 10.4 12.8 10.8 13.4C11.4 14.4 11.6 15.6 12 16.8C12.4 17.8 12.8 18.8 13.4 19.6C14.2 18.6 14.6 17.4 15.6 16.6C16.6 15.8 17.2 14.6 17.6 13.4C17.8 12.6 17.2 12 16.2 11.8C15.2 11.6 14.4 11.4 13.6 11C12.8 10.6 12 10.8 11.6 10.2C11.4 9.6 11.8 9 12.6 9C13.4 9 13.8 8.4 14.6 7.8C15.4 7.2 16.4 7 17 6.2C17.4 5.6 17.8 5.4 18.4 5.3"/><path d="M20.6 8.5C19.6 9 19 10 19.4 11.2C19.7 12 20.4 12.6 21.1 13.4"/><path d="M3 10C4 10.2 4.8 11 5 12C5.2 13 4.6 14 3.6 15.8"/></svg></span><span style="display: flex; flex-direction: column; gap: 2px"><span>iShares Core MSCI EM IMI</span><span class="lbl">ETF · Renta variable</span></span></span></td><td class="mono r" style="color: #c9c9cf">12,7 %</td><td class="mono r">6.110,55 €</td><td class="mono r pos">+8,4 %</td></tr>
+<tr><td><span style="display: flex; align-items: center; gap: 12px"><span class="av tile" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 22C7.49306 22 5.48959 22 4.2448 20.5355C3 19.0711 3 16.714 3 12C3 7.28596 3 4.92893 4.2448 3.46447C5.48959 2 7.49306 2 11.5 2C15.5069 2 17.5104 2 18.7552 3.46447C19.7572 4.64332 19.9527 6.40054 19.9908 9.5"/><path d="M8 8H15M8 13H11"/><path d="M19.6092 18.1054C20.4521 17.4918 21 16.4974 21 15.375C21 13.511 19.489 12 17.625 12H17.375C15.511 12 14 13.511 14 15.375C14 16.4974 14.5479 17.4918 15.3908 18.1054M19.6092 18.1054C19.0523 18.5108 18.3666 18.75 17.625 18.75H17.375C16.6334 18.75 15.9477 18.5108 15.3908 18.1054M19.6092 18.1054L20.192 19.9404C20.4143 20.6403 20.5255 20.9903 20.4951 21.2082C20.4318 21.6617 20.0619 21.9984 19.6252 22C19.4154 22.0008 19.101 21.8358 18.4723 21.5059C18.2027 21.3644 18.0679 21.2936 17.93 21.252C17.649 21.1673 17.351 21.1673 17.07 21.252C16.9321 21.2936 16.7973 21.3644 16.5277 21.5059C15.899 21.8358 15.5846 22.0008 15.3748 22C14.9381 21.9984 14.5682 21.6617 14.5049 21.2082C14.4745 20.9903 14.5857 20.6403 14.808 19.9404L15.3908 18.1054"/></svg></span><span style="display: flex; flex-direction: column; gap: 2px"><span>Vanguard EUR Corporate Bond</span><span class="lbl">ETF · Renta fija</span></span></span></td><td class="mono r" style="color: #c9c9cf">12,5 %</td><td class="mono r">6.020,00 €</td><td class="mono r neg">−0,6 %</td></tr>
+<tr><td><span style="display: flex; align-items: center; gap: 12px"><span class="av" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.25"/><path d="M8.64 12H13.34M8.64 12V8.97C8.64 8.44 8.64 8.18 8.8 8.02C8.97 7.85 9.23 7.85 9.76 7.85H13.34C14.46 7.85 15.36 8.78 15.36 9.93C15.36 11.07 14.46 12 13.34 12M8.64 12V15.03C8.64 15.56 8.64 15.82 8.8 15.98C8.97 16.15 9.23 16.15 9.76 16.15H13.34C14.46 16.15 15.36 15.22 15.36 14.07C15.36 12.93 14.46 12 13.34 12M10.31 7.85V6.4M10.31 17.6V16.15M13.01 7.85V6.4M13.01 17.6V16.15"/></svg></span><span style="display: flex; flex-direction: column; gap: 2px"><span>Bitcoin</span><span class="lbl">Cripto</span></span></span></td><td class="mono r" style="color: #c9c9cf">9,0 %</td><td class="mono r">4.320,80 €</td><td class="mono r pos">+31,0 %</td></tr>
+</tbody></table></div>
+</section>
+
+<section class="card" aria-label="Realizado 2026">
+<div style="display: flex; align-items: center; justify-content: space-between"><h2 class="h2">Realizado 2026</h2><span class="pill" style="height: 26px; padding: 0 10px; font-size: 12px">Bizkaia</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Base del ahorro</span><span class="mono" style="font-size: 30px; font-weight: 300">1.245,30 €</span></div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; font-size: 13px"><span style="color: #c9c9cf">Ganancias y pérdidas</span><span class="mono">1.018,40 €</span></div>
+<div style="height: 8px; border-radius: 999px; background: #1f1f24; display: flex; overflow: hidden"><div style="width: 82%; background: #f2f2f4"></div><div style="width: 18%; background: #69696c"></div></div>
+<div style="display: flex; justify-content: space-between; font-size: 13px"><span style="color: #c9c9cf">Rendimientos del ahorro</span><span class="mono">226,90 €</span></div>
+</div>
+<div style="border-top: 1px solid #1f1f24; padding-top: 16px; display: flex; justify-content: space-between; align-items: baseline"><span class="muted" style="font-size: 13px">Cuota estimada</span><span class="mono" style="font-size: 18px">249,06 €</span></div>
+<a href="Realizado.dc.html" class="pill" style="align-self: flex-start">Ver detalle fiscal</a>
+</section>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1360}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

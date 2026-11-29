@@ -1,4 +1,3 @@
-import { ChevronDown } from "lucide-react";
 
 import type {
   Broker,
@@ -17,6 +16,7 @@ import {
   useCopy,
   useFormat,
 } from "~/lib";
+import { Icon } from "../ui/icons";
 
 function Row({
   label,
@@ -31,7 +31,7 @@ function Row({
     <div className="flex items-baseline justify-between gap-4 py-row">
       <dt className="text-[12px] text-muted">
         {label}
-        {help && <span className="block text-[11px] text-faint">{help}</span>}
+        {help && <span className="block text-[12px] text-muted">{help}</span>}
       </dt>
       <dd className="text-right text-[13px] tabular-nums">{value}</dd>
     </div>
@@ -54,13 +54,11 @@ function DiscardGroup({
   const help = pending ? copy.pendingPriceNote : copy.reasonHelp[reason];
 
   return (
-    <details open={warn} className="group mt-3 border-t border-border pt-3">
+    <details open={warn} className="group mt-3 border-t border-border-subtle pt-3">
       <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[12px] text-muted marker:content-[''] [&::-webkit-details-marker]:hidden">
-        <ChevronDown
-          size={12}
-          strokeWidth={1.75}
-          aria-hidden
-          className="shrink-0 transition-transform group-open:rotate-0 -rotate-90"
+        <Icon.chevronDown
+          size={14}
+          className="shrink-0 -rotate-90 transition-transform group-open:rotate-0"
         />
         <span className={warn ? "font-medium text-negative" : undefined}>
           {pending ? copy.pendingPrice : copy.reasons[reason]}
@@ -109,7 +107,7 @@ function DetailList({
           {row.rows?.map((other, j) => (
             <div
               key={j}
-              className="mt-1 flex justify-between gap-3 pl-4 text-faint"
+              className="mt-1 flex justify-between gap-3 pl-4 text-muted"
             >
               <span className="min-w-0 truncate">
                 {copy.sameOperation}: {rowTypeLabel(t, broker, other.type)}
@@ -136,13 +134,11 @@ function NoticeGroupItem({
   const warn = group.reason === "internal-booked-as-reward";
 
   return (
-    <details open={warn} className="group mt-3 border-t border-border pt-3">
+    <details open={warn} className="group mt-3 border-t border-border-subtle pt-3">
       <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[12px] text-muted marker:content-[''] [&::-webkit-details-marker]:hidden">
-        <ChevronDown
-          size={12}
-          strokeWidth={1.75}
-          aria-hidden
-          className="shrink-0 transition-transform group-open:rotate-0 -rotate-90"
+        <Icon.chevronDown
+          size={14}
+          className="shrink-0 -rotate-90 transition-transform group-open:rotate-0"
         />
         <span className={warn ? "font-medium text-negative" : undefined}>
           {copy.notices[group.reason]}
@@ -168,13 +164,11 @@ function ErrorList({
   const copy = t.ingest.summary;
 
   return (
-    <details open className="group mt-3 border-t border-border pt-3">
+    <details open className="group mt-3 border-t border-border-subtle pt-3">
       <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[12px] text-muted marker:content-[''] [&::-webkit-details-marker]:hidden">
-        <ChevronDown
-          size={12}
-          strokeWidth={1.75}
-          aria-hidden
-          className="shrink-0 transition-transform group-open:rotate-0 -rotate-90"
+        <Icon.chevronDown
+          size={14}
+          className="shrink-0 -rotate-90 transition-transform group-open:rotate-0"
         />
         <span className="font-medium text-negative">{copy.errors}</span>
         <span>· {copy.details(errors.length)}</span>
@@ -195,7 +189,7 @@ function ErrorList({
               </span>
             </div>
             {error.rows?.map((other, j) => (
-              <div key={j} className="mt-1 truncate pl-4 text-faint">
+              <div key={j} className="mt-1 truncate pl-4 text-muted">
                 {copy.sameOperation}: {describeRow(t, broker, other)}
               </div>
             ))}

@@ -1,10 +1,11 @@
 import type { FundOverlapPair } from "~/core/projections";
-import { useCopy, useFormat } from "~/lib";
+import { useFormat } from "~/lib";
 
-import { Card } from "../ui/Card";
+import { Hint } from "../ui/Hint";
+import { TABLE_SCROLL, TABLE_TD, TABLE_TH } from "../ui/table";
 import type { OverlapFund } from "./OverlapPanel";
 
-const MAX_INK = 0.18;
+const MAX_INK = 36;
 
 export function OverlapMatrix({
   funds,
@@ -14,8 +15,6 @@ export function OverlapMatrix({
   pairs: readonly FundOverlapPair[];
 }) {
   const { formatPercent } = useFormat();
-  const t = useCopy();
-  const copy = t.overlap;
 
   const byPair = new Map<string, string>();
   for (const pair of pairs) {
@@ -27,84 +26,65 @@ export function OverlapMatrix({
     (max, pair) => Math.max(max, Number(pair.overlap)),
     0,
   );
+  const columns = funds.slice(0, -1);
 
   return (
-    <Card className="min-w-0 p-6">
-      <p className="mb-4 text-[12.5px] text-muted">{copy.matrixHeader}</p>
-
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-130 border-collapse text-[12px]">
-          <thead>
-            <tr>
-              <th className="w-[38%] px-2 py-2 text-left font-medium text-muted">
-                &nbsp;
-              </th>
-              {funds.map((fund, index) => (
-                <th
-                  key={fund.id}
-                  scope="col"
-                  title={fund.name}
-                  className="px-2 py-2 text-right font-medium tabular-nums text-muted"
-                >
+    <div className={TABLE_SCROLL}>
+      <table className="w-full min-w-100 border-collapse tabular-nums">
+        <thead>
+          <tr>
+            <th className={TABLE_TH}>&nbsp;</th>
+            {columns.map((fund, index) => (
+              <th
+                key={fund.id}
+                scope="col"
+                className={`${TABLE_TH} w-24 text-right font-mono`}
+              >
+                <Hint label={fund.name} name={fund.name}>
                   {index + 1}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {funds.map((row, rowIndex) => (
-              <tr key={row.id} className="border-t border-border">
+                </Hint>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {funds.slice(1).map((row, at) => {
+            const rowIndex = at + 1;
+            return (
+              <tr key={row.id} className="border-t border-border-subtle">
                 <th
                   scope="row"
-                  className="max-w-0 truncate px-2 py-2 text-left font-medium"
+                  className={`${TABLE_TD} max-w-0 truncate text-left font-normal`}
                   title={row.name}
                 >
-                  <span className="tabular-nums text-muted px-2">
+                  <span className="mr-3 font-mono text-muted">
                     {rowIndex + 1}
-                  </span>{" "}
+                  </span>
                   {row.name}
                 </th>
-
-                {funds.map((column) => {
-                  const overlap =
-                    row.id === column.id
-                      ? null
-                      : (byPair.get(`${row.id}|${column.id}`) ?? null);
-
+                {columns.map((column, columnIndex) => {
+                  if (columnIndex >= rowIndex) {
+                    return <td key={column.id} className={TABLE_TD} />;
+                  }
+                  const overlap = byPair.get(`${row.id}|${column.id}`) ?? "0";
+                  const ink = peak > 0 ? (Number(overlap) / peak) * MAX_INK : 0;
                   return (
                     <td
                       key={column.id}
-                      className="relative px-2 py-2 text-right tabular-nums"
+                      className={`${TABLE_TD} text-right font-mono`}
+                      style={{
+                        background: `color-mix(in oklab, var(--color-dn-1) ${ink}%, transparent)`,
+                      }}
                     >
-                      {overlap !== null && peak > 0 && (
-                        <span
-                          aria-hidden
-                          className="absolute inset-y-px inset-x-0.5 rounded-sm"
-                          style={{
-                            background: "var(--color-text)",
-                            opacity: (Number(overlap) / peak) * MAX_INK,
-                          }}
-                        />
-                      )}
-                      <span
-                        className={`relative ${overlap === null ? "text-muted" : ""}`}
-                      >
-                        {overlap === null
-                          ? "—"
-                          : formatPercent(overlap, 1, { floorNonZero: true })}
-                      </span>
+                      {formatPercent(overlap, 1, { floorNonZero: true })}
                     </td>
                   );
                 })}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <p className="mt-4 text-[11.5px] leading-normal text-muted">
-        {copy.matrixLegend}
-      </p>
-    </Card>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }

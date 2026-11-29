@@ -1,14 +1,11 @@
-import type { LucideIcon } from "lucide-react";
-import { RefreshCw } from "lucide-react";
-
 import { useCopy, useFormat } from "~/lib";
 import type { SourceStatus } from "~/lib/external-data";
 
 import { Button } from "../ui/Button";
+import { Icon } from "../ui/icons";
 import { SettingRow } from "./SettingRow";
 
 export function ExternalDataSource({
-  icon,
   label,
   hint,
   status,
@@ -16,7 +13,6 @@ export function ExternalDataSource({
   refresh,
   busy,
 }: {
-  icon: LucideIcon;
   label: string;
   hint: string;
   status: SourceStatus;
@@ -38,11 +34,10 @@ export function ExternalDataSource({
 
   return (
     <SettingRow
-      icon={icon}
       label={label}
       hint={hint}
       detail={
-        <span className="flex flex-col gap-0.5 text-[11px] text-muted">
+        <span className="flex flex-col gap-0.5 text-[12px] text-muted">
           {status.idle ? (
             <span>{idle}</span>
           ) : (
@@ -64,13 +59,8 @@ export function ExternalDataSource({
         </span>
       }
     >
-      <Button size="sm" onClick={refresh} disabled={busy}>
-        <RefreshCw
-          size={13}
-          strokeWidth={1.75}
-          aria-hidden
-          className={busy ? "animate-spin" : undefined}
-        />
+      <Button onClick={refresh} disabled={busy}>
+        <Icon.sync size={16} className={busy ? "animate-spin" : undefined} />
         {busy ? copy.refreshing : copy.refresh}
       </Button>
     </SettingRow>

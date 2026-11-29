@@ -1,6 +1,11 @@
 import Decimal from "decimal.js";
 
-import type { Instrument, InstrumentType, Thesis } from "~/core/domain";
+import type {
+  ExposureKind,
+  Instrument,
+  InstrumentType,
+  Thesis,
+} from "~/core/domain";
 import type { MarketValue, Position, TradeMeta } from "~/core/projections";
 
 import type { Copy } from "./i18n";
@@ -10,6 +15,7 @@ export interface PortfolioRow {
   instrumentId: string;
   name: string;
   type: InstrumentType | null;
+  exposureKind: ExposureKind | null;
   thesis: Thesis;
   assetClass: string | null;
   quantity: string;
@@ -94,6 +100,7 @@ export function toPortfolioRows(
         instrumentId: p.instrumentId,
         name: instrument?.name ?? p.instrumentId,
         type: instrument?.type ?? null,
+        exposureKind: instrument?.exposureKind ?? null,
         thesis: instrument?.thesis ?? "CORE",
         assetClass: instrument?.assetClass ?? null,
         quantity: p.quantity,

@@ -1,17 +1,17 @@
 import { Link } from "react-router";
 
 const RAIL =
-  "inline-flex gap-0.5 rounded-md border border-border bg-surface p-1";
+  "inline-flex max-w-full gap-0.5 overflow-x-auto rounded-full border border-border-subtle bg-bg p-1";
 const SEGMENT =
-  "flex h-[26px] items-center rounded-sm px-2.5 text-[12px] font-medium transition-colors";
-const ACTIVE = "bg-accent text-on-accent";
+  "flex h-7.5 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[13px] transition-colors";
+const ACTIVE = "bg-accent font-medium text-on-accent";
 const IDLE = "text-muted hover:text-text";
 
-const PILLS = "flex flex-wrap gap-1";
+const PILLS = "flex flex-wrap gap-2";
 const PILL =
-  "flex h-8 items-center whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium transition-colors";
-const PILL_ACTIVE = "border-accent bg-accent text-on-accent";
-const PILL_IDLE = "border-border text-muted hover:border-faint hover:text-text";
+  "flex h-9 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-[13px] transition-colors";
+const PILL_ACTIVE = "border-accent bg-accent font-medium text-on-accent";
+const PILL_IDLE = "border-border text-body hover:bg-surface-2 hover:text-text";
 
 export interface Segment<K extends string> {
   key: K;
@@ -21,17 +21,20 @@ export interface Segment<K extends string> {
 
 export interface LinkSegment<K extends string> extends Segment<K> {
   href: string;
+  onClick?: () => void;
 }
 
 export function SegmentedLinks<K extends string>({
   label,
   segments,
   value,
+  preventScrollReset,
   className = "",
 }: {
   label: string;
   segments: readonly LinkSegment<K>[];
   value: K;
+  preventScrollReset?: boolean;
   className?: string;
 }) {
   return (
@@ -40,6 +43,8 @@ export function SegmentedLinks<K extends string>({
         <Link
           key={segment.key}
           to={segment.href}
+          onClick={segment.onClick}
+          preventScrollReset={preventScrollReset}
           title={segment.hint}
           aria-current={segment.key === value ? "page" : undefined}
           className={`${SEGMENT} ${segment.key === value ? ACTIVE : IDLE}`}

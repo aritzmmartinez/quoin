@@ -41,6 +41,8 @@ describe("toTargetRows", () => {
       {
         instrumentId: "HELD",
         name: "World ETF",
+        type: "ETF",
+        exposureKind: null,
         monthlyAmount: "300",
         weight: "0.6",
         held: true,
@@ -49,6 +51,8 @@ describe("toTargetRows", () => {
       {
         instrumentId: "KNOWN_NOT_HELD",
         name: "Sold-out ETF",
+        type: "ETF",
+        exposureKind: null,
         monthlyAmount: "75",
         weight: "0.15",
         held: false,
@@ -57,6 +61,8 @@ describe("toTargetRows", () => {
       {
         instrumentId: "NEVER_BOUGHT",
         name: "NEVER_BOUGHT",
+        type: null,
+        exposureKind: null,
         monthlyAmount: "125",
         weight: "0.25",
         held: false,

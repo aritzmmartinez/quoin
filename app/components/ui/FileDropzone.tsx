@@ -1,5 +1,6 @@
-import { UploadCloud } from "lucide-react";
 import { useId, useRef, useState } from "react";
+
+import { Icon } from "./icons";
 
 export function FileDropzone({
   accept,
@@ -48,26 +49,26 @@ export function FileDropzone({
       tabIndex={disabled ? -1 : 0}
       aria-describedby={hint ? describedBy : undefined}
       aria-disabled={disabled || undefined}
-      className={`flex flex-col items-center gap-3 rounded-card border-[1.5px] border-dashed bg-surface px-6 py-10 text-center transition-colors ${
+      className={`hatch flex flex-col items-center gap-3 rounded-dialog border border-dashed px-6 py-10 text-center transition-colors ${
         disabled
           ? "cursor-not-allowed opacity-50"
-          : "cursor-pointer hover:border-accent"
+          : "cursor-pointer hover:border-muted"
       } ${dragging ? "border-accent bg-surface-2" : "border-border"}`}
     >
-      <span className="flex size-11 items-center justify-center rounded-full bg-accent/15 text-accent">
-        <UploadCloud size={20} strokeWidth={1.5} aria-hidden />
+      <span className="flex size-12 items-center justify-center rounded-full border border-border bg-surface-2 text-body">
+        <Icon.upload size={22} />
       </span>
-      <p className="text-[14px] font-semibold leading-snug">{label}</p>
+      <p className="text-[15px] leading-snug">{label}</p>
       {hint && (
         <p
           id={describedBy}
-          className="max-w-105 text-[12px] leading-relaxed text-muted text-pretty"
+          className="max-w-105 text-[13px] leading-relaxed text-muted text-pretty"
         >
           {hint}
         </p>
       )}
       {fileName && (
-        <p className="font-mono text-[12px] text-text">{fileName}</p>
+        <p className="font-mono text-[13px] text-text">{fileName}</p>
       )}
       <input
         ref={input}

@@ -1,3 +1,9 @@
+import { useState } from "react";
+import {
+  Link,
+  type ShouldRevalidateFunctionArgs,
+  useSearchParams,
+} from "react-router";
 import { z } from "zod";
 
 import type { Route } from "./+types/instruments";
@@ -12,7 +18,18 @@ import {
   PrismaLedgerRepository,
   PrismaPriceRepository,
 } from "~/adapters/persistence";
-import { Card, InstrumentsTable, RebuildHistories } from "~/components";
+import {
+  EmptyState,
+  Icon,
+  IngestModal,
+  InstrumentsTable,
+  NoteLink,
+  Pagination,
+  RebuildHistories,
+  Section,
+  SegmentedLinks,
+} from "~/components";
+import { InstrumentEditor } from "~/components/instruments/InstrumentEditor";
 import { UnratedNotice } from "~/components/ui/UnratedNotice";
 import { today } from "~/core/calendar";
 import {
@@ -27,9 +44,21 @@ import { computeMarketValues, computePositions } from "~/core/projections";
 import {
   type Copy,
   copyFor,
+  FILTER_PARAM,
+  filterInstruments,
+  type InstrumentFilter,
+  PENDING_KINDS,
+  parseInstrumentFilter,
+  pendingCounts,
+  QUERY_PARAM,
+  viewOnlyChange,
   copyFromMatches,
   intlTag,
   needsMapping,
+  PAGE_PARAM,
+  paginate,
+  parsePage,
+  parsePageSize,
   parseLocale,
   toInstrumentListItems,
   useCopy,
@@ -46,7 +75,27 @@ export function meta({ matches }: Route.MetaArgs) {
   ];
 }
 
-export const handle = { title: (t: Copy) => t.instruments.title };
+function InstrumentsActions({ data }: { data: unknown }) {
+  const { items } = data as Awaited<ReturnType<typeof loader>>;
+  const rebuildable = items.flatMap((item) =>
+    item.quoteSymbol
+      ? [
+          {
+            id: item.id,
+            name: item.name,
+            symbol: item.quoteSymbol,
+            historyStart: item.historyStart,
+          },
+        ]
+      : [],
+  );
+  return <RebuildHistories targets={rebuildable} />;
+}
+
+export const handle = {
+  title: (t: Copy) => t.instruments.title,
+  actions: InstrumentsActions,
+};
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { jurisdiction, calendarZone } = await loadResidence();
@@ -75,7 +124,8 @@ export async function loader({ request }: Route.LoaderArgs) {
     valuation.prices,
     BASE_CURRENCY,
   );
-  const tag = intlTag(parseLocale(request.headers.get("Cookie")));
+  const cookie = request.headers.get("Cookie");
+  const tag = intlTag(parseLocale(cookie));
   const items = toInstrumentListItems(
     instruments,
     positions,
@@ -89,6 +139,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
   return {
     items,
+    pageSize: parsePageSize(new URL(request.url).searchParams, cookie),
     unmapped: needsMapping(items).length,
     unrated: unratedNames(
       valuation.unrated,
@@ -201,48 +252,164 @@ async function importHoldings(t: Copy, form: Record<string, unknown>) {
   }
 }
 
+export function shouldRevalidate({
+  currentUrl,
+  nextUrl,
+  formMethod,
+  defaultShouldRevalidate,
+}: ShouldRevalidateFunctionArgs) {
+  if (viewOnlyChange({ currentUrl, nextUrl, formMethod })) return false;
+  return defaultShouldRevalidate;
+}
+
 export default function Instruments({ loaderData }: Route.ComponentProps) {
   const t = useCopy();
-  const { items, unmapped, unrated } = loaderData;
+  const copy = t.instruments;
+  const { items, pageSize, unmapped, unrated } = loaderData;
+  const [params, setParams] = useSearchParams();
+  const [editing, setEditing] = useState<string | null>(null);
+  const filter = parseInstrumentFilter(params);
+  const query = params.get(QUERY_PARAM) ?? "";
   const coarse = items.filter((item) => item.coarseHistory);
-  const rebuildable = items.flatMap((item) =>
-    item.quoteSymbol
-      ? [
-          {
-            id: item.id,
-            name: item.name,
-            symbol: item.quoteSymbol,
-            historyStart: item.historyStart,
-          },
-        ]
-      : [],
+  const counts = pendingCounts(items);
+  const shown = paginate(
+    filterInstruments(items, filter, query),
+    parsePage(params),
+    pageSize,
   );
+  const editingItem = items.find((item) => item.id === editing);
+
+  const hrefFor = (next: InstrumentFilter): string => {
+    const p = new URLSearchParams(params);
+    p.delete(PAGE_PARAM);
+    if (next === "all") p.delete(FILTER_PARAM);
+    else p.set(FILTER_PARAM, next);
+    return `?${p.toString()}`;
+  };
+
+  const setQuery = (value: string) =>
+    setParams(
+      (prev) => {
+        const p = new URLSearchParams(prev);
+        p.delete(PAGE_PARAM);
+        if (value === "") p.delete(QUERY_PARAM);
+        else p.set(QUERY_PARAM, value);
+        return p;
+      },
+      { replace: true, preventScrollReset: true },
+    );
+
+  if (items.length === 0) {
+    return (
+      <EmptyState
+        icon={Icon.instruments}
+        title={copy.empty.title}
+        body={copy.empty.body}
+      >
+        <IngestModal variant="primary" size="md" />
+      </EmptyState>
+    );
+  }
 
   return (
     <>
-      <header className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-        <div className="space-y-2 text-[13px] text-muted">
-          <p>{t.instruments.intro}</p>
-          {coarse.length > 0 && (
-            <p>
-              {t.instruments.history.coarse(
-                coarse.length,
-                coarse.map((item) => item.name).join(", "),
-              )}
+      <div className="flex flex-col gap-2 text-[13px] leading-relaxed text-muted">
+        <div>
+          {copy.intro}{" "}
+          <NoteLink title={copy.why}>
+            <p className="text-[14px] leading-relaxed text-body">
+              {copy.whyBody}
             </p>
-          )}
-          {unmapped > 0 && <p>{t.instruments.unmappedHint(unmapped)}</p>}
+          </NoteLink>
         </div>
-        <div className="shrink-0">
-          <RebuildHistories targets={rebuildable} />
+        {coarse.length > 0 && (
+          <p>
+            {copy.history.coarse(
+              coarse.length,
+              coarse.map((item) => item.name).join(", "),
+            )}
+          </p>
+        )}
+        {unmapped > 0 && <p>{copy.unmappedHint(unmapped)}</p>}
+      </div>
+
+      <UnratedNotice unrated={unrated} />
+
+      <section
+        aria-label={copy.pending.label}
+        className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] gap-x-10 gap-y-8"
+      >
+        {PENDING_KINDS.map((kind) => {
+          const active = filter === kind;
+          return (
+            <Link
+              key={kind}
+              to={hrefFor(active ? "all" : kind)}
+              preventScrollReset
+              aria-current={active ? "true" : undefined}
+              className={`group flex flex-col gap-1.5 border-t pt-5 transition-colors ${
+                active ? "border-text" : "border-border-subtle"
+              }`}
+            >
+              <span
+                className={`text-[32px] font-extralight tabular-nums leading-none ${
+                  counts[kind] === 0 ? "text-muted" : "text-text"
+                }`}
+              >
+                {counts[kind]}
+              </span>
+              <span
+                className={`text-[14px] group-hover:text-text ${
+                  counts[kind] === 0 ? "text-muted" : "text-body"
+                }`}
+              >
+                {copy.pending[kind].label}
+              </span>
+              <span className="text-[12px] text-muted">
+                {copy.pending[kind].sub}
+              </span>
+            </Link>
+          );
+        })}
+      </section>
+
+      <Section label={t.nav.instruments}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <SegmentedLinks<InstrumentFilter>
+            label={copy.filters.label}
+            value={filter}
+            segments={(["all", "pending", "held", "closed"] as const).map(
+              (key) => ({
+                key,
+                label: copy.filters[key],
+                href: hrefFor(key),
+              }),
+            )}
+          />
+          <label className="flex h-9 items-center gap-2 rounded-full border border-border px-3.5 text-muted focus-within:border-muted">
+            <Icon.search size={16} className="shrink-0" />
+            <span className="sr-only">{copy.search}</span>
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={copy.search}
+              className="w-44 min-w-0 bg-transparent text-[13px] text-text outline-none"
+            />
+          </label>
         </div>
-      </header>
+        <InstrumentsTable items={shown.items} onOpen={setEditing} />
+        <Pagination info={shown.info} />
+        <p className="text-[12px] text-muted">{copy.rowHint}</p>
+      </Section>
 
-      <UnratedNotice unrated={unrated} className="mb-4" />
-
-      <Card className="overflow-hidden">
-        <InstrumentsTable items={items} />
-      </Card>
+      {editingItem && (
+        <InstrumentEditor
+          key={editingItem.id}
+          item={editingItem}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </>
   );
 }

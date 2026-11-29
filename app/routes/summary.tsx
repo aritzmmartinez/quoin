@@ -1,4 +1,3 @@
-import { LayoutDashboard } from "lucide-react";
 import { data } from "react-router";
 
 import type { Route } from "./+types/summary";
@@ -11,18 +10,19 @@ import {
 import {
   AllocationCard,
   BasisNotice,
-  Card,
   Explainer,
+  IngestModal,
   PortfolioEmpty,
   SetupChecklist,
   SummaryHero,
-  SummaryReturns,
   SummaryStats,
   TopPositionsCard,
   type AllocationRow,
   type TopPositionRow,
 } from "~/components";
 import { PortfolioValueChart } from "~/components/summary/PortfolioValueChart";
+import { RealizedYearCard } from "~/components/summary/RealizedYearCard";
+import { SummaryViews } from "~/components/summary/SummaryViews";
 import {
   computeAllocation,
   computeInvestedVsValueSeries,
@@ -32,15 +32,16 @@ import {
   computePortfolioSummary,
   computePositions,
   computeTopPositions,
-  computeTotalContributed,
   computeWeightedTer,
   unpricedOpenIds,
   withoutInstruments,
 } from "~/core/projections";
 import {
   allocationCategories,
+  buildTaxYearView,
   computeHeroChange,
   type Copy,
+  DASH,
   copyFor,
   copyFromMatches,
   exposureKindLabel,
@@ -58,6 +59,7 @@ import {
 
 import { UnratedNotice } from "~/components/ui/UnratedNotice";
 import { BASE_CURRENCY, type Revalue } from "~/core/domain";
+import { fiscalYearOf, today } from "~/core/calendar";
 import { historyInBase, unconvertibleInstrumentIds } from "~/core/fx";
 import { firstEventByInstrument } from "~/lib/history-start";
 import { loadOpportunityCost } from "~/lib/opportunity-cost.server";
@@ -77,10 +79,16 @@ export function meta({ matches }: Route.MetaArgs) {
   ];
 }
 
+function SummaryActions({ data }: { data: unknown }) {
+  const positions = (data as { hasPositions?: boolean } | undefined)
+    ?.hasPositions;
+  return positions ? <IngestModal variant="primary" size="md" /> : null;
+}
+
 export const handle = {
   title: (t: Copy) => t.summary.title,
-  range: true,
   basis: true,
+  actions: SummaryActions,
 };
 
 export function headers({ loaderHeaders }: Route.HeadersArgs) {
@@ -94,7 +102,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const priceRepository = new PrismaPriceRepository();
   const timing = createServerTiming();
 
-  const { jurisdiction } = await timing.time("db-settings", () =>
+  const { jurisdiction, residence } = await timing.time("db-settings", () =>
     loadResidence(),
   );
   const { zone } = jurisdiction;
@@ -138,6 +146,8 @@ export async function loader({ request }: Route.LoaderArgs) {
   ).map((row) => ({
     instrumentId: row.instrumentId,
     name: instrumentsById.get(row.instrumentId)?.name ?? row.instrumentId,
+    type: instrumentsById.get(row.instrumentId)?.type ?? "ETF",
+    exposureKind: instrumentsById.get(row.instrumentId)?.exposureKind ?? null,
     thesis: instrumentsById.get(row.instrumentId)?.thesis ?? "CORE",
     marketValue: row.marketValue,
     weight: row.weight,
@@ -213,7 +223,25 @@ export async function loader({ request }: Route.LoaderArgs) {
   return data(
     {
       summary,
-      totalContributed: computeTotalContributed(events, real.revalue),
+      hasPositions: summary.pricedCount > 0 || summary.unpricedCount > 0,
+      taxYear: timing.time("tax-year", () => {
+        const view = buildTaxYearView(
+          events,
+          instruments,
+          fiscalYearOf(now, zone),
+          jurisdiction,
+          today(zone, now),
+        );
+        return {
+          year: view.year,
+          residence,
+          empty: view.sales.length === 0 && view.savingsIncome.count === 0,
+          savingsBase: view.savingsBase,
+          gains: view.netSavingsBase,
+          income: view.savingsIncome.finalNet,
+          quota: view.quota,
+        };
+      }),
       returns: returns.period,
       ter:
         ter.coveredValue === "0"
@@ -258,7 +286,8 @@ export async function loader({ request }: Route.LoaderArgs) {
 export default function Summary({ loaderData }: Route.ComponentProps) {
   const {
     summary,
-    totalContributed,
+    hasPositions,
+    taxYear,
     returns,
     opportunity,
     ter,
@@ -272,84 +301,82 @@ export default function Summary({ loaderData }: Route.ComponentProps) {
     unrated,
   } = loaderData;
   const t = useCopy();
-  const hasPositions = summary.pricedCount > 0 || summary.unpricedCount > 0;
 
   if (!hasPositions) {
-    return (
-      <Card>
-        <PortfolioEmpty />
-      </Card>
-    );
+    return <PortfolioEmpty />;
   }
 
   if (summary.pricedCount === 0) {
     return (
-      <Card>
+      <>
+        <section className="flex flex-col gap-3">
+          <span className="text-[13px] text-muted">{t.summary.hero.label}</span>
+          <span className="font-mono text-[56px] font-extralight leading-none text-muted">
+            {DASH}
+          </span>
+        </section>
         <SetupChecklist
-          icon={LayoutDashboard}
           title={t.setup.screens.summary.title}
           body={t.setup.screens.summary.body}
           steps={[tradesStep(true), pricesStep(false)]}
         />
-      </Card>
+      </>
     );
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <BasisNotice {...real} />
+    <>
+      <div className="flex flex-col gap-3 empty:hidden">
+        <BasisNotice {...real} />
+        {noRate.length > 0 && (
+          <Explainer tone="notice">{t.common.noRateExcluded(noRate)}</Explainer>
+        )}
+        <UnratedNotice unrated={unrated} />
+      </div>
 
-      {noRate.length > 0 && (
-        <Explainer tone="notice">{t.common.noRateExcluded(noRate)}</Explainer>
-      )}
-      <UnratedNotice unrated={unrated} />
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <SummaryHero
+          totalValue={summary.totalValue}
+          changeAbs={change.abs}
+          changePct={change.pct}
+          range={range}
+          unpricedCount={summary.unpricedCount}
+          unpricedCost={summary.unpricedCost}
+          hasPositions={summary.pricedCount > 0}
+        />
+        <SummaryStats
+          openCost={summary.openCost}
+          period={returns}
+          pricedCount={summary.pricedCount}
+          openCount={summary.pricedCount + summary.unpricedCount}
+          realBasis={real.active}
+        />
+      </div>
 
-      <SummaryHero
-        totalValue={summary.totalValue}
-        changeAbs={change.abs}
-        changePct={change.pct}
-        range={range}
-        unpricedCount={summary.unpricedCount}
-        unpricedCost={summary.unpricedCost}
-        hasPositions={summary.pricedCount > 0}
-      />
-
-      <PortfolioValueChart
-        data={series}
-        unpricedCount={summary.unpricedCount}
-      />
-
-      <SummaryStats
-        openCost={summary.openCost}
-        totalContributed={totalContributed}
-        unpricedCount={summary.unpricedCount}
-        unpricedCost={summary.unpricedCost}
-        unrealizedPnL={summary.unrealizedPnL}
-        realizedPnL={summary.realizedPnL}
-        positionCount={summary.pricedCount}
+      <SummaryViews
+        realized={taxYear.savingsBase}
         opportunity={opportunity}
         ter={ter}
-        realReference={real.active ? real.reference : null}
       />
 
-      <SummaryReturns
-        period={returns}
-        pricedCount={summary.pricedCount}
-        openCount={summary.pricedCount + summary.unpricedCount}
-        realBasis={real.active}
-      />
-
-      <div
-        className="grid items-stretch gap-3"
-        style={{
-          gridTemplateColumns:
-            "repeat(auto-fit, minmax(min(100%, 420px), 1fr))",
-        }}
-      >
-        <AllocationCard rows={allocation} />
-        <TopPositionsCard rows={top} />
+      <div className="flex flex-wrap gap-x-12 gap-y-11">
+        <PortfolioValueChart
+          data={series}
+          unpricedCount={summary.unpricedCount}
+          className="min-w-0 flex-[2_1_620px]"
+        />
+        <AllocationCard
+          rows={allocation}
+          className="min-w-0 flex-[1_1_300px]"
+        />
+        <TopPositionsCard
+          rows={top}
+          count={summary.pricedCount + summary.unpricedCount}
+          className="min-w-0 flex-[2_1_620px]"
+        />
+        <RealizedYearCard {...taxYear} className="min-w-0 flex-[1_1_300px]" />
       </div>
-    </div>
+    </>
   );
 }
 

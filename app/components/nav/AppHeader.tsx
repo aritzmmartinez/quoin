@@ -1,39 +1,38 @@
-import { ChevronRight, Settings } from "lucide-react";
-import { Link, useMatches, useSearchParams } from "react-router";
+import type { ComponentType } from "react";
+import { Link, useMatches } from "react-router";
 
-import { parseRange, type Copy, type Range, useCopy } from "~/lib";
+import { type Copy, type Format, useCopy, useFormat } from "~/lib";
 
 import { BasisReference } from "../ui/BasisReference";
 import { BasisToggle } from "../ui/BasisToggle";
 import { Glossary } from "../ui/Glossary";
-import { RangeSelector } from "../ui/RangeSelector";
+import { Icon } from "../ui/icons";
 
+import { Logo } from "./Logo";
 import { useParentNavItem } from "./use-parent-nav-item";
 
-type RouteHandle = {
+export interface RouteHandle {
   title?: (t: Copy, data: unknown) => string;
-  range?: boolean;
+  subtitle?: (t: Copy, data: unknown, f: Format) => string | null;
+  actions?: ComponentType<{ data: unknown }>;
+  header?: ComponentType<{ data: unknown }>;
   basis?: boolean;
-};
-
-function useLeafHandles(): { handle: RouteHandle; data: unknown }[] {
-  return useMatches().map((match) => ({
-    handle: (match.handle ?? {}) as RouteHandle,
-    data: match.loaderData,
-  }));
+  parent?: string;
 }
 
-function useViewTitle(
-  matches: { handle: RouteHandle; data: unknown }[],
-  t: Copy,
-): string {
+interface Leaf {
+  handle: RouteHandle;
+  data: unknown;
+}
+
+function useLeaf(): Leaf | undefined {
+  const matches = useMatches();
   for (let i = matches.length - 1; i >= 0; i--) {
     const match = matches[i];
-    if (match?.handle.title) {
-      return match.handle.title(t, match.data);
-    }
+    const handle = (match?.handle ?? {}) as RouteHandle;
+    if (handle.title) return { handle, data: match?.loaderData };
   }
-  return "";
+  return undefined;
 }
 
 interface BasisRouteData {
@@ -44,98 +43,90 @@ interface BasisRouteData {
   };
 }
 
-function useBasisReference(
-  matches: { handle: RouteHandle; data: unknown }[],
-): BasisRouteData["real"] | undefined {
-  for (let i = matches.length - 1; i >= 0; i--) {
-    const match = matches[i];
-    if (match?.handle.basis !== true) continue;
-    return (match.data as BasisRouteData | undefined)?.real;
-  }
-  return undefined;
-}
-
-function Breadcrumb({ title }: { title: string }) {
+function MobileBar() {
   const t = useCopy();
-  const parent = useParentNavItem();
-  const chevron = (
-    <ChevronRight
-      size={10}
-      strokeWidth={1.75}
-      aria-hidden
-      className="shrink-0 text-faint"
-    />
-  );
-
   return (
-    <nav
-      aria-label={t.a11y.breadcrumb}
-      className="flex min-w-0 items-center gap-2"
-    >
-      {parent?.to && (
-        <>
-          <Link
-            to={parent.to}
-            className="shrink-0 text-[13px] text-faint transition-colors hover:text-text"
-          >
-            {parent.label}
-          </Link>
-          {chevron}
-        </>
-      )}
-      <h1 className="truncate text-[14px] font-semibold tracking-tight">
-        {title}
-      </h1>
-    </nav>
+    <div className="flex items-center justify-between gap-3 md:hidden">
+      <Link
+        to="/"
+        aria-label={t.nav.home}
+        className="flex items-center gap-2.5"
+      >
+        <Logo className="size-8" />
+        <span className="text-[16px] font-semibold tracking-tight">
+          {t.nav.brand}
+        </span>
+      </Link>
+      <span className="flex items-center gap-1">
+        <Glossary />
+        <Link
+          to="/settings"
+          aria-label={t.settings.title}
+          className="flex size-9 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-text"
+        >
+          <Icon.settings size={20} />
+        </Link>
+      </span>
+    </div>
   );
-}
-
-function HeaderRangeSelector() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const range = parseRange(searchParams);
-
-  const onChange = (next: Range) => {
-    const params = new URLSearchParams(searchParams);
-    params.set("range", next);
-    setSearchParams(params, { replace: true, preventScrollReset: true });
-  };
-
-  return <RangeSelector value={range} onChange={onChange} />;
 }
 
 export function AppHeader() {
   const t = useCopy();
-  const matches = useLeafHandles();
-  const title = useViewTitle(matches, t);
-  const showRange = matches.some((match) => match.handle.range === true);
-  const showBasis = matches.some((match) => match.handle.basis === true);
-  const real = useBasisReference(matches);
+  const format = useFormat();
+  const parent = useParentNavItem();
+  const leaf = useLeaf();
+  const handle = leaf?.handle ?? {};
+  const title = handle.title?.(t, leaf?.data) ?? "";
+  const subtitle = handle.subtitle?.(t, leaf?.data, format) ?? null;
+  const Actions = handle.actions;
+  const Header = handle.header;
+  const real = handle.basis
+    ? (leaf?.data as BasisRouteData | undefined)?.real
+    : undefined;
 
   return (
-    <header className="sticky top-0 z-10 flex h-header items-center justify-between gap-4 bg-bg px-4 md:px-6">
-      <Breadcrumb title={title} />
-      <div className="flex shrink-0 items-center gap-2">
-        {showBasis && (
-          <>
-            <BasisReference
-              active={real?.active ?? false}
-              reference={real?.reference ?? null}
-              syncedAt={real?.syncedAt ?? null}
-            />
-            <BasisToggle />
-          </>
-        )}
-        {showRange && <HeaderRangeSelector />}
-        <span className="flex items-center gap-2 md:hidden">
-          <Glossary />
+    <header className="flex flex-col gap-6">
+      <MobileBar />
+      <div className="flex flex-col gap-3">
+        {parent?.to && (
           <Link
-            to="/settings"
-            aria-label={t.settings.title}
-            className="rounded-lg p-2 text-muted transition-colors hover:text-text"
+            to={parent.to}
+            className="flex w-fit items-center gap-1.5 text-[13px] text-muted transition-colors hover:text-text"
           >
-            <Settings size={18} strokeWidth={1.75} aria-hidden />
+            <Icon.back size={16} />
+            {parent.label}
           </Link>
-        </span>
+        )}
+        {Header ? (
+          <Header data={leaf?.data} />
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex min-w-0 flex-col gap-1">
+              <h1 className="text-[28px] font-normal leading-tight tracking-tight">
+                {title}
+              </h1>
+              {subtitle && (
+                <span className="text-[13px] text-muted">{subtitle}</span>
+              )}
+            </div>
+            {(Actions || handle.basis) && (
+              <div className="flex flex-wrap items-center gap-2.5">
+                {handle.basis && (
+                  <>
+                    <BasisReference
+                      active={real?.active ?? false}
+                      reference={real?.reference ?? null}
+                      syncedAt={real?.syncedAt ?? null}
+                    />
+                    <BasisToggle />
+                  </>
+                )}
+                {Actions && <Actions data={leaf?.data} />}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </header>
   );

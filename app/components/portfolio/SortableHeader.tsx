@@ -41,7 +41,7 @@ export function SortableHeader({
     <Link
       to={href}
       aria-label={`${copy.by(label)}${state}`}
-      className={`inline-flex items-center gap-1 text-[11px] font-medium tracking-wide transition-colors hover:text-text ${
+      className={`inline-flex items-center gap-1 text-[12px] transition-colors hover:text-text ${
         align === "right" ? "justify-self-end" : "justify-self-start"
       } ${active ? "text-text" : "text-muted"}`}
     >

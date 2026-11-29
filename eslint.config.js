@@ -25,6 +25,12 @@ const RECHARTS = {
 };
 const CHART_MODULE = "**/*Chart";
 
+const HUGEICONS = {
+  group: ["@hugeicons/*"],
+  message:
+    "Icons come from ~/components/ui/icons, the only module that imports the icon package, so the set can be swapped there alone.",
+};
+
 /**
  * Nothing reads a date in the process's own zone: Docker runs in UTC, the
  * author's machine in Madrid, and the same instant would land on two days.
@@ -99,7 +105,7 @@ export default tseslint.config(
     rules: {
       "@typescript-eslint/no-restricted-imports": [
         "error",
-        { paths: [RECHARTS] },
+        { paths: [RECHARTS], patterns: [HUGEICONS] },
       ],
     },
   },
@@ -111,6 +117,7 @@ export default tseslint.config(
         {
           paths: [RECHARTS],
           patterns: [
+            HUGEICONS,
             {
               group: [CHART_MODULE],
               caseSensitive: true,
@@ -130,6 +137,7 @@ export default tseslint.config(
         {
           paths: [RECHARTS],
           patterns: [
+            HUGEICONS,
             {
               group: [CHART_MODULE],
               caseSensitive: true,
@@ -142,7 +150,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["app/**/*Chart.tsx"],
+    files: ["app/**/*Chart.tsx", "app/components/ui/icons.tsx"],
     rules: { "@typescript-eslint/no-restricted-imports": "off" },
   },
 
@@ -155,6 +163,7 @@ export default tseslint.config(
         {
           paths: [RECHARTS],
           patterns: [
+            HUGEICONS,
             {
               group: [...ADAPTERS_LAYER, ...APP_LAYER],
               message:
@@ -175,6 +184,7 @@ export default tseslint.config(
         {
           paths: [RECHARTS],
           patterns: [
+            HUGEICONS,
             {
               group: APP_LAYER,
               message:

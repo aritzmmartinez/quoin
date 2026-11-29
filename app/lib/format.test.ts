@@ -20,7 +20,14 @@ const norm = (s: string) => s.replace(/[\s\u00a0\u202f]/g, " ");
 
 describe("formatMoney", () => {
   it("formats EUR with a comma decimal separator", () => {
-    expect(norm(formatMoney("1234.56"))).toContain("1234,56");
+    expect(norm(formatMoney("12.5"))).toBe("12,50 €");
+  });
+
+  it("groups four-digit amounts too, so a column never mixes 2723,89 and 26.763,80", () => {
+    expect(norm(formatMoney("2723.89"))).toBe("2.723,89 €");
+    expect(norm(formatAmount("2723.89", "USD"))).toBe("2.723,89 USD");
+    expect(norm(formatQuantity("1234.5"))).toBe("1.234,5");
+    expect(norm(formatSignedMoney("-2723.89").text)).toBe("−2.723,89 €");
   });
 
   it("groups thousands for 5+ digit integers", () => {
@@ -151,7 +158,9 @@ describe("formatPercent", () => {
   });
 
   it("signs a deviation on request, and leaves zero unsigned", () => {
-    expect(norm(formatPercent("0.0125", 1, { signed: true }))).toContain("+1,3");
+    expect(norm(formatPercent("0.0125", 1, { signed: true }))).toContain(
+      "+1,3",
+    );
     expect(norm(formatPercent("-0.00125", 1, { signed: true }))).toMatch(
       /[-−]0,1/,
     );

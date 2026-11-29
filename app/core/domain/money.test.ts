@@ -72,7 +72,7 @@ describe("Money", () => {
   it("formats in es-ES / EUR by default", () => {
     const normalize = (s: string) => s.replace(/\u00a0|\u202f/g, " ");
     expect(normalize(Money.fromString("150").format())).toBe("150,00 €");
-    expect(normalize(Money.fromString("1234.56").format())).toBe("1234,56 €");
+    expect(normalize(Money.fromString("1234.56").format())).toBe("1.234,56 €");
     expect(normalize(Money.fromString("12345.67").format())).toBe(
       "12.345,67 €",
     );
