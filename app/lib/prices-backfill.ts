@@ -9,7 +9,7 @@ import {
   type Quote,
 } from "~/core/ports";
 
-import { rateSeriesOf, type EnsureRates } from "./fx-sync";
+import { rateSeriesOf, type EnsureRates, type RateConflict } from "./fx-sync";
 
 export const HISTORY_RANGES: readonly HistoryRange[] = [
   "1y",
@@ -74,6 +74,7 @@ export interface BackfillReport {
   ratesUnavailable: string | null;
   weekly: boolean;
   unavailable: string | null;
+  rateConflicts: RateConflict[];
 }
 
 export interface BackfillTarget {
@@ -110,6 +111,7 @@ function reportOf(
     ratesUnavailable: null,
     weekly: medianGapDays(quotes) >= 4,
     unavailable: null,
+    rateConflicts: [],
   };
 }
 
@@ -132,6 +134,7 @@ export async function backfillInstrument(
     if (held === undefined || day < held) needs.set(quote.currency, day);
   }
   const ensured = await rates(needs);
+  const rateConflicts = ensured.conflicts ?? [];
   for (const currency of needs.keys()) {
     const series = rateSeriesOf(ensured, currency);
     if (series === "none") {
@@ -150,7 +153,10 @@ export async function backfillInstrument(
     source: provider.sourceOf(target.quoteSymbol),
   }));
 
-  return reportOf(target, quotes, await prices.saveMany(snapshots));
+  return {
+    ...reportOf(target, quotes, await prices.saveMany(snapshots)),
+    rateConflicts,
+  };
 }
 
 export async function backfillInstruments(

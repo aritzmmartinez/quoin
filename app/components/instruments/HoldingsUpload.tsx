@@ -1,24 +1,35 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useFetcher } from "react-router";
 
 import {
   HoldingsParseError,
   parseHoldingsCsv,
+  shownIdentity,
   type ColumnMap,
   type ParsedHoldings,
 } from "~/adapters/ingestion/holdings";
-import { useCopy, useFormat } from "~/lib";
+import { today } from "~/core/calendar";
+import { holdingsSignature, useCopy, useFormat, useZones } from "~/lib";
 import { Button } from "../ui/Button";
+import { DatePicker } from "../ui/DatePicker";
 import { FileDropzone } from "../ui/FileDropzone";
 import { Select } from "../ui/Select";
 
 type Override = Partial<Pick<ColumnMap, "identity" | "name" | "weight">>;
 
+export interface StoredComposition {
+  signature: string | null;
+  asOf: string | null;
+  asOfInferred: boolean;
+}
+
 export function HoldingsUpload({
   instrumentId,
+  stored,
   onDone,
 }: {
   instrumentId: string;
+  stored: StoredComposition;
   onDone: () => void;
 }) {
   const t = useCopy();
@@ -32,7 +43,14 @@ export function HoldingsUpload({
   const [csv, setCsv] = useState<string | null>(null);
   const [preview, setPreview] = useState<ParsedHoldings | null>(null);
   const [override, setOverride] = useState<Override>({});
+  const [day, setDay] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const { calendarZone } = useZones();
+
+  function show(parsed: ParsedHoldings) {
+    setPreview(parsed);
+    setDay(parsed.asOf ?? "");
+  }
 
   async function read(file: File, next: Override = {}) {
     try {
@@ -41,7 +59,7 @@ export function HoldingsUpload({
             await import("~/adapters/ingestion/holdings/xlsx")
           ).xlsxToHoldingsCsv(await file.arrayBuffer())
         : await file.text();
-      setPreview(parseHoldingsCsv(text, next));
+      show(parseHoldingsCsv(text, next));
       setCsv(text);
       setError(null);
     } catch (e) {
@@ -54,7 +72,7 @@ export function HoldingsUpload({
     setOverride(next);
     if (csv === null) return;
     try {
-      setPreview(parseHoldingsCsv(csv, next));
+      show(parseHoldingsCsv(csv, next));
       setError(null);
     } catch (e) {
       setError(e instanceof HoldingsParseError ? e.message : copy.unreadable);
@@ -77,6 +95,14 @@ export function HoldingsUpload({
       ) : (
         <Preview
           preview={preview}
+          stored={stored}
+          day={day}
+          onDay={(next) => {
+            setDay(next);
+            setError(
+              next > today(calendarZone, new Date()) ? copy.futureDay : null,
+            );
+          }}
           override={override}
           onOverride={reparse}
           onReset={() => {
@@ -91,6 +117,7 @@ export function HoldingsUpload({
                 intent: "holdings",
                 id: instrumentId,
                 csv: csv ?? "",
+                asOf: day,
                 ...override,
               },
               { method: "post", encType: "application/x-www-form-urlencoded" },
@@ -110,6 +137,9 @@ export function HoldingsUpload({
 
 function Preview({
   preview,
+  stored,
+  day,
+  onDay,
   override,
   onOverride,
   onReset,
@@ -117,6 +147,9 @@ function Preview({
   busy,
 }: {
   preview: ParsedHoldings;
+  stored: StoredComposition;
+  day: string;
+  onDay: (day: string) => void;
   override: Override;
   onOverride: (next: Override) => void;
   onReset: () => void;
@@ -138,9 +171,14 @@ function Preview({
       : preview.holdings.filter(
           (h) =>
             h.name.toLowerCase().includes(needle) ||
-            h.identity.toLowerCase().includes(needle),
+            shownIdentity(h.identity).toLowerCase().includes(needle),
         );
   const shown = expanded || needle !== "" ? matching : matching.slice(0, 12);
+  const signature = useMemo(
+    () => holdingsSignature(preview.holdings),
+    [preview.holdings],
+  );
+  const identical = stored.signature === signature;
 
   return (
     <div>
@@ -164,18 +202,31 @@ function Preview({
         {preview.foldedRows > 0 && (
           <span className="text-muted">{copy.folded(preview.foldedRows)}</span>
         )}
-        <span className="text-muted">
-          {preview.asOf ? (
-            <>
-              {copy.asOf}{" "}
-              <span className="font-mono text-text">
-                {formatCalendarDate(preview.asOf)}
-              </span>
-            </>
-          ) : (
-            copy.asOfUnrecognised
-          )}
-        </span>
+      </div>
+
+      <div className="mb-3 flex flex-col gap-1 text-[12px]">
+        <DatePicker
+          key={preview.asOf ?? ""}
+          name="asOf"
+          label={copy.asOf}
+          defaultValue={preview.asOf ?? ""}
+          onChange={onDay}
+          className="max-w-56"
+        />
+        {day === "" && (
+          <p className="text-muted">
+            {copy.asOfUnconfirmed}
+            {preview.asOfHint && ` ${copy.asOfAmbiguous(preview.asOfHint)}`}
+          </p>
+        )}
+        {identical && stored.asOf && (
+          <p className="text-muted">
+            {copy.identical(formatCalendarDate(stored.asOf))}{" "}
+            {day === "" || (day === stored.asOf && !stored.asOfInferred)
+              ? copy.identicalNothing
+              : copy.identicalDateOnly}
+          </p>
+        )}
       </div>
 
       {preview.qualifier && (
@@ -256,7 +307,7 @@ function Preview({
             className="flex items-center gap-3 border-b border-border-subtle px-4 py-2 text-[13px] last:border-b-0"
           >
             <span className="w-32 shrink-0 truncate font-mono text-[11px] text-muted">
-              {h.identity}
+              {shownIdentity(h.identity)}
             </span>
             <span className="flex-1 truncate">{h.name}</span>
             <span className="font-mono">

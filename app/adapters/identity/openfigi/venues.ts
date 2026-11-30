@@ -16,7 +16,7 @@
  * codes are stable — they are the same ones on a terminal — so this does not
  * rot the way an endpoint or a URL would.
  */
-const BLOOMBERG_EXCHANGE: Record<string, string> = {
+export const BLOOMBERG_EXCHANGE: Readonly<Record<string, string>> = {
   US: "US",
   CA: "CT",
   GB: "LN",
@@ -74,4 +74,17 @@ export function venueOf(value: string): string | null {
 export function toExchangeCode(isoCountry: string | null): string | null {
   if (!isoCountry) return null;
   return BLOOMBERG_EXCHANGE[isoCountry.toUpperCase()] ?? null;
+}
+
+/**
+ * The table inverted, read only by the holdings parser on a column that is
+ * Bloomberg's (`venueReader`). Here a wrong entry is not free: it puts a holding
+ * in the wrong country, so every entry it inverts is pinned by a test.
+ */
+const ISO_OF_EXCHANGE = new Map(
+  Object.entries(BLOOMBERG_EXCHANGE).map(([iso, exchange]) => [exchange, iso]),
+);
+
+export function fromExchangeCode(exchange: string): string | null {
+  return ISO_OF_EXCHANGE.get(exchange) ?? null;
 }

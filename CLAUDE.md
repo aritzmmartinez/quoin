@@ -775,10 +775,20 @@ no code; if you find yourself adding `if (issuer === ...)`, the design has faile
   issuer writing `FR`. A two-letter value goes through it only if `Intl.DisplayNames`
   names it in some locale, because Bloomberg exchange codes share the space with ISO:
   `CT` (Toronto) and `JT` (Tokyo) are also retired CLDR codes for Kiribati and US
-  minor islands, unnamed, so they stay as written. Known gap: `BU` is named (Myanmar)
-  and may be Bloomberg's code for Bulgaria; an exchange column carrying it would be
-  rewritten to `MM`. A test pins every rewrite ICU makes, so a Node upgrade that
-  changes the table fails there.
+  minor islands, unnamed, so they stay as written. A test pins every rewrite ICU
+  makes, so a Node upgrade that changes the table fails there.
+- **A column named for a market is read column by column** (`venueReader`): exchange,
+  bolsa, venue or plaza, and not region, country, location or país. It is Bloomberg's
+  when it holds a code of `BLOOMBERG_EXCHANGE` that is no ISO 3166 country (`LN`,
+  `FP`, `JT`); then every code of the table becomes its country (`SM` → `ES`, `CH` →
+  `CN`) and any other two-letter code stays literal. With no such code, every
+  two-letter code in it stays literal, because `CH` is Switzerland in ISO and China in
+  Bloomberg. Literal is `~` plus the code (`ABC.~CH`): never canonicalised, never
+  merged with a country's key, and no currency, since `toExchangeCode` finds nothing
+  for it. Full names read as before. **This is the only place the table is
+  inverted** (`fromExchangeCode`): everywhere else a wrong entry only fails to narrow,
+  here it puts a holding in the wrong country, so a test pins every inverted entry.
+  Holdings stored before keep their keys until the file is dropped again.
 - **The "obsolete country codes" notice on Instruments is temporary.** Holdings stored
   before the fix keep keys like `SAN.FX`; `hasObsoleteVenue` flags the fund at read and
   the notice clears when its file is dropped again (`EtfHolding` is replace-only).
@@ -1758,7 +1768,10 @@ The image is **public**. Everything below was found by running it, not by readin
   `vite.config.ts`). Vite leaves every other package external, so the server imports it at
   run time and the image must install it; `@hugeicons/core-free-icons` alone is about
   80 MB. A package moved to `devDependencies` without its `noExternal` entry builds fine
-  and fails at start — the Docker smoke step is what catches it.
+  and fails at start — the Docker smoke step is what catches it. papaparse, recharts,
+  sonner, uqr, xlsx and zod are bundled the same way, but for the build only
+  (`BUILD_ONLY`): in `pnpm dev`, Vite's module runner evaluates an inlined UMD package
+  (papaparse) as ESM and fails on `this`, while the build bundles it fine.
 - **`*.sh` is forced to LF by `.gitattributes`.** With `core.autocrlf=true` a Windows
   checkout hands `sh` a `\r` on every line.
 - **arm64 builds on a native runner (`ubuntu-24.04-arm`), never under QEMU.** Emulated on

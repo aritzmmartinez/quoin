@@ -5,6 +5,7 @@ import { exit } from "node:process";
 import { prisma } from "~/adapters/persistence";
 import { inTurn } from "~/lib/in-turn";
 import { describeFailure } from "~/lib/describe-failure";
+import { uniqueConflicts } from "~/lib/fx-sync";
 import {
   failedSync,
   haltsSync,
@@ -14,6 +15,7 @@ import {
 import { defaultDeps, syncTargets } from "~/lib/prices-sync.server";
 
 import { announceDatabase } from "./lib/db-target";
+import { printRateConflicts } from "./lib/rate-conflicts";
 
 async function main(): Promise<void> {
   announceDatabase();
@@ -67,6 +69,7 @@ async function main(): Promise<void> {
     for (const f of failed)
       console.log(`  ${f.instrumentId}  ${f.name}: ${f.problem}`);
   }
+  printRateConflicts(uniqueConflicts(steps.map((s) => s.rateConflicts)));
 }
 
 main()

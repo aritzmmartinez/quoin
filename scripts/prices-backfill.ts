@@ -16,9 +16,11 @@ import {
   isHistoryRange,
 } from "~/lib/prices-backfill";
 
+import { type RateConflict, uniqueConflicts } from "~/lib/fx-sync";
 import { ensureRatesNow } from "~/lib/fx-sync.server";
 
 import { announceDatabase } from "./lib/db-target";
+import { printRateConflicts } from "./lib/rate-conflicts";
 import { loadResidence } from "~/lib/residence.server";
 
 function usage(): string {
@@ -69,6 +71,7 @@ async function main(): Promise<void> {
   const repository = new PrismaPriceRepository();
   const { calendarZone } = await loadResidence();
   let total = 0;
+  const conflicts: RateConflict[][] = [];
 
   for (const instrument of targets) {
     const report = await backfillInstrument(
@@ -80,6 +83,7 @@ async function main(): Promise<void> {
       calendarZone,
     );
     total += report.written;
+    conflicts.push(report.rateConflicts);
 
     if (report.ratesUnavailable) {
       console.log(
@@ -109,6 +113,7 @@ async function main(): Promise<void> {
   }
 
   console.log(`\nPersisted ${total} snapshot(s).`);
+  printRateConflicts(uniqueConflicts(conflicts));
   console.log(
     "Run `pnpm prices:sync` next: the most recent session comes back without a close and is not in this history.",
   );

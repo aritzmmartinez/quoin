@@ -14,6 +14,7 @@ import type { EtfHolding, HoldingsBlock } from "~/core/ports";
 import type { MarketValue, Position } from "~/core/projections";
 
 import { isCoarseSeries } from "./coarse-candles";
+import { holdingsSignature } from "./holdings-import";
 import { hasObsoleteVenue } from "./obsolete-venues";
 
 export interface InstrumentListItem {
@@ -35,6 +36,8 @@ export interface InstrumentListItem {
   holdingsCount: number;
   holdingsCovered: string | null;
   holdingsAsOf: string | null;
+  holdingsAsOfInferred: boolean;
+  holdingsSignature: string | null;
   obsoleteVenues: boolean;
   historyStart: string | null;
   historyCount: number;
@@ -95,6 +98,9 @@ export function toInstrumentListItems(
       holdingsCount: composition.length,
       holdingsCovered: composition.length > 0 ? covered.toString() : null,
       holdingsAsOf: blocks.get(instrument.id)?.asOf ?? null,
+      holdingsAsOfInferred: blocks.get(instrument.id)?.asOfInferred ?? false,
+      holdingsSignature:
+        composition.length > 0 ? holdingsSignature(composition) : null,
       obsoleteVenues: hasObsoleteVenue(composition),
       historyStart: times[0]?.toISOString() ?? null,
       historyCount: times.length,

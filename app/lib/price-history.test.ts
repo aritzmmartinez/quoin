@@ -227,10 +227,39 @@ describe("replaceQuoteHistory", () => {
       { instrumentId: INSTRUMENT.id, symbol: "AAA", range: "5y" },
     );
 
-    expect(outcome).toMatchObject({ ok: true, written: 3 });
+    expect(outcome).toMatchObject({ ok: true, written: 3, rateConflicts: [] });
     expect(asked).toEqual([["USD", "2026-10-05"]]);
     expect(state.rows.map((r) => r.currency)).toEqual(["USD", "USD", "USD"]);
     expect(state.symbol).toBe("AAA");
+  });
+
+  it("carries a rate conflict to the result, as the import does", async () => {
+    const { instruments, prices } = store(COARSE_OLD);
+    const usd = DAILY_NEW("AAA").map((q) => ({ ...q, currency: "USD" }));
+    const { rates } = ratesFor("USD", ["2026-10-05"]);
+    const conflict = {
+      currency: "USD",
+      day: "2026-04-02",
+      stored: "1.2002",
+      incoming: "1.2003",
+    };
+
+    const outcome = await replaceQuoteHistory(
+      {
+        zone: MADRID,
+        instruments,
+        prices,
+        provider: provider({ AAA: usd }),
+        rates: async (needs) => ({
+          ...(await rates(needs)),
+          conflicts: [conflict],
+        }),
+        now: NOW,
+      },
+      { instrumentId: INSTRUMENT.id, symbol: "AAA", range: "5y" },
+    );
+
+    expect(outcome).toMatchObject({ ok: true, rateConflicts: [conflict] });
   });
 
   it("refuses a history in a currency the ECB publishes no rates for, touching nothing", async () => {

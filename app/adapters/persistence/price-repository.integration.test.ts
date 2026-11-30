@@ -160,6 +160,25 @@ describe("PrismaPriceRepository.latest (integration)", () => {
     ).rejects.toThrow();
   });
 
+  it("reads a sub-cent close back digit for digit, as it was written", async () => {
+    await priceRepo.saveMany([
+      {
+        instrumentId: "XS00TEST0001",
+        price: "0.000004012",
+        currency: "EUR",
+        asOf: new Date("2026-01-05T00:00:00Z"),
+        source: "TEST",
+      },
+    ]);
+
+    expect((await priceRepo.latest()).get("XS00TEST0001")?.price).toBe(
+      "0.000004012",
+    );
+    expect(
+      (await priceRepo.historyFor("XS00TEST0001")).map((s) => s.price),
+    ).toEqual(["0.000004012"]);
+  });
+
   it("keeps the newest snapshot whatever its currency", async () => {
     await snapshot(
       "XS00TEST0003",

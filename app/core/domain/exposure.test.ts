@@ -7,6 +7,7 @@ import {
   effectiveExposure,
   resolveIntrinsic,
   resolveWithHoldings,
+  storedExposure,
   type FundHolding,
 } from "./exposure";
 import type { Instrument } from "./ledger";
@@ -254,5 +255,22 @@ describe("effectiveExposure", () => {
       }),
     );
     expect(leaf?.leaf).toEqual({ kind: "COMPANY", id: "US00TEST0099" });
+  });
+});
+
+describe("storedExposure", () => {
+  it("stores no leaf when the category is cleared, whatever the field held", () => {
+    expect(storedExposure(null, "XAU")).toEqual({ kind: null, leafId: null });
+  });
+
+  it("keeps the leaf of a category and stores an empty one as none", () => {
+    expect(storedExposure("COMMODITY", "XAU")).toEqual({
+      kind: "COMMODITY",
+      leafId: "XAU",
+    });
+    expect(storedExposure("COMPANY", "")).toEqual({
+      kind: "COMPANY",
+      leafId: null,
+    });
   });
 });

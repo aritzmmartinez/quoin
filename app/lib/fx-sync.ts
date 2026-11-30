@@ -138,6 +138,19 @@ export interface RateConflict {
   incoming: string;
 }
 
+export function uniqueConflicts(
+  lists: Iterable<readonly RateConflict[]>,
+): RateConflict[] {
+  const seen = new Map<string, RateConflict>();
+  for (const list of lists) {
+    for (const c of list) {
+      const key = `${c.currency} ${c.day}`;
+      if (!seen.has(key)) seen.set(key, c);
+    }
+  }
+  return [...seen.values()];
+}
+
 export interface EnsuredRates {
   book: RateBook;
   unavailable: string[];

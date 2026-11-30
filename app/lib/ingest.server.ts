@@ -34,6 +34,7 @@ import {
   type PriceFillResult,
 } from "./ingest";
 import { fileErrorMessage } from "./discards";
+import { type RateConflict, uniqueConflicts } from "./fx-sync";
 import { ensureRatesNow } from "./fx-sync.server";
 import { planWithRates, type PlannedBatch } from "./ingest-rates";
 import { backfillInstruments } from "./prices-backfill";
@@ -186,7 +187,7 @@ export async function mapQuoteSymbol(
   t: Copy,
   instrumentId: string,
   symbol: string,
-): Promise<void> {
+): Promise<RateConflict[]> {
   const result = await assignQuoteSymbol(
     new PrismaInstrumentRepository(),
     new PrismaPriceRepository(),
@@ -196,7 +197,7 @@ export async function mapQuoteSymbol(
     ensureRatesNow,
     (await loadResidence()).calendarZone,
   );
-  if (result.ok) return;
+  if (result.ok) return result.rateConflicts;
   switch (result.reason) {
     case "has-history":
       throw new IngestError(t.ingest.map.hasHistory);
@@ -324,5 +325,9 @@ export async function fillPrices(
     ratesUnavailable: targets
       .filter((t) => unrated.has(t.id))
       .map((t) => t.name),
+    rateConflicts: uniqueConflicts([
+      ...backfilled.map((report) => report.rateConflicts),
+      ...synced.map((step) => step.rateConflicts),
+    ]),
   };
 }

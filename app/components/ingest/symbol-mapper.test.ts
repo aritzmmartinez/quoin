@@ -35,6 +35,7 @@ const check = (
   trades: [],
   tradesAsked: 0,
   tradesOff: false,
+  rateConflicts: [],
 });
 
 const run = (state: MapperState, ...events: MapperEvent[]) =>

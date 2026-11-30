@@ -224,9 +224,9 @@ export function IngestStepper({
           />
         )}
 
-        {stage === "done" && summary && (
+        {stage === "done" && summary && preview && (
           <DoneStep
-            broker={preview?.broker ?? null}
+            broker={preview.broker}
             summary={summary}
             fill={fill}
             unmapped={unmapped}

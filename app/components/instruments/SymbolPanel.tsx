@@ -8,11 +8,13 @@ import {
   type InstrumentListItem,
   lostHistoryBefore,
   rangeSince,
+  type RateConflict,
   seriesAfterReplace,
   useCopy,
   useFormat,
 } from "~/lib";
 import { postIngest } from "../ingest/api";
+import { RateConflicts } from "../RateConflicts";
 import { HistoryRangeSelect } from "../ingest/HistoryRangeSelect";
 import { SymbolMapper } from "../ingest/SymbolMapper";
 import { Button } from "../ui/Button";
@@ -20,7 +22,13 @@ import { Button } from "../ui/Button";
 const SOURCE = { YAHOO: "Yahoo", KRAKEN: "Kraken" } as const;
 
 type Result =
-  { ok: true; text: string; note: string | null } | { ok: false; text: string };
+  | {
+      ok: true;
+      text: string;
+      note: string | null;
+      rateConflicts: RateConflict[];
+    }
+  | { ok: false; text: string };
 
 export function SymbolPanel({ item }: { item: InstrumentListItem }) {
   const t = useCopy();
@@ -67,6 +75,7 @@ export function SymbolPanel({ item }: { item: InstrumentListItem }) {
             ? done
             : `${done} ${copy.total(series.count, formatInstant(series.start))}`,
         note: response.live ? null : copy.noLive,
+        rateConflicts: response.rateConflicts,
       });
       void revalidator.revalidate();
     }
@@ -161,6 +170,9 @@ export function SymbolPanel({ item }: { item: InstrumentListItem }) {
           {result.text}
           {result.ok && result.note ? ` ${result.note}` : ""}
         </p>
+      )}
+      {result?.ok && (
+        <RateConflicts conflicts={result.rateConflicts} className="" />
       )}
     </div>
   );

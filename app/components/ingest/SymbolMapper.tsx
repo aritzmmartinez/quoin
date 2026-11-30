@@ -3,6 +3,7 @@ import { useReducer } from "react";
 import type { SymbolCheck } from "~/lib/symbol-check";
 
 import { noDailyHistoryMessage, useCopy, useFormat } from "~/lib";
+import { RateConflicts } from "../RateConflicts";
 import { Button } from "../ui/Button";
 import { postIngest } from "./api";
 import {
@@ -214,6 +215,7 @@ function CheckDetail({
         (check.rateSeries === "base" || check.rateSeries === "published") && (
           <p className="mt-1 text-muted">{copy.noTrades}</p>
         )}
+      <RateConflicts conflicts={check.rateConflicts} className="mt-2" />
     </div>
   );
 }
