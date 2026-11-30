@@ -3,16 +3,13 @@ import { ZodError } from "zod";
 import { dayOf } from "~/core/calendar";
 import {
   fxSourceSchema,
+  importRewrite,
   isUnconvertedForeign,
   ledgerEventWriteSchema,
   type Instrument,
   type LedgerEvent,
 } from "~/core/domain";
-import {
-  ledgerDedupKey,
-  type InstrumentRepository,
-  type LedgerRepository,
-} from "~/core/ports";
+import { ledgerDedupKey, type LedgerRepository } from "~/core/ports";
 
 import type {
   DiscardDetail,
@@ -62,6 +59,7 @@ export interface ImportSummary {
   total: number;
   imported: number;
   completed: number;
+  corrected: number;
   duplicates: number;
   discarded: DiscardCounts;
   failed: number;
@@ -255,37 +253,52 @@ function unratedDiscard(
 export interface OperationCounts {
   imported: number;
   completed: number;
+  corrected: number;
   duplicates: number;
 }
 
 export function countOperations(
   batch: MappedBatch,
-  existing: ReadonlySet<string>,
+  stored: ReadonlyMap<string, LedgerEvent>,
 ): OperationCounts {
-  const operations = new Map<number, { stored: boolean; fresh: boolean }>();
+  const operations = new Map<
+    number,
+    { stored: boolean; fresh: boolean; rewritten: boolean }
+  >();
   batch.events.forEach((event, index) => {
     const operation = batch.operationOf[index] ?? index;
-    const isNew =
-      !event.externalId ||
-      !existing.has(ledgerDedupKey(event.source, event.externalId));
-    const seen = operations.get(operation) ?? { stored: false, fresh: false };
-    if (isNew) seen.fresh = true;
-    else seen.stored = true;
+    const seen = operations.get(operation) ?? {
+      stored: false,
+      fresh: false,
+      rewritten: false,
+    };
+    const before = event.externalId
+      ? stored.get(ledgerDedupKey(event.source, event.externalId))
+      : undefined;
+    if (!before) seen.fresh = true;
+    else {
+      seen.stored = true;
+      if (Object.keys(importRewrite(before, event)).length > 0) {
+        seen.rewritten = true;
+      }
+    }
     operations.set(operation, seen);
   });
-  const counts = { imported: 0, completed: 0, duplicates: 0 };
-  for (const { stored, fresh } of operations.values()) {
-    if (!fresh) counts.duplicates += 1;
-    else if (stored) counts.completed += 1;
-    else counts.imported += 1;
+  const counts = { imported: 0, completed: 0, corrected: 0, duplicates: 0 };
+  for (const { stored: some, fresh, rewritten } of operations.values()) {
+    if (fresh) {
+      if (some) counts.completed += 1;
+      else counts.imported += 1;
+    } else if (rewritten) counts.corrected += 1;
+    else counts.duplicates += 1;
   }
   return counts;
 }
 
 export function operationsToWrite(
-  counts: Pick<OperationCounts, "imported" | "completed">,
+  counts: Pick<OperationCounts, "imported" | "completed" | "corrected">,
 ): number {
-  return counts.imported + counts.completed;
+  return counts.imported + counts.completed + counts.corrected;
 }
 
 export function nothingToImport(counts: {
@@ -298,7 +311,7 @@ export function nothingToImport(counts: {
 }
 
 export function writesLedger(
-  counts: Pick<OperationCounts, "imported" | "completed">,
+  counts: Pick<OperationCounts, "imported" | "completed" | "corrected">,
 ): boolean {
   return operationsToWrite(counts) > 0;
 }
@@ -308,6 +321,7 @@ function summarize(batch: MappedBatch, counts: OperationCounts): ImportSummary {
     total: batch.total,
     imported: counts.imported,
     completed: counts.completed,
+    corrected: counts.corrected,
     duplicates: counts.duplicates,
     discarded: batch.discarded,
     failed: batch.failed,
@@ -319,21 +333,20 @@ function summarize(batch: MappedBatch, counts: OperationCounts): ImportSummary {
 }
 
 export async function persistBatch(
-  instruments: InstrumentRepository,
   ledger: LedgerRepository,
   batch: MappedBatch,
 ): Promise<ImportSummary> {
-  await instruments.upsert(batch.instruments);
-  const existing = await ledger.existing(batch.events);
-  await ledger.append(batch.events);
-  await ledger.markInKind(batch.events);
-  return summarize(batch, countOperations(batch, existing));
+  const stored = await ledger.importBatch({
+    instruments: batch.instruments,
+    events: batch.events,
+  });
+  return summarize(batch, countOperations(batch, stored));
 }
 
 export async function previewBatch(
   ledger: LedgerRepository,
   batch: MappedBatch,
 ): Promise<ImportSummary> {
-  const existing = await ledger.existing(batch.events);
-  return summarize(batch, countOperations(batch, existing));
+  const stored = await ledger.stored(batch.events);
+  return summarize(batch, countOperations(batch, stored));
 }

@@ -27,11 +27,13 @@ import {
 } from "~/adapters/persistence";
 import {
   copyFor,
+  createFormat,
   describeRow,
   discardGroups,
   earliestUnpriced,
   fileErrorMessage,
   mergeRetry,
+  nestedRowLabel,
   noticeGroups,
   rangeSince,
   unpricedAssetIds,
@@ -50,6 +52,7 @@ const USAGE = `Usage: pnpm ingest --broker=<${BROKERS.join("|")}> <file.csv> [--
 
 const t = copyFor("en");
 const copy = t.ingest.summary;
+let f = createFormat("en", "UTC");
 
 let broker: Broker | null = null;
 
@@ -61,6 +64,9 @@ function printSummary(title: string, summary: ImportSummary): void {
   console.log(`  to import (new)    : ${summary.imported}`);
   if (summary.completed > 0) {
     console.log(`  completed          : ${summary.completed}`);
+  }
+  if (summary.corrected > 0) {
+    console.log(`  corrected          : ${summary.corrected}`);
   }
   console.log(`  duplicates (skip)  : ${summary.duplicates}`);
   console.log(`  discarded          : ${discarded || "none"}`);
@@ -93,11 +99,11 @@ function printSummary(title: string, summary: ImportSummary): void {
   console.log(`  errors             : ${summary.failed || "none"}`);
   for (const error of summary.errors) {
     console.log(
-      `  !     ${copy.rowErrors[error.reason]}: ${describeRow(t, broker, error)}`,
+      `  !     ${copy.rowErrors[error.reason]}: ${describeRow(t, f, broker, error)}`,
     );
     for (const other of error.rows ?? []) {
       console.log(
-        `          ${copy.sameOperation}: ${describeRow(t, broker, other)}`,
+        `          ${nestedRowLabel(t, error)}: ${describeRow(t, f, broker, other)}`,
       );
     }
   }
@@ -153,7 +159,6 @@ async function retryUnpriced(
     );
   }
   const retried = await persistBatch(
-    instruments,
     ledger,
     (await planWithRates(() => adapter.plan(csv), ensureRatesNow)).batch,
   );
@@ -184,7 +189,8 @@ async function main(): Promise<void> {
 
   const instruments = new PrismaInstrumentRepository();
   const ledger = new PrismaLedgerRepository();
-  const { calendarZone } = await loadResidence();
+  const { calendarZone, displayZone } = await loadResidence();
+  f = createFormat("en", displayZone);
   const adapter =
     broker === "kraken"
       ? new KrakenCsvAdapter(
@@ -194,12 +200,7 @@ async function main(): Promise<void> {
           new PrismaPriceRepository(),
           loadRateBook,
         )
-      : new TradeRepublicCsvAdapter(
-          instruments,
-          ledger,
-          calendarZone,
-          loadRateBook,
-        );
+      : new TradeRepublicCsvAdapter(ledger, calendarZone, loadRateBook);
 
   const csv = decodeCsv(readFileSync(resolve(file)));
 
@@ -228,7 +229,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  const result = await persistBatch(instruments, ledger, batch);
+  const result = await persistBatch(ledger, batch);
   printSummary("Imported", result);
   await retryUnpriced(adapter, instruments, ledger, csv, result, values.yes);
 }
@@ -238,7 +239,7 @@ main()
     console.error(
       "\nImport failed:",
       error instanceof CsvFileError
-        ? fileErrorMessage(t, broker, error)
+        ? fileErrorMessage(t, f, broker, error)
         : error instanceof Error
           ? error.message
           : error,

@@ -17,12 +17,13 @@ import {
 import { krakenCsv } from "../../app/adapters/ingestion/kraken/csv-fixture";
 import type { Instrument, LedgerEvent } from "../../app/core/domain";
 import { rateBookFrom } from "../../app/core/fx";
-import type {
-  FxRate,
-  InstrumentRepository,
-  LedgerRepository,
-  PriceRepository,
-  PriceSnapshot,
+import {
+  ledgerDedupKey,
+  type FxRate,
+  type InstrumentRepository,
+  type LedgerRepository,
+  type PriceRepository,
+  type PriceSnapshot,
 } from "../../app/core/ports";
 
 export interface IngestPrice {
@@ -44,7 +45,13 @@ export interface IngestInput {
     names: Record<string, string>;
     rewardRefids: string[];
     existing: string[];
+    fields?: Record<string, StoredFields>;
   };
+}
+
+export interface StoredFields {
+  funding?: "CASH" | "IN_KIND";
+  taxWithheld?: string;
 }
 
 type Case = Omit<
@@ -131,6 +138,55 @@ const cases: Case[] = [
       `2025-01-11T09:00:00Z,TRADING,BUY,FUND,Test Fund,${FUND},1,101,-101,,,EUR,t2`,
     ),
     stored: { existing: ["TR_CSV::t1"] },
+  },
+  {
+    name: "Trade Republic interest stored before its withholding was kept: re-imported, the operation is corrected",
+    csv: tr(
+      `2026-02-01T09:00:00Z,CASH,INTEREST_PAYMENT,,,,,,10,,-1.9,EUR,i1`,
+      `2026-03-01T09:00:00Z,CASH,INTEREST_PAYMENT,,,,,,11,,-2.09,EUR,i2`,
+      `2026-04-01T09:00:00Z,CASH,INTEREST_PAYMENT,,,,,,12,,-2.28,EUR,i3`,
+    ),
+    stored: {
+      existing: ["TR_CSV::i1", "TR_CSV::i2"],
+      fields: { "TR_CSV::i1": { taxWithheld: "0" } },
+    },
+  },
+  {
+    name: "Trade Republic interest whose stored withholding differs: a duplicate, never rewritten",
+    csv: tr(
+      `2026-02-01T09:00:00Z,CASH,INTEREST_PAYMENT,,,,,,10,,-1.9,EUR,i1`,
+    ),
+    stored: {
+      existing: ["TR_CSV::i1"],
+      fields: { "TR_CSV::i1": { taxWithheld: "1.80" } },
+    },
+  },
+  {
+    name: "Trade Republic purchase stored as cash, found in kind by a later file: corrected",
+    csv: tr(
+      `2025-10-01T08:00:00Z,CASH,BENEFITS_SAVEBACK,,Test Fund,${FUND},,,15,,,EUR,s1`,
+      `2025-10-03T09:00:00Z,TRADING,BUY,FUND,Test Fund,${FUND},0.15,100,-15,,-2.85,EUR,b1`,
+    ),
+    stored: {
+      existing: ["TR_CSV::b1", "TR_CSV::s1"],
+      fields: { "TR_CSV::b1": { funding: "CASH" } },
+    },
+  },
+  {
+    name: "Trade Republic row repeated with the same transaction id: read once",
+    csv: tr(
+      `2025-01-10T09:00:00Z,TRADING,BUY,FUND,Test Fund,${FUND},1,100,-100,,,EUR,t1`,
+      `2025-01-10T09:00:00Z,TRADING,BUY,FUND,Test Fund,${FUND},1,100,-100,,,EUR,t1`,
+      `2025-01-11T09:00:00Z,TRADING,BUY,FUND,Test Fund,${FUND},1,101,-101,,,EUR,t2`,
+    ),
+  },
+  {
+    name: "Trade Republic transaction id repeated with different content: both rows named, neither imported",
+    csv: tr(
+      `2025-01-10T09:00:00Z,TRADING,BUY,FUND,Test Fund,${FUND},1,100,-100,,,EUR,t1`,
+      `2025-01-11T09:00:00Z,TRADING,BUY,FUND,Test Fund,${FUND},1,101,-101,,,EUR,t2`,
+      `2025-01-10T09:00:00Z,TRADING,BUY,FUND,Test Fund,${FUND},2,100,-200,,,EUR,t1`,
+    ),
   },
   {
     name: "Trade Republic saveback, both regimes and one with no purchase",
@@ -431,7 +487,7 @@ class StoredInstruments implements Pick<InstrumentRepository, "list"> {
   }
 }
 
-class StoredLedger implements Pick<LedgerRepository, "list" | "existing"> {
+class StoredLedger implements Pick<LedgerRepository, "list"> {
   constructor(private readonly stored: IngestInput["stored"]) {}
   async list(): Promise<LedgerEvent[]> {
     return this.stored.rewardRefids.map((refid) => ({
@@ -450,9 +506,21 @@ class StoredLedger implements Pick<LedgerRepository, "list" | "existing"> {
       note: REWARD_NOTE,
     }));
   }
-  async existing(): Promise<Set<string>> {
-    return new Set(this.stored.existing);
+}
+
+function storedRows(
+  batch: MappedBatch,
+  stored: IngestInput["stored"],
+): Map<string, LedgerEvent> {
+  const existing = new Set(stored.existing);
+  const rows = new Map<string, LedgerEvent>();
+  for (const event of batch.events) {
+    if (!event.externalId) continue;
+    const key = ledgerDedupKey(event.source, event.externalId);
+    if (!existing.has(key) || rows.has(key)) continue;
+    rows.set(key, { ...event, ...stored.fields?.[key] } as LedgerEvent);
   }
+  return rows;
 }
 
 class StoredPrices implements Pick<PriceRepository, "historyFor"> {
@@ -479,6 +547,7 @@ function rejection(error: unknown): Record<string, unknown> {
       reason: "kraken-balance-mismatch",
       asset: error.asset,
       wallet: error.wallet,
+      at: error.at,
       date: error.date,
     };
   }
@@ -493,7 +562,7 @@ function rejection(error: unknown): Record<string, unknown> {
   throw error;
 }
 
-function outcome(batch: MappedBatch, existing: readonly string[]) {
+function outcome(batch: MappedBatch, stored: IngestInput["stored"]) {
   return {
     total: batch.total,
     instruments: batch.instruments,
@@ -505,7 +574,7 @@ function outcome(batch: MappedBatch, existing: readonly string[]) {
     errors: batch.errors,
     ratesNeeded: Object.fromEntries(batch.ratesNeeded),
     failed: batch.failed,
-    ...countOperations(batch, new Set(existing)),
+    ...countOperations(batch, storedRows(batch, stored)),
   };
 }
 
@@ -538,11 +607,11 @@ export async function evaluate(input: IngestInput): Promise<unknown> {
           new StoredPrices(input.prices) as unknown as PriceRepository,
           rates,
         )
-      : new TradeRepublicCsvAdapter(instruments, ledger, input.zone, rates);
+      : new TradeRepublicCsvAdapter(ledger, input.zone, rates);
   try {
     return {
       broker,
-      ...outcome(await adapter.plan(csv), input.stored.existing),
+      ...outcome(await adapter.plan(csv), input.stored),
     };
   } catch (error) {
     return { broker, rejected: rejection(error) };
@@ -561,6 +630,7 @@ export function inputOf(c: Case): IngestInput {
       names: c.stored?.names ?? {},
       rewardRefids: c.stored?.rewardRefids ?? [],
       existing: c.stored?.existing ?? [],
+      ...(c.stored?.fields ? { fields: c.stored.fields } : {}),
     },
   };
 }
@@ -581,7 +651,7 @@ export async function ingestContractJson(): Promise<string> {
       contract: "ingest",
       version: 1,
       description:
-        "What a broker CSV becomes before anything is written: the broker detected, then instruments, ledger events, discards with their detail, notices, named row errors, the currencies whose ECB rates are missing, and how many operations are new (imported: none of its events is stored), completed (some are stored and some are not, as a saveback purchase stored before its saveback row was read) and duplicates (all are) against the keys already stored — or the whole file refused with a named reason. Shared with the mobile client: both implementations must reproduce every case. Input: the csv text is encoded as `encoding` and decoded as strict UTF-8 (a BOM is dropped); `rates` is the ECB rate book, a row booked at the rate of its own day in `zone`; `prices` is the price history Kraken rewards and swaps fall back to; `stored.names` are instrument names already stored (they win over the file's), `stored.rewardRefids` are Kraken refids an earlier import booked as rewards, and `stored.existing` are ledger keys `source::externalId`. Output: events omit `id`, which is random; ts is ISO; operationOf gives each event's operation; a row error names the row by externalId, date and type as written, and by its 1-based position among the file's non-empty records only when it has no id. Every figure counts operations, not rows: total is the operations in the file, discarded counts each operation set aside once, under the reason of its main row, and failed counts the operations that could not be read and equals the number of errors; imported + completed + duplicates + the discarded counts + failed = total. A Trade Republic saveback and the purchase it paid for are one operation; a Kraken refid is one. The main row of an operation is chosen by role, never by its place in the file: of a saveback pair, the purchase. Its other rows are nested in that discard detail or row error as rows, in the order of their role (the saveback after its purchase). A row the parser cannot read is an operation of its own: it is never paired, so if it was the purchase of a saveback, the saveback is discarded as saveback-unpaired. Detection splits the first non-empty line on , ; tab or |; parsing reads commas only. expect is written by running the TypeScript adapters.",
+        "What a broker CSV becomes before anything is written: the broker detected, then instruments, ledger events, discards with their detail, notices, named row errors, the currencies whose ECB rates are missing, and how many operations are new (imported: none of its events is stored), completed (some are stored and some are not, as a saveback purchase stored before its saveback row was read), corrected (all are stored and at least one moves forward along a rule of ledger-rewrites.json, compared as an import: funding CASH to IN_KIND, or a Trade Republic INTEREST withholding from zero to a positive amount) and duplicates (all are stored and none moves) against the rows already stored — or the whole file refused with a named reason. Shared with the mobile client: both implementations must reproduce every case. Input: the csv text is encoded as `encoding` and decoded as strict UTF-8 (a BOM is dropped); `rates` is the ECB rate book, a row booked at the rate of its own day in `zone`; `prices` is the price history Kraken rewards and swaps fall back to; `stored.names` are instrument names already stored (they win over the file's), `stored.rewardRefids` are Kraken refids an earlier import booked as rewards, `stored.existing` are ledger keys `source::externalId`, and `stored.fields`, where a case has it, gives the funding or taxWithheld a stored row holds when it differs from the file's (any other stored field reads as the file's). Output: events omit `id`, which is random; ts is ISO; operationOf gives each event's operation; a row error names the row by externalId and type as written, by `at`, the instant its date was read as (ISO in UTC; Kraken's time carries no offset and is UTC), and by `date`, its date as written, only when it could not be read (`at` null); and by its 1-based position among the file's non-empty records only when it has no id. A Kraken balance mismatch is named the same way. Trade Republic rows sharing a transaction_id are read once when they are identical; when any differs, none is read and they are one row error, duplicate-id, the first in the file leading and the others nested under it. Every figure counts operations, not rows: total is the operations in the file, discarded counts each operation set aside once, under the reason of its main row, and failed counts the operations that could not be read and equals the number of errors; imported + completed + corrected + duplicates + the discarded counts + failed = total. A Trade Republic saveback and the purchase it paid for are one operation; a Kraken refid is one. The main row of an operation is chosen by role, never by its place in the file: of a saveback pair, the purchase. Its other rows are nested in that discard detail or row error as rows, in the order of their role (the saveback after its purchase). A row the parser cannot read is an operation of its own: it is never paired, so if it was the purchase of a saveback, the saveback is discarded as saveback-unpaired. Detection splits the first non-empty line on , ; tab or |; parsing reads commas only. expect is written by running the TypeScript adapters.",
       cases: evaluated,
     },
     null,

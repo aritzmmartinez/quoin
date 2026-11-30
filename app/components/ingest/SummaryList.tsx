@@ -9,6 +9,7 @@ import {
   type DiscardGroup as Group,
   type NoticeGroup as Notice,
   describeRow,
+  nestedRowLabel,
   discardGroups,
   rowTypeLabel,
   noticeGroups,
@@ -166,6 +167,7 @@ function ErrorList({
   errors: readonly RowError[];
 }) {
   const t = useCopy();
+  const f = useFormat();
   const copy = t.ingest.summary;
 
   return (
@@ -185,17 +187,17 @@ function ErrorList({
             key={i}
             className="border-b border-border py-1.5 text-[12px] last:border-b-0"
           >
-            <div className="flex justify-between gap-3">
-              <span className="min-w-0 truncate">
-                {describeRow(t, broker, error)}
+            <div className="flex flex-wrap justify-between gap-x-3">
+              <span className="min-w-0 grow basis-48 truncate">
+                {describeRow(t, f, broker, error)}
               </span>
-              <span className="shrink-0 text-muted">
+              <span className="max-w-full text-muted">
                 {copy.rowErrors[error.reason]}
               </span>
             </div>
             {error.rows?.map((other, j) => (
               <div key={j} className="mt-1 truncate pl-4 text-muted">
-                {copy.sameOperation}: {describeRow(t, broker, other)}
+                {nestedRowLabel(t, error)}: {describeRow(t, f, broker, other)}
               </div>
             ))}
           </li>
@@ -232,6 +234,13 @@ export function SummaryList({
             label={copy.completed}
             help={copy.completedHelp}
             value={String(summary.completed)}
+          />
+        )}
+        {summary.corrected > 0 && (
+          <Row
+            label={copy.corrected}
+            help={copy.correctedHelp}
+            value={String(summary.corrected)}
           />
         )}
         <Row label={copy.duplicates} value={String(summary.duplicates)} />

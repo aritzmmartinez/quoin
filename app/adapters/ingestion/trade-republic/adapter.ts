@@ -1,6 +1,5 @@
-import type { InstrumentRepository, LedgerRepository } from "~/core/ports";
+import type { LedgerRepository } from "~/core/ports";
 
-import { rowRef } from "../csv";
 import {
   BatchBuilder,
   persistBatch,
@@ -10,12 +9,15 @@ import {
 } from "../ingest";
 import { rateLookupFor, type RateBookLoader } from "../fx";
 import { mapRow, mapSavebackPurchase } from "./map";
-import { parseTradeRepublicCsv, type TradeRepublicParsedRow } from "./row";
+import {
+  parseTradeRepublicCsv,
+  tradeRepublicRowRef,
+  type TradeRepublicParsedRow,
+} from "./row";
 import { pairSavebacks } from "./saveback";
 
 export class TradeRepublicCsvAdapter {
   constructor(
-    private readonly instruments: InstrumentRepository,
     private readonly ledger: LedgerRepository,
     private readonly zone: string,
     private readonly rates: RateBookLoader | null = null,
@@ -48,12 +50,7 @@ export class TradeRepublicCsvAdapter {
       } catch (error) {
         const reason = rowErrorReason(error);
         const named = (failed: TradeRepublicParsedRow) => ({
-          ...rowRef(
-            failed.transaction_id,
-            failed.position,
-            failed.datetime,
-            failed.type,
-          ),
+          ...tradeRepublicRowRef(failed),
           reason,
         });
         builder.addError(named(row), ...(saveback ? [named(saveback)] : []));
@@ -63,6 +60,6 @@ export class TradeRepublicCsvAdapter {
   }
 
   async import(csv: string): Promise<ImportSummary> {
-    return persistBatch(this.instruments, this.ledger, await this.plan(csv));
+    return persistBatch(this.ledger, await this.plan(csv));
   }
 }

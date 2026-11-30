@@ -86,6 +86,8 @@ const DISCARD_REASON_HELP: Record<DiscardReason, string | null> = {
 
 const ROW_ERROR_LABELS: Record<RowErrorReason, string> = {
   "invalid-date": "Fecha no válida",
+  "duplicate-id":
+    "Mismo identificador de transacción que otra fila, con otro contenido",
   "invalid-number": "Número no válido",
   "missing-instrument": "Sin identificador del instrumento",
   "wrong-field-count": "Número de campos distinto del de la cabecera",
@@ -896,9 +898,13 @@ export const es = {
       imported: "Nuevas",
       completed: "Completadas",
       sameOperation: "misma operación",
+      sameId: "otra fila con el mismo identificador",
       rowTypes: ROW_TYPE_LABELS,
       completedHelp:
         "Ya estaban importadas, así que solo se ha añadido la parte que faltaba",
+      corrected: "Corregidas",
+      correctedHelp:
+        "Ya estaban importadas, y este fichero trae un dato que les faltaba: la retención de unos intereses o que una compra fue en especie",
       duplicates: "Duplicadas",
       instruments: "Instrumentos",
       discarded: "Descartadas",
@@ -1018,6 +1024,10 @@ export const es = {
         count === 1
           ? "1 operación importada"
           : `${count} operaciones importadas`,
+      corrected: (count: number): string =>
+        count === 1
+          ? "1 operación ya importada, corregida"
+          : `${count} operaciones ya importadas, corregidas`,
       duplicates: (count: number): string =>
         count === 1 ? "1 duplicada omitida" : `${count} duplicadas omitidas`,
       discarded: (count: number): string =>

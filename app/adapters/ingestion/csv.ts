@@ -52,12 +52,18 @@ export function rowRef(
   position: number,
   date: string | undefined,
   type: string | undefined,
+  instant: Date | null,
 ): RowRef {
   const id = externalId?.trim() ?? "";
+  const at =
+    instant !== null && !Number.isNaN(instant.getTime())
+      ? instant.toISOString()
+      : null;
   return {
     externalId: id === "" ? null : id,
     position: id === "" ? position : null,
-    date: date ?? null,
+    at,
+    date: at === null ? (date ?? null) : null,
     type: type ?? null,
   };
 }

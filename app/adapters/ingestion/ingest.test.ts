@@ -4,6 +4,8 @@ import type { LedgerEvent } from "~/core/domain";
 import { rateBookFrom } from "~/core/fx";
 import { ledgerDedupKey } from "~/core/ports";
 
+import { MemoryLedgerRepository } from "../../../test/fakes/memory-ledger";
+
 import { rateLookupFrom } from "./fx";
 
 import {
@@ -43,12 +45,8 @@ function batch(events: LedgerEvent[]): MappedBatch {
 describe("previewBatch", () => {
   it("splits new vs duplicate without writing", async () => {
     const b = batch([event("a"), event("b"), event("c")]);
-    const ledger = {
-      append: async () => ({ inserted: 0, skipped: 0 }),
-      list: async () => [],
-      existing: async () => new Set([ledgerDedupKey("TEST", "b")]),
-      markInKind: async () => 0,
-    };
+    const ledger = new MemoryLedgerRepository();
+    await ledger.append([event("b")]);
 
     const summary = await previewBatch(ledger, b);
     expect(summary.total).toBe(3);
@@ -58,12 +56,13 @@ describe("previewBatch", () => {
 });
 
 describe("counting by operation", () => {
-  const ledgerWith = (keys: string[]) => ({
-    append: async () => ({ inserted: 0, skipped: 0 }),
-    list: async () => [],
-    existing: async () => new Set(keys.map((k) => ledgerDedupKey("TEST", k))),
-    markInKind: async () => 0,
-  });
+  const ledgerWith = (keys: string[]) => {
+    const ledger = new MemoryLedgerRepository();
+    ledger.appended = keys.map(event);
+    return ledger;
+  };
+  const storedMap = (keys: string[]) =>
+    new Map(keys.map((k) => [ledgerDedupKey("TEST", k), event(k)] as const));
 
   function rewardBatch(): MappedBatch {
     const builder = new BatchBuilder(MADRID);
@@ -107,31 +106,37 @@ describe("counting by operation", () => {
       ["R1", "R1:income", "R2", "R2:income", "D1"],
     ];
     const expected = [
-      { imported: 3, completed: 0, duplicates: 0 },
-      { imported: 2, completed: 1, duplicates: 0 },
-      { imported: 1, completed: 2, duplicates: 0 },
-      { imported: 0, completed: 1, duplicates: 2 },
-      { imported: 0, completed: 0, duplicates: 3 },
+      { imported: 3, completed: 0, corrected: 0, duplicates: 0 },
+      { imported: 2, completed: 1, corrected: 0, duplicates: 0 },
+      { imported: 1, completed: 2, corrected: 0, duplicates: 0 },
+      { imported: 0, completed: 1, corrected: 0, duplicates: 2 },
+      { imported: 0, completed: 0, corrected: 0, duplicates: 3 },
     ];
     const b = rewardBatch();
     const operations = new Set(b.operationOf).size;
     expect(operations).toBe(3);
     stored.forEach((keys, i) => {
-      const counts = countOperations(
-        b,
-        new Set(keys.map((k) => ledgerDedupKey("TEST", k))),
-      );
+      const counts = countOperations(b, storedMap(keys));
       expect(counts).toEqual(expected[i]);
-      expect(counts.imported + counts.completed + counts.duplicates).toBe(
-        operations,
-      );
+      expect(
+        counts.imported +
+          counts.completed +
+          counts.corrected +
+          counts.duplicates,
+      ).toBe(operations);
     });
   });
 
-  it("counts what the import button writes: new and completed, never duplicates", () => {
-    expect(operationsToWrite({ imported: 0, completed: 1 })).toBe(1);
-    expect(operationsToWrite({ imported: 2, completed: 1 })).toBe(3);
-    expect(operationsToWrite({ imported: 0, completed: 0 })).toBe(0);
+  it("counts what the import button writes: new, completed and corrected, never duplicates", () => {
+    expect(operationsToWrite({ imported: 0, completed: 1, corrected: 0 })).toBe(
+      1,
+    );
+    expect(operationsToWrite({ imported: 2, completed: 1, corrected: 1 })).toBe(
+      4,
+    );
+    expect(operationsToWrite({ imported: 0, completed: 0, corrected: 0 })).toBe(
+      0,
+    );
   });
 
   it("says a file is already stored only when every operation is a duplicate", () => {
@@ -147,10 +152,53 @@ describe("counting by operation", () => {
     );
   });
 
-  it("writes when an operation is new or completed, and not for duplicates alone", () => {
-    expect(writesLedger({ imported: 1, completed: 0 })).toBe(true);
-    expect(writesLedger({ imported: 0, completed: 1 })).toBe(true);
-    expect(writesLedger({ imported: 0, completed: 0 })).toBe(false);
+  it("writes when an operation is new, completed or corrected, and not for duplicates alone", () => {
+    expect(writesLedger({ imported: 1, completed: 0, corrected: 0 })).toBe(
+      true,
+    );
+    expect(writesLedger({ imported: 0, completed: 1, corrected: 0 })).toBe(
+      true,
+    );
+    expect(writesLedger({ imported: 0, completed: 0, corrected: 1 })).toBe(
+      true,
+    );
+    expect(writesLedger({ imported: 0, completed: 0, corrected: 0 })).toBe(
+      false,
+    );
+  });
+
+  it("counts an operation whose rows are all stored and one moves forward as corrected, not a duplicate", () => {
+    const interest = (taxWithheld: string): LedgerEvent => ({
+      id: "id-i1",
+      ts: new Date("2025-01-01"),
+      type: "INTEREST",
+      grossAmount: "4.20",
+      taxWithheld,
+      currency: "EUR",
+      account: "test",
+      source: "TR_CSV",
+      externalId: "i1",
+      note: null,
+    });
+    const builder = new BatchBuilder(MADRID);
+    builder.add({ kind: "domain", instrument: null, event: interest("0.80") });
+    builder.add({ kind: "domain", instrument: null, event: event("D1") });
+    const b = builder.build();
+
+    const counts = countOperations(
+      b,
+      new Map([
+        [ledgerDedupKey("TR_CSV", "i1"), interest("0")],
+        [ledgerDedupKey("TEST", "D1"), event("D1")],
+      ]),
+    );
+
+    expect(counts).toEqual({
+      imported: 0,
+      completed: 0,
+      corrected: 1,
+      duplicates: 1,
+    });
   });
 
   it("adds up to the operations in the file", async () => {
@@ -162,6 +210,7 @@ describe("counting by operation", () => {
     builder.addError({
       externalId: "x",
       position: null,
+      at: null,
       date: "2025-01-02",
       type: "BUY",
       reason: "invalid-number",
@@ -176,6 +225,7 @@ describe("counting by operation", () => {
     expect(
       summary.imported +
         summary.completed +
+        summary.corrected +
         summary.duplicates +
         discarded +
         summary.failed,
@@ -206,6 +256,7 @@ describe("counting by operation", () => {
     const error = (externalId: string) => ({
       externalId,
       position: null,
+      at: null,
       date: "2025-01-02",
       type: "BUY",
       reason: "invalid-number" as const,

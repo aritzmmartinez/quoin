@@ -21,7 +21,9 @@ import {
 import type { HistoryRange } from "~/core/ports";
 import { computePositions } from "~/core/projections";
 
-import type { Copy } from "./i18n";
+import { createFormat, type Format } from "./format";
+import { copyFor, type Copy } from "./i18n";
+import type { Locale } from "./locale";
 import {
   cryptoCodeOf,
   noDailyHistoryMessage,
@@ -62,6 +64,7 @@ export class IngestError extends Error {}
 
 async function plan(
   t: Copy,
+  f: Format,
   csv: string,
 ): Promise<{ broker: Broker } & PlannedBatch> {
   const broker = detectBroker(csv);
@@ -79,12 +82,7 @@ async function plan(
           new PrismaPriceRepository(),
           loadRateBook,
         )
-      : new TradeRepublicCsvAdapter(
-          instruments,
-          ledger,
-          calendarZone,
-          loadRateBook,
-        );
+      : new TradeRepublicCsvAdapter(ledger, calendarZone, loadRateBook);
 
   try {
     return {
@@ -94,42 +92,54 @@ async function plan(
   } catch (error) {
     if (error instanceof InvalidLedgerEventError) {
       throw new IngestError(
-        t.ingest.invalidEvent(error.date, error.type, error.currency),
+        t.ingest.invalidEvent(
+          f.formatCalendarDate(error.date),
+          error.type,
+          error.currency,
+        ),
       );
     }
     if (error instanceof CsvFileError) {
-      throw new IngestError(fileErrorMessage(t, broker, error));
+      throw new IngestError(fileErrorMessage(t, f, broker, error));
     }
     if (error instanceof KrakenLegacyExportError) {
       throw new IngestError(t.ingest.krakenLegacyExport);
     }
     if (error instanceof KrakenBalanceMismatchError) {
       throw new IngestError(
-        t.ingest.krakenBalanceMismatch(error.asset, error.wallet, error.date),
+        t.ingest.krakenBalanceMismatch(
+          error.asset,
+          error.wallet,
+          error.at === null ? (error.date ?? "") : f.formatInstant(error.at),
+        ),
       );
     }
     throw error;
   }
 }
 
+async function readerFor(locale: Locale): Promise<{ t: Copy; f: Format }> {
+  const { displayZone } = await loadResidence();
+  return { t: copyFor(locale), f: createFormat(locale, displayZone) };
+}
+
 export async function previewIngest(
-  t: Copy,
+  locale: Locale,
   csv: string,
 ): Promise<IngestPreview> {
-  const { broker, batch, rateConflicts } = await plan(t, csv);
+  const { t, f } = await readerFor(locale);
+  const { broker, batch, rateConflicts } = await plan(t, f, csv);
   const summary = await previewBatch(new PrismaLedgerRepository(), batch);
   return { broker, summary, rateConflicts };
 }
 
 export async function commitIngest(
-  t: Copy,
+  locale: Locale,
   csv: string,
 ): Promise<IngestResult> {
-  const { broker, batch, rateConflicts } = await plan(t, csv);
-  const instruments = new PrismaInstrumentRepository();
-  const ledger = new PrismaLedgerRepository();
-
-  const summary = await persistBatch(instruments, ledger, batch);
+  const { t, f } = await readerFor(locale);
+  const { broker, batch, rateConflicts } = await plan(t, f, csv);
+  const summary = await persistBatch(new PrismaLedgerRepository(), batch);
 
   return {
     broker,

@@ -59,7 +59,8 @@ function fail(error: string, status = 400): Response {
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  const t = copyFor(parseLocale(request.headers.get("Cookie")));
+  const locale = parseLocale(request.headers.get("Cookie"));
+  const t = copyFor(locale);
   const form = Object.fromEntries(await request.formData());
 
   try {
@@ -67,7 +68,7 @@ export async function action({ request }: Route.ActionArgs) {
       case "preview": {
         const parsed = csvForm.safeParse(form);
         if (!parsed.success) return fail(t.ingest.unreadable);
-        const preview = await previewIngest(t, parsed.data.csv);
+        const preview = await previewIngest(locale, parsed.data.csv);
         return Response.json({
           ok: true,
           step: "preview",
@@ -78,7 +79,7 @@ export async function action({ request }: Route.ActionArgs) {
       case "commit": {
         const parsed = csvForm.safeParse(form);
         if (!parsed.success) return fail(t.ingest.unreadable);
-        const result = await commitIngest(t, parsed.data.csv);
+        const result = await commitIngest(locale, parsed.data.csv);
         return Response.json({
           ok: true,
           step: "commit",
