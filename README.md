@@ -59,7 +59,7 @@ cost basis, P&L, allocation and look-through are all pure projections derived fr
 ## Tech stack
 
 React Router 8 (SSR) · React 19 · TypeScript (strict, with noUncheckedIndexedAccess) ·
-Tailwind v4 · Lucide · Zod · Recharts · Papa Parse ·
+Tailwind v4 · Hugeicons · Zod · Recharts · Papa Parse ·
 Prisma 7 + SQLite (better-sqlite3 driver adapter) · decimal.js · Vitest · Docker.
 
 ## Getting started
@@ -69,8 +69,12 @@ Prisma 7 + SQLite (better-sqlite3 driver adapter) · decimal.js · Vitest · Doc
 Images for `linux/amd64` and `linux/arm64` are published on Docker Hub as
 [`aritzmmartinez/quoin`](https://hub.docker.com/r/aritzmmartinez/quoin), one per release.
 
-```powershell
-docker run -d --name quoin -p 127.0.0.1:3000:3000 -v quoin-data:/app/data --restart unless-stopped aritzmmartinez/quoin:latest
+Docker Compose is the recommended way. Download [`compose.yaml`](compose.yaml) into an
+empty folder, create a `backups` folder beside it, and start Quoin from there:
+
+```bash
+mkdir backups
+docker compose up -d
 ```
 
 Then open http://localhost:3000 and bring in your trades with **Import trades** on the
@@ -79,48 +83,63 @@ bought or sold against fiat, and swaps between crypto assets), exactly as you do
 takes it through symbols, prices and a summary. The broker is detected from the file's
 columns. Importing the same file again adds nothing.
 
-- **Keep the `127.0.0.1:` in `-p`.** Quoin has no login. Publishing the port on every
-  interface puts your portfolio on your network, or on the internet if the machine is
-  exposed.
-- **The ledger lives in the `quoin-data` volume**, never in the image. Removing the
-  container keeps it. Removing the volume deletes it.
+A `.env` file beside `compose.yaml` changes what it sets up without editing it:
+`QUOIN_WEB_PORT` (3000), `QUOIN_SYNC_PORT` (3443), `QUOIN_SYNC_IP`, `QUOIN_DATA_VOLUME`
+(`quoin_quoin-data`) and `OPENFIGI_API_KEY`.
+
+- **The web port answers on this computer only** (`127.0.0.1`). Quoin has no login:
+  publishing it on every interface puts your portfolio on your network, or on the internet
+  if the machine is exposed. Keep the `127.0.0.1:` in `compose.yaml`, and in `-p` with
+  `docker run`.
+- **The ledger lives in a volume**, never in the image. `docker compose down` keeps it;
+  `docker compose down -v` deletes it.
 - **Every start applies pending migrations.** When a new image brings migrations and a
-  ledger already exists, it is backed up first.
-- **Back up by hand** with `docker exec quoin db-backup`. Snapshots go to
-  `data/backups/` inside the same volume, so copy them off it to protect against losing
-  the volume: `docker cp quoin:/app/data/backups ./quoin-backups`.
-- **OpenFIGI key:** pass `-e OPENFIGI_API_KEY=…` to `docker run` if you have one.
+  ledger already exists, it is backed up first. The first start takes a little longer,
+  while it prepares the database.
+- **Backups are kept outside the volume**, in `backups/` beside `compose.yaml`: those of
+  each update, those you take by hand with `docker compose exec quoin db-backup`, and the
+  phone's daily ones in `backups/sync/`. Losing the volume does not take them with it.
+- **On Linux, create `backups` before the first `up` and give it to uid 1000**, the user
+  the container runs as: `mkdir backups && sudo chown 1000:1000 backups`. A folder Docker
+  creates for you belongs to root, the container cannot write to it, and an update that
+  brings migrations then does not start, because it cannot back up first. Docker Desktop on
+  Windows and macOS needs neither step.
+- **OpenFIGI key:** add `OPENFIGI_API_KEY=…` to `.env` if you have one.
 - **Opening it by a name other than localhost or an IP address**, a NAS's or a reverse
-  proxy's, needs `-e QUOIN_ALLOWED_HOSTS=…`: see
+  proxy's, needs `QUOIN_ALLOWED_HOSTS`: add `- QUOIN_ALLOWED_HOSTS=nas.local` under
+  `environment:` in `compose.yaml`, and see
   [Opening it from another machine](#opening-it-from-another-machine). `QUOIN_HOST` is not
-  needed in Docker: the image listens on every interface inside the container, and `-p`
-  decides what reaches it.
+  needed in Docker: the image listens on every interface inside the container, and the
+  published ports decide what reaches it.
 - **Choose your tax residence** in **Settings → Tax** before you import, if it is not
   Bizkaia: Bizkaia, Régimen común (mainland, Balearic Islands, Ceuta and Melilla) or
   Canarias. It decides the tax rules and the zone every day and fiscal year is read in, and
   changing it later recalculates nothing already stored.
 
 Everything else runs from the app's screens. Apart from `db-backup`, the CLI commands
-below are not in the image: with Docker, the wizard is the way to import.
+below are not in the image: with Docker, the wizard is the way to import. The sync port is
+explained in [Syncing with the phone](#syncing-with-the-phone).
 
-With Docker Compose, the same container is:
+**With `docker run`** instead of Compose:
 
-```yaml
-services:
-  quoin:
-    image: aritzmmartinez/quoin:latest
-    ports:
-      - "127.0.0.1:3000:3000"
-    volumes:
-      - quoin-data:/app/data
-    restart: unless-stopped
-
-volumes:
-  quoin-data:
+```powershell
+docker run -d --name quoin -p 127.0.0.1:3000:3000 -v quoin-data:/app/data --restart unless-stopped aritzmmartinez/quoin:latest
 ```
 
-To open it by another name, add `environment:` with
-`- QUOIN_ALLOWED_HOSTS=nas.local` under the service. To update, see _Updating_ below.
+The ledger is in the `quoin-data` volume and the backups too, in `data/backups/`. Back up
+with `docker exec quoin db-backup` and copy the snapshots off the volume:
+`docker cp quoin:/app/data/backups ./quoin-backups`. Pass the OpenFIGI key and other
+names with `-e OPENFIGI_API_KEY=…` and `-e QUOIN_ALLOWED_HOSTS=…`.
+
+**Moving from `docker run` to Compose** keeps the same ledger. In the folder with
+`compose.yaml` and `backups` (on Linux, owned by uid 1000 as above):
+
+1. Copy the snapshots out of the volume, because `backups/` takes the place of
+   `data/backups/` and hides what is there: `docker cp quoin:/app/data/backups/. ./backups`.
+   On Linux, then `sudo chown -R 1000:1000 backups`.
+2. Remove the old container: `docker rm -f quoin`. The volume stays.
+3. Point Compose at the old volume with a `.env` line: `QUOIN_DATA_VOLUME=quoin-data`.
+4. `docker compose up -d`.
 
 ### From source
 
@@ -287,37 +306,39 @@ authority and no domain. Devices proposes this computer's address on the local n
 in Docker, which cannot see it, write it there once. The API the phone speaks is in
 [`docs/sync-api.md`](docs/sync-api.md).
 
-With Docker, publish the sync port on the computer's address on the local network, next
-to the web port:
+With Docker, the sync port is published on every interface: `compose.yaml` does it, and
+with `docker run` it is one more `-p`:
 
 ```powershell
-docker run -d --name quoin -p 127.0.0.1:3000:3000 -p 192.168.1.20:3443:3443 -v quoin-data:/app/data --restart unless-stopped aritzmmartinez/quoin:latest
+docker run -d --name quoin -p 127.0.0.1:3000:3000 -p 3443:3443 -v quoin-data:/app/data --restart unless-stopped aritzmmartinez/quoin:latest
 ```
 
-With Docker Compose, add the line to `ports`:
+In **Devices**, write the computer's address on the local network and the port published
+on it: 3443, or your `QUOIN_SYNC_PORT`. That pair is what the QR carries; inside the
+container the sync always listens on 3443, whatever the published port.
 
-```yaml
-services:
-  quoin:
-    ports:
-      - "127.0.0.1:3000:3000"
-      - "192.168.1.20:3443:3443"
-```
+- **The port is open on every interface** of the computer, a VPN or a public one
+  included, not only the local network.
+- **On Linux, Docker adds its own firewall rules, which skip ufw**: a port ufw denies is
+  open anyway.
+- **It answers only paired phones.** The connection is TLS and the phone pins this
+  computer's certificate by the fingerprint in the QR; every request carries the device's
+  token; a pairing needs the code confirmed on this computer's screen; and nothing listens
+  on the port until a phone is paired.
+- **Never forward the port on your router.** The phone syncs over the local network, and
+  nothing in it needs to reach Quoin from outside.
 
-- **Write the address in `-p`.** Without it, Docker publishes the port on every
-  interface, a VPN or a public one included. On Linux it also adds its own firewall
-  rules, which skip ufw: a port ufw denies is open anyway. If the computer's address
-  changes, the container needs the new one.
-- **On Windows, allow access on private networks when Windows asks**, the first time the
-  port opens. If it never asked, or the phone cannot connect, open the port yourself
-  from PowerShell as administrator:
+If you can reserve the computer's address in your router, publish the port on that
+address only: `QUOIN_SYNC_IP=192.168.1.20` in `.env`, or `-p 192.168.1.20:3443:3443` with
+`docker run`. If the address changes, the container needs the new one.
+
+**On Windows, allow access on private networks only when Windows asks**, the first time
+the port opens. If it never asked, or the phone cannot connect, open the port yourself
+from PowerShell as administrator:
 
 ```powershell
 New-NetFirewallRule -DisplayName "Quoin sync" -Direction Inbound -Protocol TCP -LocalPort 3443 -Profile Private -Action Allow
 ```
-
-- **Only the web port still has no login.** The sync port answers only phones that were
-  paired, and a pairing needs the owner to confirm the code on the computer's screen.
 
 **Nothing asks on the computer once a phone is paired.** Its syncs apply as they arrive,
 so a lost phone can write to the ledger until it is revoked. What stands in for a
@@ -334,7 +355,7 @@ confirmation:
 
 ### Updating
 
-With Docker Compose:
+With Docker Compose, from the folder with `compose.yaml`:
 
 ```bash
 docker compose pull
@@ -343,6 +364,8 @@ docker compose pull
 ```bash
 docker compose up -d
 ```
+
+Compose recreates the container on the new image; the volume, `backups/` and `.env` stay.
 
 With `docker run`: pull the image, remove the container and run the same command again.
 
@@ -417,9 +440,14 @@ docker start quoin
 A `quoin.sqlite-journal` (or `-wal`) left beside the ledger belongs to the old file, and
 SQLite would replay it over the restored copy: that is what the `rm` is for.
 
-With Docker Compose, stop and start with `docker compose stop` and `docker compose start`,
-and give the one-off containers the volume Compose created, named after the project
-(`quoin_quoin-data` from a folder called `quoin`; `docker volume ls` lists it).
+With Docker Compose, the snapshots are in `backups/` beside `compose.yaml`. Stop and start
+with `docker compose stop` and `docker compose start`, and give the one-off containers the
+volume, `quoin_quoin-data` (or your `QUOIN_DATA_VOLUME`), and that folder, from the same
+place:
+
+```bash
+docker run --rm -v quoin_quoin-data:/app/data -v ./backups:/app/data/backups --entrypoint sh aritzmmartinez/quoin:latest -c "rm -f /app/data/quoin.sqlite-* && cp /app/data/backups/quoin-YYYYMMDD-HHMM.sqlite /app/data/quoin.sqlite"
+```
 
 - **A snapshot from before some migrations restores the same way.** On start, the image
   finds them pending, backs up the restored copy like any other update, and migrates it.
