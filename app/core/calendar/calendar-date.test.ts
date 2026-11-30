@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   CALENDAR_CACHE_LIMIT,
   addCalendarMonths,
+  atLocalTime,
   calendarCacheSize,
   calendarDate,
   compareCalendarDates,
@@ -247,6 +248,27 @@ describe("startOfDay", () => {
   it("refuses a day whose midnight the zone skips", () => {
     expect(() =>
       startOfDay(calendarDate(2026, 9, 6), "America/Santiago"),
+    ).toThrow(RangeError);
+  });
+});
+
+describe("atLocalTime", () => {
+  it("reads the wall clock of the zone on either side of a clock change", () => {
+    const berlin = "Europe/Berlin";
+    expect(
+      atLocalTime(calendarDate(2026, 3, 28), 16, 30, berlin).toISOString(),
+    ).toBe("2026-03-28T15:30:00.000Z");
+    expect(
+      atLocalTime(calendarDate(2026, 3, 29), 16, 30, berlin).toISOString(),
+    ).toBe("2026-03-29T14:30:00.000Z");
+    expect(
+      atLocalTime(calendarDate(2026, 10, 25), 16, 30, berlin).toISOString(),
+    ).toBe("2026-10-25T15:30:00.000Z");
+  });
+
+  it("refuses a time the clocks skip that day", () => {
+    expect(() =>
+      atLocalTime(calendarDate(2026, 3, 29), 2, 30, "Europe/Berlin"),
     ).toThrow(RangeError);
   });
 });
