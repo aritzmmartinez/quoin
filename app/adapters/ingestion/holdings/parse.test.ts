@@ -253,6 +253,36 @@ ARRY,Array Technologies Inc,25.00%,Utilities,US
 ARRY,Array Technologies Inc,10.00%,Utilities,US
 `;
 
+const BLOOMBERG_STYLE = `Ticker,Holding name,% of market value,Exchange
+SAN,Banco Santander SA,30.00%,SM
+SAN,Sanofi SA,20.00%,FP
+ABC,Synthetic China Co,20.00%,CH
+ABC,Synthetic London Co,10.00%,LN
+DEF,Synthetic Madrid Co,10.00%,SM
+GHI,Synthetic Paris Co,10.00%,FP
+`;
+
+const AMBIGUOUS_STYLE = `Ticker,Holding name,% of market value,Exchange
+ABC,Synthetic Swiss Co,40.00%,CH
+ABC,Synthetic US Co,30.00%,US
+DEF,Synthetic Zurich Co,20.00%,CH
+GHI,Synthetic Boston Co,10.00%,US
+`;
+
+describe("parseHoldingsCsv — a market column of Bloomberg codes", () => {
+  it("reads it as Bloomberg's once it holds a code no country has", () => {
+    expect(
+      parseHoldingsCsv(BLOOMBERG_STYLE).holdings.map((h) => h.identity),
+    ).toEqual(["SAN.ES", "SAN.FR", "ABC.CN", "ABC.GB", "DEF.ES", "GHI.FR"]);
+  });
+
+  it("keeps codes valid both ways literal, so they merge with no country", () => {
+    expect(
+      parseHoldingsCsv(AMBIGUOUS_STYLE).holdings.map((h) => h.identity),
+    ).toEqual(["ABC.~CH", "ABC.~US", "DEF.~CH", "GHI.~US"]);
+  });
+});
+
 describe("parseHoldingsCsv — a ticker is only unique within its venue", () => {
   it("keeps two companies that share a ticker apart", () => {
     const result = parseHoldingsCsv(COLLIDING_STYLE);

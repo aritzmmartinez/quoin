@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { toExchangeCode, venueOf } from "./venues";
+import { fromExchangeCode, toExchangeCode, venueOf } from "./venues";
 
 describe("venueOf", () => {
   it("reads the venue the holdings parser appended", () => {
@@ -36,5 +36,63 @@ describe("toExchangeCode", () => {
     expect(toExchangeCode("ZZ")).toBeNull();
     expect(toExchangeCode(null)).toBeNull();
     expect(toExchangeCode("")).toBeNull();
+  });
+});
+
+describe("fromExchangeCode", () => {
+  it("inverts every entry of the table, and only those", () => {
+    const inverted: Record<string, string> = {
+      US: "US",
+      CT: "CA",
+      LN: "GB",
+      GR: "DE",
+      FP: "FR",
+      SM: "ES",
+      IM: "IT",
+      NA: "NL",
+      BB: "BE",
+      PL: "PT",
+      AV: "AT",
+      ID: "IE",
+      SW: "CH",
+      SS: "SE",
+      NO: "NO",
+      DC: "DK",
+      FH: "FI",
+      JT: "JP",
+      HK: "HK",
+      TT: "TW",
+      KS: "KR",
+      SP: "SG",
+      AU: "AU",
+      NZ: "NZ",
+      IN: "IN",
+      CH: "CN",
+      TB: "TH",
+      MK: "MY",
+      IJ: "ID",
+      PM: "PH",
+      BZ: "BR",
+      MM: "MX",
+      SJ: "ZA",
+      TI: "TR",
+      PW: "PL",
+      IT: "IL",
+      GA: "GR",
+      HB: "HU",
+      CP: "CZ",
+      DU: "AE",
+      AB: "SA",
+      QD: "QA",
+      CI: "CL",
+      CX: "CO",
+      PE: "PE",
+    };
+    for (const [exchange, iso] of Object.entries(inverted)) {
+      expect(fromExchangeCode(exchange)).toBe(iso);
+      expect(toExchangeCode(iso)).toBe(exchange);
+    }
+    expect(fromExchangeCode("UN")).toBeNull();
+    expect(fromExchangeCode("ES")).toBeNull();
   });
 });

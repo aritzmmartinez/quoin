@@ -326,7 +326,6 @@ export const en: Copy = {
         revoke: "Revoke",
         confirmRevoke: (name: string): string =>
           `“${name}” will no longer be able to sync. Using it again will need a new pairing.`,
-        revoked: (when: string): string => `Revoked ${when}`,
       },
       counts: {
         none: "No changes",
@@ -352,6 +351,21 @@ export const en: Copy = {
     },
   },
   fx: {
+    rateConflict: {
+      title: (currencies: readonly string[]): string => {
+        const list = currencies.join(", ");
+        return currencies.length === 1
+          ? `The ECB now publishes another rate for days already stored for ${list}, so the ${list} rate series was not updated. Refreshing the rates will not help while the two differ.`
+          : `The ECB now publishes another rate for days already stored for ${list}, so the rate series of ${list} were not updated. Refreshing the rates will not help while the two differ.`;
+      },
+      line: (
+        currency: string,
+        day: string,
+        stored: string,
+        incoming: string,
+      ): string =>
+        `${currency}, ${day}: stored ${stored}, the ECB gives ${incoming}`,
+    },
     unrated: (
       names: readonly string[],
       currencies: readonly string[],
@@ -899,13 +913,6 @@ export const en: Copy = {
     rateConflict: {
       title: (currencies: readonly string[]): string =>
         `The ECB now publishes another rate for days already stored for ${currencies.join(", ")}, so that series was not updated. Trades in that currency on a day with no stored rate are set aside with no exchange rate, and refreshing the rates will not help while the two differ.`,
-      line: (
-        currency: string,
-        day: string,
-        stored: string,
-        incoming: string,
-      ): string =>
-        `${currency}, ${day}: stored ${stored}, the ECB gives ${incoming}`,
     },
     appliesNow:
       "The trades are written to the ledger when you press. The following steps only add symbols and prices: closing the wizard afterwards does not undo the import.",
@@ -1022,7 +1029,16 @@ export const en: Copy = {
     covered: "Covered",
     residual: "Residual",
     asOf: "Data as of:",
-    asOfUnrecognised: "Date not recognised: today's will be used",
+    asOfUnconfirmed:
+      "No date in the file: today will be saved, unconfirmed. Pick a day to confirm it.",
+    asOfAmbiguous: (text: string): string =>
+      `The file says «${text}», which can be read two ways.`,
+    identical: (date: string): string =>
+      `The composition is identical to the stored one (date ${date}).`,
+    identicalDateOnly: "If you save it, only the date changes.",
+    identicalNothing: "If you save it, nothing changes.",
+    futureDay: "The date cannot be later than today.",
+    invalidDay: "The date is not valid.",
     folded: (count: number): string =>
       count === 1
         ? "1 row with no identity folds into the residual"

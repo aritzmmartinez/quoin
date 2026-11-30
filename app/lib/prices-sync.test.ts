@@ -385,6 +385,7 @@ describe("syncInstrumentPrices — an instrument with no daily candle", () => {
       corrected: 0,
       live: true,
       problem: null,
+      rateConflicts: [],
     });
     expect(marked).toEqual([ETF.id]);
     expect(view(ETF.id)).toEqual([
@@ -392,6 +393,33 @@ describe("syncInstrumentPrices — an instrument with no daily candle", () => {
       "2026-10-14T07:00 YAHOO",
       "2026-10-15T08:00 YAHOO_LIVE",
     ]);
+  });
+
+  it("carries the rate conflict of that first download to the result", async () => {
+    const { prices } = memory();
+    const conflict = {
+      currency: "USD",
+      day: "2026-04-02",
+      stored: "1.2002",
+      incoming: "1.2003",
+    };
+
+    const sync = await syncInstrumentPrices(
+      {
+        zone: MADRID,
+        prices,
+        provider: yahoo({ "AAA.DE": candles }, [quote]),
+        rates: async () => ({
+          book: new Map(),
+          unavailable: [],
+          conflicts: [conflict],
+        }),
+        now,
+      },
+      ETF,
+    );
+
+    expect(sync.rateConflicts).toEqual([conflict]);
   });
 
   it("does the same when all it has are live rows", async () => {
@@ -788,6 +816,7 @@ describe("priceSyncToast", () => {
     corrected,
     live: true,
     problem: null,
+    rateConflicts: [],
   });
 
   it("says when nothing has a symbol", () => {
@@ -808,6 +837,19 @@ describe("priceSyncToast", () => {
       `${es.instruments.sync.candles(3)}. ${es.instruments.sync.unmappedOpen(1)}. ${es.instruments.sync.unmappedAction}`,
     );
   });
+
+  it("adds the shared rate conflict sentence once, whichever steps carried it", () => {
+    const conflict = {
+      currency: "USD",
+      day: "2026-04-02",
+      stored: "1.2002",
+      incoming: "1.2003",
+    };
+    const step = { ...ok(0), rateConflicts: [conflict] };
+    expect(
+      priceSyncToast(es, [step, step], { open: 0, closed: 0 }).description,
+    ).toBe(es.fx.rateConflict.title(["USD"]));
+  });
 });
 
 describe("syncInTurn", () => {
@@ -823,6 +865,7 @@ describe("syncInTurn", () => {
     corrected: 0,
     live: true,
     problem: null,
+    rateConflicts: [],
   });
 
   it("goes through every instrument when none fails in common", async () => {

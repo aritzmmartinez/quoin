@@ -354,6 +354,11 @@ describe("currencyByLeaf", () => {
     expect(map.has("COMPANY:BBG_SAME")).toBe(false);
   });
 
+  it("reads no currency from a venue kept literal", () => {
+    const map = from([cached("ABC.~CH", "TICKER", null)]);
+    expect(map.size).toBe(0);
+  });
+
   it("says nothing about an ISIN the provider could not place", () => {
     const map = from([cached("IE00B4BNMY34", "ISIN", null)]);
     expect(map.size).toBe(0);

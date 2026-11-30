@@ -355,7 +355,6 @@ export const es = {
         revoke: "Revocar",
         confirmRevoke: (name: string): string =>
           `«${name}» dejará de poder sincronizar. Para volver a usarlo habrá que vincularlo de nuevo.`,
-        revoked: (when: string): string => `Revocado ${when}`,
       },
       counts: {
         none: "Sin cambios",
@@ -381,6 +380,21 @@ export const es = {
     },
   },
   fx: {
+    rateConflict: {
+      title: (currencies: readonly string[]): string => {
+        const list = currencies.join(", ");
+        return currencies.length === 1
+          ? `El BCE publica ahora otro tipo para días ya guardados de ${list}, así que la serie de tipos de ${list} no se ha actualizado. Actualizar los tipos no lo resuelve mientras no coincidan.`
+          : `El BCE publica ahora otro tipo para días ya guardados de ${list}, así que las series de tipos de ${list} no se han actualizado. Actualizar los tipos no lo resuelve mientras no coincidan.`;
+      },
+      line: (
+        currency: string,
+        day: string,
+        stored: string,
+        incoming: string,
+      ): string =>
+        `${currency}, ${day}: guardado ${stored}, el BCE da ${incoming}`,
+    },
     unrated: (
       names: readonly string[],
       currencies: readonly string[],
@@ -918,13 +932,6 @@ export const es = {
     rateConflict: {
       title: (currencies: readonly string[]): string =>
         `El BCE publica ahora otro tipo para días ya guardados de ${currencies.join(", ")}, así que esa serie no se ha actualizado. Las operaciones en esa divisa de un día sin tipo guardado quedan aparte, sin tipo de cambio, y actualizar los tipos no lo resuelve mientras no coincidan.`,
-      line: (
-        currency: string,
-        day: string,
-        stored: string,
-        incoming: string,
-      ): string =>
-        `${currency}, ${day}: guardado ${stored}, el BCE da ${incoming}`,
     },
     appliesNow:
       "Las operaciones se guardan en el registro al pulsar. Los pasos siguientes solo añaden símbolos y precios: cerrar el asistente después no revierte la importación.",
@@ -1045,7 +1052,16 @@ export const es = {
     covered: "Cubierto",
     residual: "Residuo",
     asOf: "Fecha del dato:",
-    asOfUnrecognised: "Fecha no reconocida: se usará la de hoy",
+    asOfUnconfirmed:
+      "Sin fecha en el fichero: se guardará hoy, sin confirmar. Elige un día para confirmarlo.",
+    asOfAmbiguous: (text: string): string =>
+      `En el fichero pone «${text}», que puede leerse de dos maneras.`,
+    identical: (date: string): string =>
+      `La composición es idéntica a la guardada (fecha ${date}).`,
+    identicalDateOnly: "Si la guardas, solo cambia la fecha.",
+    identicalNothing: "Si la guardas, no cambia nada.",
+    futureDay: "La fecha no puede ser posterior a hoy.",
+    invalidDay: "La fecha no es válida.",
     folded: (count: number): string =>
       count === 1
         ? "1 fila sin identidad va al residuo"

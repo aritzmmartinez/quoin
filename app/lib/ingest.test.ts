@@ -181,6 +181,7 @@ describe("retryAfterFill", () => {
     ratesUnavailable: null,
     weekly: false,
     unavailable: null,
+    rateConflicts: [],
   });
   const fill = (backfilled: ReturnType<typeof report>[]) => ({
     backfilled,
@@ -191,6 +192,7 @@ describe("retryAfterFill", () => {
     noRateSeries: 0,
     ratesUnavailable: [],
     unavailable: [],
+    rateConflicts: [],
   });
 
   it("retries only once the reward's instrument got candles", () => {

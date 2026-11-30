@@ -57,6 +57,7 @@ const TERRITORY_RULES = {
       gainsCarryforward: "Art. 66.1.b NF 13/2013",
     },
     savingsScales: [
+      // Checked against the DFB's 2026 IRPF comparison, column "hasta 31 de diciembre de 2025".
       {
         year: 2025,
         source:
@@ -69,6 +70,7 @@ const TERRITORY_RULES = {
           { from: "30000", to: null, rate: "0.25" },
         ],
       },
+      // Checked against NF 13/2013 consolidated at 01/01/2026, art. 76.1, NF 2/2025 wording.
       {
         year: 2026,
         source:

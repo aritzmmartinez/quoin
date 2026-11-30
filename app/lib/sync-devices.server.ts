@@ -10,6 +10,7 @@ import {
 } from "~/adapters/persistence";
 
 import {
+  deviceViews,
   pairingPayload,
   parseHost,
   parsePort,
@@ -35,18 +36,8 @@ const proposalsFor = (request: Request): string[] =>
     browserHost: new URL(request.url).hostname,
   });
 
-// Field by field: the token's hash never reaches the browser.
 export async function listDevices(): Promise<DeviceView[]> {
-  const devices = await new PrismaPairedDeviceRepository().list();
-  return devices.map((device) => ({
-    deviceId: device.deviceId,
-    name: device.name,
-    pairedAt: device.pairedAt.toISOString(),
-    lastSyncAt: device.lastSyncAt?.toISOString() ?? null,
-    lastAddress: device.lastAddress,
-    lastCounts: device.lastCounts,
-    revokedAt: device.revokedAt?.toISOString() ?? null,
-  }));
+  return deviceViews(await new PrismaPairedDeviceRepository().list());
 }
 
 export async function loadDevices(request: Request): Promise<DevicesView> {

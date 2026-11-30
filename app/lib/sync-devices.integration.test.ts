@@ -297,9 +297,23 @@ describe("Devices, from the settings screen to the phone", () => {
     expect((await view()).devices).toHaveLength(1);
   });
 
-  it("revokes from the list", async () => {
+  it("revokes from the list, and keeps the device in the database", async () => {
     await post({ intent: "revoke", deviceId: "dev-phone" });
 
-    expect((await view()).devices[0]?.revokedAt).toEqual(expect.any(String));
+    expect((await view()).devices.map((d) => d.deviceId)).not.toContain(
+      "dev-phone",
+    );
+    const db = new Database(file, { readonly: true });
+    try {
+      expect(
+        db
+          .prepare(
+            `SELECT "revokedAt" FROM "PairedDevice" WHERE "deviceId" = ?`,
+          )
+          .get("dev-phone"),
+      ).toEqual({ revokedAt: expect.anything() });
+    } finally {
+      db.close();
+    }
   });
 });

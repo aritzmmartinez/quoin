@@ -11,7 +11,7 @@ import {
 } from "~/core/ports";
 import { liveSource } from "~/core/prices";
 
-import { rateSeriesOf, type EnsureRates } from "./fx-sync";
+import { rateSeriesOf, type EnsureRates, type RateConflict } from "./fx-sync";
 import type { Copy } from "./i18n";
 import { inTurn } from "./in-turn";
 
@@ -47,6 +47,7 @@ export type ReplaceOutcome =
       first: string;
       last: string;
       live: boolean;
+      rateConflicts: RateConflict[];
     }
   | {
       ok: false;
@@ -107,10 +108,10 @@ export async function replaceQuoteHistory(
   const currencies = [...new Set(history.map((quote) => quote.currency))];
   if (currencies.length > 1) return failure("failed", currencies.join(", "));
   const currency = first.currency;
-  const series = rateSeriesOf(
-    await deps.rates(new Map([[currency, dayOf(first.asOf, deps.zone)]])),
-    currency,
+  const ensured = await deps.rates(
+    new Map([[currency, dayOf(first.asOf, deps.zone)]]),
   );
+  const series = rateSeriesOf(ensured, currency);
   if (series === "none") return failure("no-rate-series", currency);
   if (series === "unavailable") return failure("rates-unavailable", currency);
 
@@ -143,6 +144,7 @@ export async function replaceQuoteHistory(
     first: first.asOf.toISOString(),
     last: (live ?? last).asOf.toISOString(),
     live: live !== null,
+    rateConflicts: ensured.conflicts ?? [],
   };
 }
 

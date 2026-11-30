@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { en } from "./i18n/en";
 import {
+  deviceViews,
   formatCountdown,
   pairingPayload,
   parseHost,
@@ -194,4 +195,34 @@ describe("summarizeLastSync", () => {
       });
     },
   );
+});
+
+describe("deviceViews", () => {
+  const device = (deviceId: string, revokedAt: Date | null) => ({
+    deviceId,
+    name: deviceId,
+    tokenHash: "secret-hash",
+    pairedAt: new Date("2026-11-01T10:00:00Z"),
+    lastSyncAt: null,
+    lastAddress: null,
+    lastCounts: null,
+    revokedAt,
+  });
+
+  it("leaves revoked devices out and never carries the token's hash", () => {
+    const views = deviceViews([
+      device("kept", null),
+      device("gone", new Date("2026-11-02T10:00:00Z")),
+    ]);
+    expect(views).toEqual([
+      {
+        deviceId: "kept",
+        name: "kept",
+        pairedAt: "2026-11-01T10:00:00.000Z",
+        lastSyncAt: null,
+        lastAddress: null,
+        lastCounts: null,
+      },
+    ]);
+  });
 });

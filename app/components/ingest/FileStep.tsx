@@ -2,7 +2,8 @@ import {
   nothingToImport,
   operationsToWrite,
 } from "~/adapters/ingestion/ingest";
-import { importAction, useCopy, useFormat, type IngestPreview } from "~/lib";
+import { importAction, useCopy, type IngestPreview } from "~/lib";
+import { RateConflicts } from "../RateConflicts";
 import { Button } from "../ui/Button";
 import { FileDropzone } from "../ui/FileDropzone";
 import { SummaryList } from "./SummaryList";
@@ -72,7 +73,10 @@ export function FileStep({
         pendingPrice
       />
 
-      <RateConflicts conflicts={preview.rateConflicts} />
+      <RateConflicts
+        conflicts={preview.rateConflicts}
+        title={copy.rateConflict.title}
+      />
 
       {!canImport ? (
         <p className="mt-3 text-[12px] text-muted">
@@ -98,33 +102,5 @@ export function FileStep({
         </Button>
       </div>
     </>
-  );
-}
-
-function RateConflicts({
-  conflicts,
-}: {
-  conflicts: IngestPreview["rateConflicts"];
-}) {
-  const copy = useCopy().ingest.rateConflict;
-  const { formatCalendarDate, formatQuantity } = useFormat();
-  if (conflicts.length === 0) return null;
-
-  return (
-    <div className="mt-3 border-t border-border pt-3 text-[12px] text-negative">
-      <p>{copy.title([...new Set(conflicts.map((c) => c.currency))])}</p>
-      <ul className="mt-2 font-mono">
-        {conflicts.map((c) => (
-          <li key={`${c.currency}-${c.day}`}>
-            {copy.line(
-              c.currency,
-              formatCalendarDate(c.day),
-              formatQuantity(c.stored),
-              formatQuantity(c.incoming),
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }

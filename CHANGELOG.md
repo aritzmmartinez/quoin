@@ -33,6 +33,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Residence names start with a capital when they stand alone and stay in lower case inside a sentence.
 - A tooltip opens in place, without showing for an instant in the corner.
 
+### Added
+
+- A `compose.yaml` for Docker Compose: the web answers on localhost only, the sync port is published on every interface unless `QUOIN_SYNC_IP` sets one address, and backups go to `./backups` beside it.
+- Importing a fund's composition: the date can be confirmed or picked in the preview, and a picked date counts as read from the file. A file with no date is saved under today, unconfirmed, until a day is picked. The preview says when the composition is identical to the stored one and what saving it would change.
+
+### Changed
+
+- The Docker image is smaller: about 563 MiB, down from 624 MiB in 0.17.0.
+- Negative percentages carry the minus sign (−), as amounts already did.
+- When the ECB now publishes another rate for a day already stored, the notice the import showed also appears when checking or assigning a price symbol, downloading or rebuilding a history, in the wizard's price step and in Refresh prices.
+- A revoked phone no longer appears in Settings → Devices.
+
+### Fixed
+
+- Fund compositions whose market column carries Bloomberg exchange codes are no longer read as countries, which could merge two different companies or show the wrong currency. It applies once the file is dropped again.
+
 ## [0.17.0] - 2026-11-23
 
 ### Upgrading

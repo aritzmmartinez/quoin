@@ -41,6 +41,7 @@ export * from "./ui/icons";
 export * from "./ui/InstrumentMark";
 export * from "./ui/Section";
 export * from "./ui/StepIndicator";
+export * from "./RateConflicts";
 export * from "./SignedMoney";
 export * from "./instruments/HoldingsUpload";
 export * from "./instruments/InstrumentsTable";

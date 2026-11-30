@@ -415,50 +415,42 @@ function DeviceList({
             label={device.name}
             hint={copy.list.pairedAt(format.formatInstant(device.pairedAt))}
             detail={
-              device.revokedAt ? (
+              <>
                 <span className="text-[12px] text-muted">
-                  {copy.list.revoked(format.formatInstant(device.revokedAt))}
+                  {device.lastSyncAt
+                    ? copy.list.lastSync(
+                        format.formatInstant(device.lastSyncAt),
+                        device.lastAddress ?? "",
+                      )
+                    : copy.list.neverSynced}
                 </span>
-              ) : (
-                <>
+                {device.lastSyncAt && (
                   <span className="text-[12px] text-muted">
-                    {device.lastSyncAt
-                      ? copy.list.lastSync(
-                          format.formatInstant(device.lastSyncAt),
-                          device.lastAddress ?? "",
-                        )
-                      : copy.list.neverSynced}
+                    {summary.changes.join(", ")}
                   </span>
-                  {device.lastSyncAt && (
-                    <span className="text-[12px] text-muted">
-                      {summary.changes.join(", ")}
-                    </span>
-                  )}
-                  {summary.failedPrices > 0 && (
-                    <span className="text-[12px] text-negative">
-                      {copy.failedPrices(summary.failedPrices)}
-                    </span>
-                  )}
-                  {summary.failedRates > 0 && (
-                    <span className="text-[12px] text-negative">
-                      {copy.failedRates(summary.failedRates)}
-                    </span>
-                  )}
-                </>
-              )
+                )}
+                {summary.failedPrices > 0 && (
+                  <span className="text-[12px] text-negative">
+                    {copy.failedPrices(summary.failedPrices)}
+                  </span>
+                )}
+                {summary.failedRates > 0 && (
+                  <span className="text-[12px] text-negative">
+                    {copy.failedRates(summary.failedRates)}
+                  </span>
+                )}
+              </>
             }
           >
-            {!device.revokedAt && (
-              <Button
-                variant="dangerOutline"
-                onClick={() => {
-                  setRevoking(device);
-                  dialog.current?.showModal();
-                }}
-              >
-                {copy.list.revoke}
-              </Button>
-            )}
+            <Button
+              variant="dangerOutline"
+              onClick={() => {
+                setRevoking(device);
+                dialog.current?.showModal();
+              }}
+            >
+              {copy.list.revoke}
+            </Button>
           </Row>
         );
       })}

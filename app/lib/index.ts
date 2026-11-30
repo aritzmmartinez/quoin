@@ -8,6 +8,7 @@ export * from "./use-format";
 export * from "./use-zones";
 export * from "./fx-sync";
 export * from "./holding-name";
+export * from "./holdings-import";
 export * from "./i18n";
 export * from "./in-turn";
 export * from "./ingest";

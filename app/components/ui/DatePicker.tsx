@@ -25,12 +25,14 @@ export function DatePicker({
   defaultValue = "",
   required = false,
   className = "",
+  onChange,
 }: {
   name: string;
   label: string;
   defaultValue?: string;
   required?: boolean;
   className?: string;
+  onChange?: (day: string) => void;
 }) {
   const { formatCalendarDate, formatPeriod } = useFormat();
   const { calendarZone } = useZones();
@@ -88,6 +90,7 @@ export function DatePicker({
 
   function commit(iso: string) {
     setValue(iso);
+    onChange?.(iso);
     panel.current?.hidePopover();
   }
 

@@ -5,11 +5,11 @@ import type {
   PriceRepository,
 } from "~/core/ports";
 
-import { rateSeriesOf, type EnsureRates } from "./fx-sync";
+import { rateSeriesOf, type EnsureRates, type RateConflict } from "./fx-sync";
 import { hasDailyHistory, RATE_PROBE_DAYS } from "./symbol-check";
 
 export type AssignResult =
-  | { ok: true }
+  | { ok: true; rateConflicts: RateConflict[] }
   | { ok: false; reason: "has-history" | "no-quote" | "no-history" }
   | {
       ok: false;
@@ -37,12 +37,10 @@ export async function assignQuoteSymbol(
 
   const quote = await provider.getQuote(symbol);
   if (!quote) return { ok: false, reason: "no-quote" };
-  const series = rateSeriesOf(
-    await rates(
-      new Map([[quote.currency, shiftDay(dayOf(now, zone), -RATE_PROBE_DAYS)]]),
-    ),
-    quote.currency,
+  const ensured = await rates(
+    new Map([[quote.currency, shiftDay(dayOf(now, zone), -RATE_PROBE_DAYS)]]),
   );
+  const series = rateSeriesOf(ensured, quote.currency);
   if (series === "none" || series === "unavailable") {
     return {
       ok: false,
@@ -55,7 +53,7 @@ export async function assignQuoteSymbol(
   }
 
   if (changes) await instruments.setQuoteSymbol(id, symbol);
-  return { ok: true };
+  return { ok: true, rateConflicts: ensured.conflicts ?? [] };
 }
 
 export async function clearQuoteSymbol(

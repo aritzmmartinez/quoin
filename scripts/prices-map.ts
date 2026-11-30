@@ -19,6 +19,7 @@ import { checkQuoteAgainstLedger } from "~/lib/symbol-check";
 import { ensureRatesNow } from "~/lib/fx-sync.server";
 
 import { announceDatabase } from "./lib/db-target";
+import { printRateConflicts } from "./lib/rate-conflicts";
 import { loadResidence } from "~/lib/residence.server";
 
 const USAGE = `Usage:
@@ -161,6 +162,7 @@ ${symbolArg}: ${why}. Nothing was changed.`);
   quoteSymbol: ${symbolArg}
   ${outcome.removed} old snapshot(s) replaced by ${outcome.written} (${range}, ${outcome.first.slice(0, 10)} → ${outcome.last.slice(0, 10)})${outcome.live ? "" : ", no fresh quote today"}`,
   );
+  printRateConflicts(outcome.rateConflicts);
 }
 
 main()

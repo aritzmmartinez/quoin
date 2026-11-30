@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { PairedDevice } from "~/adapters/persistence";
+
 import type { Copy } from "./i18n";
 import type { PairingState } from "./sync-pairing";
 
@@ -12,7 +14,19 @@ export interface DeviceView {
   lastSyncAt: string | null;
   lastAddress: string | null;
   lastCounts: string | null;
-  revokedAt: string | null;
+}
+
+export function deviceViews(devices: readonly PairedDevice[]): DeviceView[] {
+  return devices
+    .filter((device) => device.revokedAt === null)
+    .map((device) => ({
+      deviceId: device.deviceId,
+      name: device.name,
+      pairedAt: device.pairedAt.toISOString(),
+      lastSyncAt: device.lastSyncAt?.toISOString() ?? null,
+      lastAddress: device.lastAddress,
+      lastCounts: device.lastCounts,
+    }));
 }
 
 export interface DevicesView {

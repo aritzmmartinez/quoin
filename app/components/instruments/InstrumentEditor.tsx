@@ -215,6 +215,11 @@ export function InstrumentEditor({
             {uploading && (
               <HoldingsUpload
                 instrumentId={item.id}
+                stored={{
+                  signature: item.holdingsSignature,
+                  asOf: item.holdingsAsOf,
+                  asOfInferred: item.holdingsAsOfInferred,
+                }}
                 onDone={() => setUploading(false)}
               />
             )}

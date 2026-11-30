@@ -13,7 +13,11 @@ import {
 import { liveSource } from "~/core/prices";
 
 import { describeFailure } from "./describe-failure";
-import type { EnsureRates } from "./fx-sync";
+import {
+  type EnsureRates,
+  type RateConflict,
+  uniqueConflicts,
+} from "./fx-sync";
 import type { Copy } from "./i18n";
 import { inTurn } from "./in-turn";
 import { replaceQuoteHistory } from "./price-history";
@@ -55,6 +59,7 @@ export interface InstrumentSync {
   corrected: number;
   live: boolean;
   problem: SyncProblem | null;
+  rateConflicts: RateConflict[];
 }
 
 export interface SyncDeps {
@@ -109,11 +114,13 @@ export async function syncInstrumentPrices(
   const result = (
     written: { inserted: number; corrected: number; live: boolean },
     problem: SyncProblem | null,
+    rateConflicts: RateConflict[] = [],
   ): InstrumentSync => ({
     instrumentId: target.id,
     name: target.name,
     ...written,
     problem,
+    rateConflicts,
   });
 
   const last = await deps.prices.lastCandleAsOf(target.id);
@@ -132,6 +139,7 @@ export async function syncInstrumentPrices(
           live: history.live,
         },
         null,
+        history.rateConflicts,
       );
     }
   }
@@ -225,6 +233,7 @@ export function failedSync(
     corrected: 0,
     live: false,
     problem,
+    rateConflicts: [],
   };
 }
 
@@ -254,6 +263,7 @@ export function priceSyncToast(
       : [],
   );
   const inserted = steps.reduce((sum, step) => sum + step.inserted, 0);
+  const conflicts = uniqueConflicts(steps.map((step) => step.rateConflicts));
 
   const unmappedParts = [
     unmapped.open > 0 ? copy.unmappedOpen(unmapped.open) : null,
@@ -263,6 +273,9 @@ export function priceSyncToast(
     inserted > 0 ? copy.candles(inserted) : null,
     unmappedParts.length > 0
       ? `${unmappedParts.join(" · ")}. ${copy.unmappedAction}`
+      : null,
+    conflicts.length > 0
+      ? t.fx.rateConflict.title([...new Set(conflicts.map((c) => c.currency))])
       : null,
   ]
     .filter((part): part is string => part !== null)

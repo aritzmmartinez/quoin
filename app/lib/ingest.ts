@@ -68,6 +68,7 @@ export interface PriceFillResult {
   noRateSeries: number;
   unavailable: string[];
   ratesUnavailable: string[];
+  rateConflicts: RateConflict[];
 }
 
 const UNPRICED_REASONS = ["reward-unpriced", "swap-unpriced"] as const;

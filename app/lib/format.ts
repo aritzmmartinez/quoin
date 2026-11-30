@@ -182,7 +182,10 @@ export function createFormat(locale: Locale, zone: string): Format {
       const smallest = new Decimal(10).pow(-(maximumFractionDigits + 2));
       return `<${formatter.format(smallest.toNumber())}`;
     }
-    return formatter.format(value.toNumber());
+    return formatter
+      .formatToParts(value.toNumber())
+      .map((part) => (part.type === "minusSign" ? "−" : part.value))
+      .join("");
   }
 
   /**

@@ -12,9 +12,11 @@ import { isCoarseSeries } from "~/lib/coarse-candles";
 import { replaceQuoteHistories } from "~/lib/price-history";
 import { rangeSince } from "~/lib/prices-backfill";
 
+import { uniqueConflicts } from "~/lib/fx-sync";
 import { ensureRatesNow } from "~/lib/fx-sync.server";
 
 import { announceDatabase } from "./lib/db-target";
+import { printRateConflicts } from "./lib/rate-conflicts";
 import { loadResidence } from "~/lib/residence.server";
 
 async function main(): Promise<void> {
@@ -71,6 +73,9 @@ async function main(): Promise<void> {
   const failed = outcomes.filter((o) => !o.ok);
   console.log(
     `\n${outcomes.length - failed.length} of ${outcomes.length} rebuilt.`,
+  );
+  printRateConflicts(
+    uniqueConflicts(outcomes.map((o) => (o.ok ? o.rateConflicts : []))),
   );
   if (failed.length > 0) {
     console.log("Failed:");

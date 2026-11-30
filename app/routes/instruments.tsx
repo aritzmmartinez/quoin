@@ -35,6 +35,7 @@ import { today } from "~/core/calendar";
 import {
   BASE_CURRENCY,
   KINDS_NEEDING_LEAF,
+  storedExposure,
   exposureKindSchema,
   terPercentSchema,
   thesisSchema,
@@ -46,6 +47,7 @@ import {
   copyFor,
   FILTER_PARAM,
   filterInstruments,
+  holdingsDay,
   type InstrumentFilter,
   PENDING_KINDS,
   parseInstrumentFilter,
@@ -165,6 +167,7 @@ const holdingsForm = z.object({
   identity: z.string().optional(),
   name: z.string().optional(),
   weight: z.string().optional(),
+  asOf: z.string().optional(),
 });
 
 export async function action({ request }: Route.ActionArgs) {
@@ -194,11 +197,8 @@ export async function action({ request }: Route.ActionArgs) {
   }
 
   const repository = new PrismaInstrumentRepository();
-  await repository.setExposure(
-    id,
-    kind,
-    exposureLeafId === "" ? null : exposureLeafId,
-  );
+  const exposure = storedExposure(kind, exposureLeafId);
+  await repository.setExposure(id, exposure.kind, exposure.leafId);
   await repository.setTer(id, ter);
   await repository.setHedgedToBase(id, parsed.data.hedgedToBase === "1");
   await repository.setThesis(id, parsed.data.thesis);
@@ -210,7 +210,7 @@ async function importHoldings(t: Copy, form: Record<string, unknown>) {
   if (!parsed.success) {
     return { ok: false as const, error: t.instruments.invalid };
   }
-  const { id, csv, identity, name, weight } = parsed.data;
+  const { id, csv, identity, name, weight, asOf } = parsed.data;
 
   const instrument = await new PrismaInstrumentRepository().get(id);
   if (!instrument) {
@@ -228,6 +228,20 @@ async function importHoldings(t: Copy, form: Record<string, unknown>) {
     });
 
     const { calendarZone } = await loadResidence();
+    const day = holdingsDay({
+      detected: result.asOf,
+      chosen: asOf ? asOf : null,
+      today: today(calendarZone, new Date()),
+    });
+    if (!day.ok) {
+      return {
+        ok: false as const,
+        error:
+          day.reason === "future-day"
+            ? t.holdings.futureDay
+            : t.holdings.invalidDay,
+      };
+    }
     const imported = await new PrismaHoldingsRepository().replaceFor(
       id,
       result.holdings.map((h) => ({
@@ -237,10 +251,7 @@ async function importHoldings(t: Copy, form: Record<string, unknown>) {
         name: h.name,
         weight: h.weight,
       })),
-      {
-        asOf: result.asOf ?? today(calendarZone, new Date()),
-        asOfInferred: result.asOf === null,
-      },
+      { asOf: day.asOf, asOfInferred: day.asOfInferred },
     );
     return { ok: true as const, imported };
   } catch (e) {

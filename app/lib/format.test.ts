@@ -65,6 +65,11 @@ describe("formatQuantity", () => {
 });
 
 describe("formatPrice", () => {
+  it("keeps the four significant digits of a price far below a cent", () => {
+    expect(norm(formatPrice("0.000004012"))).toBe("0,000004012 €");
+    expect(norm(formatPrice("0.000004012", "USD"))).toBe("0,000004012 USD");
+  });
+
   it("formats a price of one or more as money, two decimals", () => {
     expect(formatPrice("769.05")).toBe(formatMoney("769.05"));
     expect(formatPrice("1")).toBe(formatMoney("1"));
@@ -161,10 +166,13 @@ describe("formatPercent", () => {
     expect(norm(formatPercent("0.0125", 1, { signed: true }))).toContain(
       "+1,3",
     );
-    expect(norm(formatPercent("-0.00125", 1, { signed: true }))).toMatch(
-      /[-−]0,1/,
-    );
+    expect(norm(formatPercent("-0.00125", 1, { signed: true }))).toBe("−0,1 %");
     expect(norm(formatPercent("0", 1, { signed: true }))).not.toMatch(/[+-]/);
+  });
+
+  it("writes a negative with the minus sign U+2212, as formatSignedMoney does", () => {
+    expect(norm(formatPercent("-0.1732"))).toBe("−17,3 %");
+    expect(createFormat("en", MADRID).formatPercent("-0.1732")).toBe("−17.3%");
   });
 
   it("floors a tiny non-zero weight to '<0,1 %' rather than '0,0 %'", () => {

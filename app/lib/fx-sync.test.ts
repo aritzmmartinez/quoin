@@ -20,6 +20,7 @@ import {
   rateSeriesOf,
   syncFxRates,
   syncStart,
+  uniqueConflicts,
   type FxSyncCounts,
   type FxSyncDeps,
 } from "./fx-sync";
@@ -355,6 +356,25 @@ describe("firstUseByCurrency", () => {
         MADRID,
       ),
     ).toEqual(new Map());
+  });
+});
+
+describe("uniqueConflicts", () => {
+  it("keeps one conflict per currency and day, in the order first seen", () => {
+    const usd = {
+      currency: "USD",
+      day: "2026-04-02",
+      stored: "1.2002",
+      incoming: "1.2003",
+    };
+    const gbp = {
+      currency: "GBP",
+      day: "2026-04-02",
+      stored: "0.85",
+      incoming: "0.86",
+    };
+    expect(uniqueConflicts([[usd], [], [usd, gbp]])).toEqual([usd, gbp]);
+    expect(uniqueConflicts([])).toEqual([]);
   });
 });
 
