@@ -109,6 +109,10 @@ model LedgerEntry {
   /// Kraken reward, a Trade Republic saveback). On a DIVIDEND: that income's leg.
   funding String @default("CASH")
 
+  /// The sync mark of a replacement: set when a set-aside operation is
+  /// resolved, null on every row as imported. Read and written by the sync only.
+  hlc String?
+
   account    String  @default("trade-republic")
   source     String  @default("MANUAL") // MANUAL | TR_CSV | ...
   externalId String? // source transaction id (TR transaction_id) -> dedup key

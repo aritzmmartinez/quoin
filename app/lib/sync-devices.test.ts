@@ -156,6 +156,8 @@ describe("summarizeLastSync", () => {
         JSON.stringify({
           ledger: 2,
           inKind: 1,
+          corrected: 1,
+          replaced: 2,
           newInstruments: 1,
           changedInstruments: 1,
           newTargets: 1,
@@ -169,7 +171,8 @@ describe("summarizeLastSync", () => {
         copy,
       ).changes,
     ).toEqual([
-      "3 transactions",
+      "4 transactions",
+      "2 operations replaced",
       "2 instruments",
       "1 plan",
       "3 compositions",

@@ -66,6 +66,7 @@ const PINNED: Record<string, Record<string, string>> = {
     linkId: "TEXT",
     linkKind: "TEXT",
     funding: "TEXT!",
+    hlc: "TEXT",
     account: "TEXT!",
     source: "TEXT!",
     externalId: "TEXT",
@@ -192,7 +193,7 @@ async function phoneFile(
 ): Promise<Record<string, unknown>> {
   const { state } = await read();
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     deviceId: PHONE,
     deviceName: "phone",
     exportHlc: mark(PHONE, exportMs),
@@ -451,5 +452,73 @@ describe("the sync's own SQL (integration)", () => {
 
     const expected = applyPlan(before, plan.apply, nowMs);
     expect(await read()).toEqual(expected);
+  });
+
+  it("writes a ledger rewrite, a replacement and a fresh mark exactly as applyPlan does", async () => {
+    const interest = (taxWithheld: string) => ({
+      source: "TR_CSV",
+      externalId: "int-1",
+      ts: "2026-02-01T09:00:00.000Z",
+      type: "INTEREST",
+      grossAmount: "4.20",
+      taxWithheld,
+      currency: "EUR",
+      originalAmount: "4.20",
+      originalCurrency: "EUR",
+      account: "trade-republic",
+    });
+    const seeded = await importState(
+      { store, runEffect: noEffects, now: new Date(T + 6000) },
+      await phoneFile(T + 6000, {
+        ledger: [interest("0"), buy("rep-1"), buy("rep-2")],
+      }),
+      { dryRun: false },
+    );
+    expect(seeded.status).toBe("applied");
+
+    const before: LocalDevice = await read();
+    const file = exchangeSchema.parse(
+      await phoneFile(T + 8000, {
+        ledger: [
+          interest("0.80"),
+          { ...buy("rep-1", "105"), hlc: mark(PHONE, T + 7000) },
+          buy("rep-2", "110"),
+        ],
+      }),
+    );
+    const resolutions = new Map([["ledger:TR_CSV::rep-2", "keep" as const]]);
+    const nowMs = T + 9000;
+    const plan = merge(before.state, file, resolutions);
+    expect(plan.setAside).toEqual([]);
+    expect(plan.apply.ledger.rewrite).toEqual([
+      { key: "TR_CSV::int-1", patch: { taxWithheld: "0.80" } },
+    ]);
+    expect(plan.apply.ledger.replace.map((row) => row.externalId)).toEqual([
+      "rep-1",
+    ]);
+    expect(plan.apply.restamp).toEqual([
+      { kind: "ledger", operation: "TR_CSV::rep-2", keys: ["TR_CSV::rep-2"] },
+    ]);
+
+    const result = await importState(
+      { store, runEffect: noEffects, now: new Date(nowMs) },
+      file,
+      { dryRun: false, resolutions },
+    );
+    expect(result.status).toBe("applied");
+
+    const expected = applyPlan(before, plan.apply, nowMs);
+    expect(await read()).toEqual(expected);
+    const stored = (await read()).state.ledger;
+    expect(stored.find((r) => r.externalId === "rep-1")).toMatchObject({
+      grossAmount: "105",
+      hlc: mark(PHONE, T + 7000),
+    });
+    expect(stored.find((r) => r.externalId === "rep-2")).toMatchObject({
+      grossAmount: "100",
+    });
+    expect(stored.find((r) => r.externalId === "rep-2")?.hlc).toMatch(
+      /^\d{15}-\d{4}-/,
+    );
   });
 });

@@ -340,6 +340,8 @@ export const en: Copy = {
         identities: (n: number): string =>
           n === 1 ? "1 identity" : `${n} identities`,
         settings: "the residence",
+        replaced: (n: number): string =>
+          n === 1 ? "1 operation replaced" : `${n} operations replaced`,
         setAside: (n: number): string =>
           n === 1 ? "1 transaction set aside" : `${n} transactions set aside`,
       },

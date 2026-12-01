@@ -2,8 +2,28 @@
 
 The computer serves this API to paired phones over the local network. It is the
 contract for the mobile client: what it sends, what it gets back and what each error
-means. The exchange format itself is `core/sync/exchange.ts` (`schemaVersion: 1`), and
-the merge the phone runs is the one in `core/sync`, pinned by `test/contract/sync.json`.
+means. The exchange format itself is `core/sync/exchange.ts` (`schemaVersion: 2`), and
+the merge the phone runs is the one in `core/sync`, pinned by `test/contract/sync.json`,
+with the ledger's rewrite rules and operations in `test/contract/ledger-rewrites.json`.
+
+## Versions
+
+A side reads exactly one `schemaVersion` and refuses any other, older or newer: there is
+no fallback to an earlier format. Version 2 adds `hlc` to every ledger row, the mark of a
+replacement. A version 1 reader would drop it and still move its seen marks past it, so a
+replacement would be lost without a word: that is why it is a new version and not an
+optional field. A thesis that may be null ("no thesis") joins version 2 before it is
+published, in the same release: version 2 is not final until then, and no release
+writes it before that one.
+
+| Computer | Phone   | What happens                                                                                                                               |
+| -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| reads 2  | reads 1 | `hello` lists `[2]`: the phone asks for an update of the app. A version 1 `POST` is `400 unsupported-schema-version` with `update: client` |
+| reads 1  | reads 2 | `hello` lists `[1]`: the phone asks for an update of Quoin. A version 2 `POST` is `400 unsupported-schema-version` with `update: server`   |
+| reads 2  | reads 2 | Syncs as below                                                                                                                             |
+
+Between two computers the file says the same: `pnpm sync:import` of a file in another
+version refuses it and names which side to update.
 
 ## Transport
 
@@ -70,7 +90,7 @@ stays so: it has to pair again, as a new device.
 
 ### `GET /v1/hello`
 
-No authentication. `200 { "versions": [1], "name": "<computer>" }`: the exchange
+No authentication. `200 { "versions": [2], "name": "<computer>" }`: the exchange
 versions the computer reads and its name, the one in the QR.
 
 ### `GET /v1/sync`
@@ -90,9 +110,30 @@ The phone's whole state after merging, as an exchange, with
 - `status` is `applied`, `up-to-date` (nothing new for the computer; only the seen marks
   moved) or `conflicts` (nothing was written).
 - `counts` is what the exchange brought, by kind. The computer also shows it in
-  Settings → Devices, with any download that failed after it.
+  Settings → Devices, with any download that failed after it. For the ledger: `ledger`
+  rows new here, `inKind` rows moved from cash to in kind, `corrected` rows moved forward
+  by another rule (a withholding), `replaced` operations replaced, and `setAside`.
 - `setAside` lists the keys of ledger entries that differ on the two sides. Each side
   keeps its own and the rest applies; the key comes back on every sync until both agree.
+
+## The ledger
+
+A stored ledger row changes in two ways only.
+
+- **A rewrite rule** (`ledger-rewrites.json`): a field that moves one way only, such as
+  funding from cash to in kind, or a Trade Republic interest's withholding from zero to
+  its amount. Both sides take the further value, with no mark.
+- **A replacement**: one side chose a version of an operation, and its rows travel under
+  one mark, `hlc`. An operation is the rows `operationKeyOf` joins: the legs of a link, or
+  a Kraken reward's `refid` and `refid:income`. A mark new to a side replaces its rows.
+
+Anything else sets the operation's rows aside, on both sides, until one of them resolves
+it. On the phone that is its keep/take screen; on a computer, `pnpm sync:import --keep
+ledger:<operation>` or `--take ledger:<operation>`. Either way the chosen rows get a fresh
+mark of the device that chose, so the choice reaches every device, including one that
+never saw the other version. Two devices that choose differently before they meet set the
+operation aside again, and it is chosen once more. A row that differs only in `hlc` is the
+same row.
 
 `applied` answers once the write is committed. Downloads it implies (the price history of
 a new symbol, the rates of a new currency) run afterwards, one at a time.

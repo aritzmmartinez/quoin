@@ -94,6 +94,7 @@ export const SYNC_COLUMNS = {
     "source",
     "externalId",
     "note",
+    "hlc",
     "createdAt",
   ],
   PortfolioTarget: ["id", "name", "activeFrom", "note", "createdAt"],
@@ -281,6 +282,7 @@ class SqliteSyncTx implements SyncTx {
         funding: String(row.funding) as SyncState["ledger"][number]["funding"],
         account: String(row.account),
         note: text(row.note),
+        hlc: text(row.hlc),
       })),
       instruments: this.all(`SELECT * FROM "Instrument" ORDER BY "id"`).map(
         (row): InstrumentRow => ({
@@ -430,15 +432,37 @@ class SqliteSyncTx implements SyncTx {
       this.insert("LedgerEntry", {
         ...data,
         ts: toDbInstant(data.ts),
+        hlc: row.hlc,
         createdAt: now,
       });
     }
-    for (const key of plan.ledger.markInKind) {
+    for (const { key, patch } of plan.ledger.rewrite) {
       const [source, externalId] = splitKey(key);
+      const columns = Object.keys(patch);
       this.run(
-        `UPDATE "LedgerEntry" SET "funding" = 'IN_KIND' WHERE "source" = ? AND "externalId" = ? AND "funding" = 'CASH'`,
+        `UPDATE "LedgerEntry" SET ${columns.map((c) => `"${c}" = ?`).join(", ")} WHERE "source" = ? AND "externalId" = ?`,
+        ...columns.map((c) => (patch as SqlRow)[c]),
         source,
         externalId,
+      );
+    }
+    for (const row of plan.ledger.replace) {
+      const { id: _id, ...data } = eventToCreateData(
+        rowToEvent({ ...row, id: "replacement", ts: new Date(row.ts) }),
+      );
+      const values: SqlRow = {
+        ...data,
+        ts: toDbInstant(data.ts),
+        hlc: row.hlc,
+      };
+      const columns = Object.keys(values).filter(
+        (c) => c !== "source" && c !== "externalId",
+      );
+      this.run(
+        `UPDATE "LedgerEntry" SET ${columns.map((c) => `"${c}" = ?`).join(", ")} WHERE "source" = ? AND "externalId" = ?`,
+        ...columns.map((c) => values[c]),
+        row.source,
+        row.externalId,
       );
     }
 
@@ -517,6 +541,19 @@ class SqliteSyncTx implements SyncTx {
             hlc: fresh(),
           });
           break;
+        case "ledger": {
+          const mark = fresh();
+          for (const key of restamp.keys) {
+            const [source, externalId] = splitKey(key);
+            this.run(
+              `UPDATE "LedgerEntry" SET "hlc" = ? WHERE "source" = ? AND "externalId" = ?`,
+              mark,
+              source,
+              externalId,
+            );
+          }
+          break;
+        }
         case "reissue": {
           const mark = fresh();
           this.insert("SyncTombstone", {

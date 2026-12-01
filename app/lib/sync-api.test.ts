@@ -124,7 +124,7 @@ const authed = (extra: Partial<SyncRequest>): SyncRequest => ({
 });
 const fund = { id: "IE00TEST0001", name: "Test Fund", type: "ETF" };
 const exchange = (extra: Record<string, unknown> = {}) => ({
-  schemaVersion: 1,
+  schemaVersion: 2,
   deviceId: PHONE,
   deviceName: "Phone",
   exportHlc: mark(PHONE, T),
@@ -155,7 +155,7 @@ describe("GET /v1/hello", () => {
         path: "/v1/hello",
         address: "x",
       }),
-    ).resolves.toEqual({ status: 200, body: { versions: [1], name: "PC" } });
+    ).resolves.toEqual({ status: 200, body: { versions: [2], name: "PC" } });
   });
 });
 
@@ -212,7 +212,7 @@ describe("GET /v1/sync", () => {
     const second = await handleSyncRequest(f.deps, authed({}));
 
     expect(first.status).toBe(200);
-    expect(first.body).toMatchObject({ deviceId: "dev-pc", schemaVersion: 1 });
+    expect(first.body).toMatchObject({ deviceId: "dev-pc", schemaVersion: 2 });
     expect(first.headers?.ETag).toMatch(/^"[0-9a-f]{64}"$/);
     expect(second.headers?.ETag).toBe(first.headers?.ETag);
     expect(stateEtag(second.body as never)).toBe(first.headers?.ETag);
@@ -366,8 +366,8 @@ describe("POST /v1/sync", () => {
   });
 
   it.each([
-    [2, "server"],
-    [0, "client"],
+    [3, "server"],
+    [1, "client"],
   ])("names the side to update for version %s", async (found, update) => {
     const answer = await handleSyncRequest(
       f.deps,
@@ -378,7 +378,7 @@ describe("POST /v1/sync", () => {
       body: {
         error: "unsupported-schema-version",
         found,
-        supported: [1],
+        supported: [2],
         update,
       },
     });

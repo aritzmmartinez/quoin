@@ -370,6 +370,8 @@ export const es = {
         identities: (n: number): string =>
           n === 1 ? "1 identidad" : `${n} identidades`,
         settings: "la residencia",
+        replaced: (n: number): string =>
+          n === 1 ? "1 operación reemplazada" : `${n} operaciones reemplazadas`,
         setAside: (n: number): string =>
           n === 1 ? "1 movimiento apartado" : `${n} movimientos apartados`,
       },
