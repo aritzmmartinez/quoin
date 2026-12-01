@@ -2,8 +2,28 @@
 
 The computer serves this API to paired phones over the local network. It is the
 contract for the mobile client: what it sends, what it gets back and what each error
-means. The exchange format itself is `core/sync/exchange.ts` (`schemaVersion: 1`), and
-the merge the phone runs is the one in `core/sync`, pinned by `test/contract/sync.json`.
+means. The exchange format itself is `core/sync/exchange.ts` (`schemaVersion: 2`), and
+the merge the phone runs is the one in `core/sync`, pinned by `test/contract/sync.json`,
+with the ledger's rewrite rules and operations in `test/contract/ledger-rewrites.json`.
+
+## Versions
+
+A side reads exactly one `schemaVersion` and refuses any other, older or newer: there is
+no fallback to an earlier format. Version 2 adds `hlc` to every ledger row, the mark of a
+replacement. A version 1 reader would drop it and still move its seen marks past it, so a
+replacement would be lost without a word: that is why it is a new version and not an
+optional field. A thesis that may be null ("no thesis") joins version 2 before it is
+published, in the same release: version 2 is not final until then, and no release
+writes it before that one.
+
+| Computer | Phone   | What happens                                                                                                                               |
+| -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| reads 2  | reads 1 | `hello` lists `[2]`: the phone asks for an update of the app. A version 1 `POST` is `400 unsupported-schema-version` with `update: client` |
+| reads 1  | reads 2 | `hello` lists `[1]`: the phone asks for an update of Quoin. A version 2 `POST` is `400 unsupported-schema-version` with `update: server`   |
+| reads 2  | reads 2 | Syncs as below                                                                                                                             |
+
+Between two computers the file says the same: `pnpm sync:import` of a file in another
+version refuses it and names which side to update.
 
 ## Transport
 
@@ -70,7 +90,7 @@ stays so: it has to pair again, as a new device.
 
 ### `GET /v1/hello`
 
-No authentication. `200 { "versions": [1], "name": "<computer>" }`: the exchange
+No authentication. `200 { "versions": [2], "name": "<computer>" }`: the exchange
 versions the computer reads and its name, the one in the QR.
 
 ### `GET /v1/sync`
@@ -78,6 +98,8 @@ versions the computer reads and its name, the one in the QR.
 `200` with the computer's whole state as an exchange, and an `ETag` header. The ETag is
 the SHA-256 of the state without its `exportHlc`, quoted, so two reads of the same state
 give the same ETag. `deviceName` is the computer's name, the same as in hello.
+`deviceId` is the computer's identity, which can change: see
+[The computer's identity](#the-computers-identity).
 
 ### `POST /v1/sync`
 
@@ -90,9 +112,30 @@ The phone's whole state after merging, as an exchange, with
 - `status` is `applied`, `up-to-date` (nothing new for the computer; only the seen marks
   moved) or `conflicts` (nothing was written).
 - `counts` is what the exchange brought, by kind. The computer also shows it in
-  Settings → Devices, with any download that failed after it.
+  Settings → Devices, with any download that failed after it. For the ledger: `ledger`
+  rows new here, `inKind` rows moved from cash to in kind, `corrected` rows moved forward
+  by another rule (a withholding), `replaced` operations replaced, and `setAside`.
 - `setAside` lists the keys of ledger entries that differ on the two sides. Each side
   keeps its own and the rest applies; the key comes back on every sync until both agree.
+
+## The ledger
+
+A stored ledger row changes in two ways only.
+
+- **A rewrite rule** (`ledger-rewrites.json`): a field that moves one way only, such as
+  funding from cash to in kind, or a Trade Republic interest's withholding from zero to
+  its amount. Both sides take the further value, with no mark.
+- **A replacement**: one side chose a version of an operation, and its rows travel under
+  one mark, `hlc`. An operation is the rows `operationKeyOf` joins: the legs of a link, or
+  a Kraken reward's `refid` and `refid:income`. A mark new to a side replaces its rows.
+
+Anything else sets the operation's rows aside, on both sides, until one of them resolves
+it. On the phone that is its keep/take screen; on a computer, `pnpm sync:import --keep
+ledger:<operation>` or `--take ledger:<operation>`. Either way the chosen rows get a fresh
+mark of the device that chose, so the choice reaches every device, including one that
+never saw the other version. Two devices that choose differently before they meet set the
+operation aside again, and it is chosen once more. A row that differs only in `hlc` is the
+same row.
 
 `applied` answers once the write is committed. Downloads it implies (the price history of
 a new symbol, the rates of a new currency) run afterwards, one at a time.
@@ -126,6 +169,31 @@ A version is compared for equality only and is never null in an answer. A phone 
 nothing sends null for both and gets `full`. Rows carry `asOf`, `price` (a decimal string),
 `currency` and `source`. Exchange rates do not travel: the phone fetches its own.
 `test/contract/sync-prices.json` holds the cases.
+
+## The computer's identity
+
+The `deviceId` of an exchange from the computer can change. Quoin gives the database a
+new one when it starts on a copy it cannot vouch for: a snapshot restored, on the same
+computer or on another, or the first start after the update that brought this rule. The
+old id stays among the computer's peers, seen up to the database's own clock, so what the
+phone holds of it beyond that is news to the computer again.
+
+The client:
+
+- takes the `deviceId` of each `GET /v1/sync` as the computer's, in place of the one it
+  kept (the mobile app keeps it in `pc_identity`). Pairing, token, certificate and port
+  stay as they were: nothing is paired again.
+- keeps the old id as one more peer. Its marks are compared, as any device's, with what
+  each side has seen of it, and the phone's `seen` of it is what tells the computer which
+  of them it lacks.
+- never answers a new `deviceId` with a conflict or a reset of its own state: the
+  computer's state is the same, under another name.
+
+Copying the computer's whole data folder copies its identity too, and is not detected.
+
+A client that can itself be restored from a backup has the same gap: if it keeps the
+newest mark it handed out outside its database, and finds its database behind that mark
+on start, it gives itself a new `deviceId` the same way.
 
 ## The flow
 

@@ -1,6 +1,6 @@
 import { dayOf, shiftDay } from "~/core/calendar";
 import { BASE_CURRENCY } from "~/core/domain";
-import type { RateBook } from "~/core/fx";
+import { ecbFetchFrom, type EcbHold, type RateBook } from "~/core/fx";
 
 import type { Copy } from "./i18n";
 import type {
@@ -23,6 +23,7 @@ export interface FxSyncDeps {
   firstUse: ReadonlyMap<string, string>;
   now?: Date;
   zone: string;
+  hold?: EcbHold;
 }
 
 export type FxSyncOutcome =
@@ -39,6 +40,8 @@ export type FxSyncOutcome =
       status: "conflict";
       conflicts: { stored: FxRate; incoming: FxRate }[];
     }
+  | { quote: string; status: "current"; lastDay: string | null }
+  | { quote: string; status: "held"; lastDay: string | null }
   | { quote: string; status: "unavailable"; error: unknown };
 
 export interface FxSyncResult {
@@ -62,19 +65,10 @@ export function firstUseByCurrency(
   return new Map([...first].sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
-export function syncStart(
-  needed: string,
-  firstUse: string | null,
-  stored: { first: string | null; last: string | null },
-): string {
-  if (stored.first === null || stored.last === null) return needed;
-  if (firstUse !== null && firstUse < stored.first) return needed;
-  return stored.last;
-}
-
 export async function syncFxRates(deps: FxSyncDeps): Promise<FxSyncResult> {
   const { repository, provider } = deps;
-  const today = dayOf(deps.now ?? new Date(), deps.zone);
+  const now = deps.now ?? new Date();
+  const today = dayOf(now, deps.zone);
   const outcomes: FxSyncOutcome[] = [];
 
   for (const quote of deps.currencies) {
@@ -87,10 +81,24 @@ export async function syncFxRates(deps: FxSyncDeps): Promise<FxSyncResult> {
     const needed = used
       ? shiftDay(used, -FIRST_USE_MARGIN_DAYS)
       : shiftDay(today, -UNUSED_LOOKBACK_DAYS);
-    const from = syncStart(needed, used ?? null, {
+    const stored = {
       first: await repository.firstDay(series),
       last: await repository.lastDay(series),
+    };
+    const from = ecbFetchFrom({
+      needed,
+      firstUse: used ?? null,
+      stored,
+      now,
     });
+    if (from === null) {
+      outcomes.push({ quote, status: "current", lastDay: stored.last });
+      continue;
+    }
+    if (deps.hold?.holds(quote, now)) {
+      outcomes.push({ quote, status: "held", lastDay: stored.last });
+      continue;
+    }
 
     let rates: FxRate[];
     try {
@@ -100,6 +108,7 @@ export async function syncFxRates(deps: FxSyncDeps): Promise<FxSyncResult> {
       continue;
     }
     await repository.markChecked(series);
+    deps.hold?.answered(quote, newestDay(rates), now);
 
     const saved = await repository.save(series, rates);
     if (saved.conflicts.length > 0) {
@@ -129,6 +138,13 @@ export async function syncFxRates(deps: FxSyncDeps): Promise<FxSyncResult> {
       .filter((o) => o.status === "unavailable")
       .map((o) => o.quote),
   };
+}
+
+function newestDay(rates: readonly FxRate[]): string | null {
+  let newest: string | null = null;
+  for (const { day } of rates)
+    if (newest === null || day > newest) newest = day;
+  return newest;
 }
 
 export interface RateConflict {
@@ -169,6 +185,7 @@ export interface EnsureRatesDeps {
   provider: FxRateProvider;
   now?: Date;
   zone: string;
+  hold?: EcbHold;
 }
 
 export async function ensureRates(
@@ -187,6 +204,7 @@ export async function ensureRates(
     firstUse: needs,
     zone: deps.zone,
     ...(deps.now ? { now: deps.now } : {}),
+    ...(deps.hold ? { hold: deps.hold } : {}),
   });
   return {
     book: await deps.repository.book(deps.provider.source, currencies),

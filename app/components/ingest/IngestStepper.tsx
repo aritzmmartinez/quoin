@@ -17,6 +17,7 @@ import {
   rangeSince,
   unpricedNeedMapping,
   useCopy,
+  useFormat,
 } from "~/lib";
 import { postIngest } from "./api";
 import { DoneStep } from "./DoneStep";
@@ -46,6 +47,7 @@ export function IngestStepper({
   onStatusChange?: (status: IngestStatus) => void;
 }) {
   const t = useCopy();
+  const f = useFormat();
   const copy = t.ingest;
 
   const [stage, setStage] = useState<Stage>("file");
@@ -84,7 +86,7 @@ export function IngestStepper({
       setBusy(null);
       setError(
         error instanceof CsvFileError
-          ? fileErrorMessage(t, null, error)
+          ? fileErrorMessage(t, f, null, error)
           : copy.unreadable,
       );
       return;

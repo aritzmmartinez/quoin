@@ -16,6 +16,7 @@ import {
   type RowTypeKey,
 } from "~/adapters/ingestion/discard";
 
+import type { Format } from "./format";
 import type { Copy } from "./i18n";
 
 export interface DiscardGroup {
@@ -97,12 +98,13 @@ export function rowTypeLabel(
 
 export function describeRow(
   t: Copy,
+  f: Pick<Format, "formatInstant">,
   broker: Broker | null,
   row: RowRef,
 ): string {
   return [
     row.type === null ? null : rowTypeLabel(t, broker, row.type),
-    row.date,
+    row.at === null ? row.date : f.formatInstant(row.at),
     row.externalId ??
       (row.position === null ? null : t.ingest.summary.rowNumber(row.position)),
   ]
@@ -110,8 +112,15 @@ export function describeRow(
     .join(" · ");
 }
 
+export function nestedRowLabel(t: Copy, error: { reason: string }): string {
+  return error.reason === "duplicate-id"
+    ? t.ingest.summary.sameId
+    : t.ingest.summary.sameOperation;
+}
+
 export function fileErrorMessage(
   t: Copy,
+  f: Pick<Format, "formatInstant">,
   broker: Broker | null,
   error: {
     reason: FileErrorReason;
@@ -129,7 +138,7 @@ export function fileErrorMessage(
     case "invalid-number":
     case "wrong-field-count":
       return t.ingest.rowRejected(
-        error.row ? describeRow(t, broker, error.row) : "",
+        error.row ? describeRow(t, f, broker, error.row) : "",
         t.ingest.summary.rowErrors[error.reason],
       );
   }

@@ -58,6 +58,7 @@ const DISCARD_REASON_HELP: Record<DiscardReason, string | null> = {
 
 const ROW_ERROR_LABELS: Record<RowErrorReason, string> = {
   "invalid-date": "Invalid date",
+  "duplicate-id": "Same transaction id as another row, with different content",
   "invalid-number": "Invalid number",
   "missing-instrument": "No instrument identifier",
   "wrong-field-count": "Number of fields differs from the header",
@@ -134,6 +135,10 @@ export const en: Copy = {
     title: "Page not found",
     body: "That address does not match any Quoin screen.",
     home: "Go to the summary",
+  },
+  deviceUnclaimed: {
+    title: "Quoin cannot start",
+    body: "It could not check this database's sync identity, so nothing has been written. The reason is in the server log: fix it and reload.",
   },
   unsupportedResidence: {
     title: "Update Quoin",
@@ -339,6 +344,8 @@ export const en: Copy = {
         identities: (n: number): string =>
           n === 1 ? "1 identity" : `${n} identities`,
         settings: "the residence",
+        replaced: (n: number): string =>
+          n === 1 ? "1 operation replaced" : `${n} operations replaced`,
         setAside: (n: number): string =>
           n === 1 ? "1 transaction set aside" : `${n} transactions set aside`,
       },
@@ -861,6 +868,7 @@ export const en: Copy = {
       imported: "New",
       completed: "Completed",
       sameOperation: "same operation",
+      sameId: "another row with the same id",
       rowTypes: {
         interest: "Interest",
         deposit: "Deposit",
@@ -880,6 +888,9 @@ export const en: Copy = {
         trade: "Trade",
       },
       completedHelp: "Already imported, so only the missing part was added",
+      corrected: "Corrected",
+      correctedHelp:
+        "Already imported, and this file brings something they were missing: the withholding on some interest, or that a purchase was paid in kind",
       duplicates: "Duplicates",
       instruments: "Instruments",
       discarded: "Discarded",
@@ -997,6 +1008,10 @@ export const en: Copy = {
           : `${count} rewards and swaps recovered by valuing them with the downloaded prices`,
       imported: (count: number): string =>
         count === 1 ? "1 trade imported" : `${count} trades imported`,
+      corrected: (count: number): string =>
+        count === 1
+          ? "1 operation already imported, corrected"
+          : `${count} operations already imported, corrected`,
       duplicates: (count: number): string =>
         count === 1 ? "1 duplicate skipped" : `${count} duplicates skipped`,
       discarded: (count: number): string =>

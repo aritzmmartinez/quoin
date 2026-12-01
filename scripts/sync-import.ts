@@ -9,6 +9,7 @@ import { prisma } from "~/adapters/persistence";
 import { backupDatabase, describeBackup } from "~/adapters/persistence/backup";
 import {
   conflictKey,
+  ledgerConflictKey,
   SameDeviceError,
   UnknownResolutionError,
   UnsupportedSchemaVersionError,
@@ -22,11 +23,11 @@ import type { ImportResult } from "~/lib/sync";
 import { importSync } from "~/lib/sync.server";
 
 import {
-  announceDatabase,
   backupsDirectory,
   PROJECT_ROOT,
   realDatabasePath,
 } from "./lib/db-target";
+import { openDatabase } from "./lib/open-database";
 
 const USAGE = `Usage: pnpm sync:import <file> [--dry-run] [--keep <key>]... [--take <key>]...
 
@@ -54,7 +55,7 @@ function describeConflict(conflict: Conflict): string {
 }
 
 function describeSetAside(row: LedgerConflict): string {
-  return `ledger entry ${row.key}: differs in ${row.fields.join(", ")}`;
+  return `[${ledgerConflictKey(row.operation)}] ledger entry ${row.key}: differs in ${row.fields.join(", ")}`;
 }
 
 function parseArgs(args: readonly string[]) {
@@ -92,6 +93,9 @@ function reportSetAside(result: ImportResult): boolean {
     `\n${setAside.length} ledger entr${setAside.length === 1 ? "y" : "ies"} set aside; each side keeps its own:`,
   );
   for (const row of setAside) console.error(`  ${describeSetAside(row)}`);
+  console.error(
+    "\nTo choose one version of an operation for every device, run again with --keep <key> (the version here) or --take <key> (the version in the file).",
+  );
   return false;
 }
 
@@ -103,7 +107,7 @@ function report(result: ImportResult): boolean {
   const { counts } = result;
   console.log(
     [
-      `Ledger: ${counts.ledger} new, ${counts.inKind} marked in kind, ${counts.setAside} set aside`,
+      `Ledger: ${counts.ledger} new, ${counts.inKind} marked in kind, ${counts.corrected} corrected, ${counts.replaced} operations replaced, ${counts.setAside} set aside`,
       `Instruments: ${counts.newInstruments} new, ${counts.changedInstruments} changed`,
       `Plan versions: ${counts.newTargets} new, ${counts.deletedTargets} deleted`,
       `Compositions: ${counts.newHoldings} new, ${counts.replacedHoldings} replaced`,
@@ -160,7 +164,7 @@ async function main(): Promise<void> {
   }
   const { file, dryRun, resolutions } = args;
 
-  const target = announceDatabase();
+  const target = await openDatabase();
   const raw: unknown = JSON.parse(readFileSync(file, "utf8"));
 
   const result = await importSync(raw, {

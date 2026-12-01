@@ -128,6 +128,7 @@ export function mergeRetry(
       ...first,
       imported: first.imported + retry.imported,
       completed: first.completed + retry.completed,
+      corrected: first.corrected + retry.corrected,
       discarded,
       discardedDetails,
     },

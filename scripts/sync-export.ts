@@ -6,7 +6,7 @@ import { argv, exit } from "node:process";
 import { prisma } from "~/adapters/persistence";
 import { exportSync } from "~/lib/sync.server";
 
-import { announceDatabase } from "./lib/db-target";
+import { openDatabase } from "./lib/open-database";
 import { EXCHANGE_SUFFIX } from "./lib/sync-file";
 
 const USAGE = `Usage: pnpm sync:export <file${EXCHANGE_SUFFIX}>
@@ -25,7 +25,7 @@ async function main(): Promise<void> {
     exit(1);
   }
 
-  announceDatabase();
+  await openDatabase();
   const exchange = await exportSync();
   writeFileSync(file, `${JSON.stringify(exchange)}\n`, { flag: "wx" });
 

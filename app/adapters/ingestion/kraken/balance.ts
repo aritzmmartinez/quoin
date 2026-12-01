@@ -8,17 +8,19 @@ import { krakenRowRef, type KrakenParsedRow } from "./row";
 export interface BalanceMismatch {
   asset: string;
   wallet: string;
-  date: string;
+  at: string | null;
+  date: string | null;
 }
 
 export class KrakenBalanceMismatchError extends Error {
   constructor(
     readonly asset: string,
     readonly wallet: string,
-    readonly date: string,
+    readonly at: string | null,
+    readonly date: string | null,
   ) {
     super(
-      `The ${asset} balance in ${wallet} on ${date} does not follow from the rows before it; nothing was imported`,
+      `The ${asset} balance in ${wallet} on ${at ?? date} does not follow from the rows before it; nothing was imported`,
     );
     this.name = "KrakenBalanceMismatchError";
   }
@@ -39,11 +41,8 @@ export function findBalanceMismatch(
     const balance = new Decimal(row.balance);
     const before = held.get(key);
     if (before !== undefined && !before.plus(movement).equals(balance)) {
-      return {
-        asset: row.asset,
-        wallet: row.wallet,
-        date: `${row.time} UTC`,
-      };
+      const { at, date } = krakenRowRef(row);
+      return { asset: row.asset, wallet: row.wallet, at, date };
     }
     held.set(key, balance);
   }

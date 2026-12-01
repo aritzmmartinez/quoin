@@ -134,18 +134,28 @@ function offsetMs(ms: number, timeZone: string): number {
  * midnight itself (none of the zones Quoin resolves to do).
  */
 export function startOfDay(date: CalendarDate, timeZone: string): Date {
-  const wall = Date.UTC(date.year, date.month - 1, date.day);
+  return atLocalTime(date, 0, 0, timeZone);
+}
+
+export function atLocalTime(
+  date: CalendarDate,
+  hour: number,
+  minute: number,
+  timeZone: string,
+): Date {
+  const wall = Date.UTC(date.year, date.month - 1, date.day, hour, minute);
   const first = wall - offsetMs(wall, timeZone);
   const instant = wall - offsetMs(first, timeZone);
   const p = partsIn(instant, timeZone, true);
   if (
     compareCalendarDates(toCalendarDate(new Date(instant), timeZone), date) !==
       0 ||
-    p.hour !== 0 ||
-    p.minute !== 0 ||
+    p.hour !== hour ||
+    p.minute !== minute ||
     p.second !== 0
   ) {
-    throw new RangeError(`${toIsoDate(date)} has no midnight in ${timeZone}`);
+    const time = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+    throw new RangeError(`${toIsoDate(date)} has no ${time} in ${timeZone}`);
   }
   return new Date(instant);
 }

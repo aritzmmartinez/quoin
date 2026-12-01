@@ -1,6 +1,12 @@
 import { hostname } from "node:os";
 
-import { SqliteSyncStore } from "~/adapters/persistence";
+import {
+  databasePath,
+  installFile,
+  installIdPath,
+  raiseHighWater,
+  SqliteSyncStore,
+} from "~/adapters/persistence";
 import { dayOf } from "~/core/calendar";
 import type { Effect, Exchange, Resolutions } from "~/core/sync";
 
@@ -22,9 +28,13 @@ export const inDocker = () => process.env.QUOIN_RUNTIME === "docker";
 export const defaultServerName = () => (inDocker() ? "Quoin" : hostname());
 
 export async function exportSync(): Promise<Exchange> {
-  const store = new SqliteSyncStore();
+  const file = databasePath();
+  const store = new SqliteSyncStore(file);
   try {
-    return await exportState(store, new Date(), defaultServerName());
+    const exchange = await exportState(store, new Date(), defaultServerName());
+    const installPath = installIdPath(file);
+    raiseHighWater(installFile(installPath), exchange.exportHlc, installPath);
+    return exchange;
   } finally {
     store.close();
   }

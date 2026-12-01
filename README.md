@@ -353,6 +353,14 @@ confirmation:
   what that sync brought (entries, instruments, plans, compositions) and any download
   that failed after it.
 
+**Each installation is one device for the sync.** Restoring a snapshot, here or on
+another computer, gives the ledger a new identity on its next start (see
+[Restoring a backup](#restoring-a-backup)). Copying the whole volume, or the whole
+`data/` folder, copies the identity with it: Quoin cannot tell the copy from the
+original, so the two computers sync as one device and each takes the other's changes
+for its own. Keep only one of them running Quoin, or move the ledger by restoring a
+snapshot on the new computer instead.
+
 ### Updating
 
 With Docker Compose, from the folder with `compose.yaml`:
@@ -454,6 +462,10 @@ docker run --rm -v quoin_quoin-data:/app/data -v ./backups:/app/data/backups --e
 - **Paired phones go back with the ledger.** A phone paired after the snapshot was taken
   has to be paired again, and one revoked after it is paired again: revoke it once more
   in Devices.
+- **A restored snapshot takes a new identity for the sync.** On its next start Quoin sees
+  that the ledger is older than what it last sent to a phone and syncs from then on as a
+  new device. Phones handle it alone, with nothing to pair again, and their next sync
+  brings back what this computer had sent them after the snapshot was taken.
 
 **Going back to an earlier version** is the same restore, with two differences: the
 snapshot is the one the update took before migrating, and both the one-off container and

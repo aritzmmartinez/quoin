@@ -4,10 +4,15 @@ import {
   describeRow,
   discardGroups,
   fileErrorMessage,
+  nestedRowLabel,
   rowTypeLabel,
 } from "./discards";
+import { createFormat } from "./format";
 import { en } from "./i18n/en";
 import { es } from "./i18n/es";
+
+const enFormat = createFormat("en", "Europe/Madrid");
+const esFormat = createFormat("es", "Europe/Madrid");
 
 const at = (instrument: string | null) => ({
   date: "2026-02-01T09:00:00.000Z",
@@ -115,13 +120,14 @@ describe("rowTypeLabel", () => {
 
   it("names a row with an error by the same label", () => {
     expect(
-      describeRow(es, "trade-republic", {
+      describeRow(es, esFormat, "trade-republic", {
         externalId: "s1",
         position: null,
-        date: "2025-12-01T08:00:00Z",
+        at: "2025-12-01T08:00:00.000Z",
+        date: null,
         type: "BENEFITS_SAVEBACK",
       }),
-    ).toBe("Saveback · 2025-12-01T08:00:00Z · s1");
+    ).toBe("Saveback · 1 dic 2025 · s1");
   });
 });
 
@@ -142,44 +148,83 @@ describe("a row-level warning", () => {
 
 describe("describeRow", () => {
   it("names a row by its type, date and id, or by its position when it has no id", () => {
-    const row = { date: "2025-01-04T10:00:00Z", type: "BUY" };
+    const row = { at: "2025-01-04T10:00:00.000Z", date: null, type: "BUY" };
     expect(
-      describeRow(en, "trade-republic", {
+      describeRow(en, enFormat, "trade-republic", {
         ...row,
         externalId: "t1",
         position: null,
       }),
-    ).toBe("Buy · 2025-01-04T10:00:00Z · t1");
+    ).toBe("Buy · 4 Jan 2025 · t1");
     expect(
-      describeRow(es, "trade-republic", {
+      describeRow(es, esFormat, "trade-republic", {
         ...row,
         externalId: null,
         position: 4,
       }),
-    ).toBe("Compra · 2025-01-04T10:00:00Z · fila 4");
+    ).toBe("Compra · 4 ene 2025 · fila 4");
+  });
+
+  it("shows the day of the instant read in the display zone, not the clock it was written in", () => {
+    expect(
+      describeRow(es, createFormat("es", "Europe/Madrid"), "kraken", {
+        externalId: "D1",
+        position: null,
+        at: "2025-12-31T23:30:00.000Z",
+        date: null,
+        type: "deposit",
+      }),
+    ).toBe("Ingreso · 1 ene 2026 · D1");
+  });
+
+  it("keeps the date as written when it could not be read", () => {
+    expect(
+      describeRow(en, enFormat, "trade-republic", {
+        externalId: "t9",
+        position: null,
+        at: null,
+        date: "yesterday",
+        type: "BUY",
+      }),
+    ).toBe("Buy · yesterday · t9");
   });
 });
 
 describe("fileErrorMessage", () => {
   it("names the column, or the row and why it cannot be read", () => {
     expect(
-      fileErrorMessage(en, null, {
+      fileErrorMessage(en, enFormat, null, {
         reason: "missing-column",
         column: "asset_class",
         row: null,
       }),
     ).toContain("asset_class");
     expect(
-      fileErrorMessage(en, "kraken", {
+      fileErrorMessage(en, enFormat, "kraken", {
         reason: "invalid-number",
         column: null,
         row: {
           externalId: "D1",
           position: null,
-          date: "2026-01-05 10:00:00",
+          at: "2026-01-05T10:00:00.000Z",
+          date: null,
           type: "deposit",
         },
       }),
-    ).toContain("(Deposit · 2026-01-05 10:00:00 · D1: Invalid number)");
+    ).toContain("(Deposit · 5 Jan 2026 · D1: Invalid number)");
+  });
+});
+
+describe("nestedRowLabel", () => {
+  it("calls a row under a repeated id another row with that id, and any other the same operation", () => {
+    expect(nestedRowLabel(es, { reason: "duplicate-id" })).toBe(
+      "otra fila con el mismo identificador",
+    );
+    expect(nestedRowLabel(en, { reason: "duplicate-id" })).toBe(
+      "another row with the same id",
+    );
+    expect(nestedRowLabel(es, { reason: "missing-instrument" })).toBe(
+      "misma operación",
+    );
   });
 });

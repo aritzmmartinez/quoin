@@ -39,6 +39,7 @@ export function DoneStep({
         {needsMapping && (
           <li className="text-negative">{copy.rewardsNeedMapping}</li>
         )}
+        {summary.corrected > 0 && <li>{copy.corrected(summary.corrected)}</li>}
         {summary.duplicates > 0 && (
           <li>{copy.duplicates(summary.duplicates)}</li>
         )}

@@ -8,14 +8,14 @@ import type {
 } from "~/core/domain";
 import type {
   InstrumentRepository,
-  LedgerEventFilter,
-  LedgerRepository,
   DailyWriteCount,
   PriceRepository,
   PriceSnapshot,
 } from "~/core/ports";
 
 import { baseOf, rateBookFrom } from "~/core/fx";
+
+import { MemoryLedgerRepository } from "../../../../test/fakes/memory-ledger";
 import { tradeAmounts } from "~/core/swap";
 
 import { AFFECTS_POSITION, DISCARD_REASONS } from "../discard";
@@ -68,22 +68,7 @@ class FakeInstrumentRepository implements InstrumentRepository {
   }
 }
 
-class FakeLedgerRepository implements LedgerRepository {
-  appended: LedgerEvent[] = [];
-  async existing(): Promise<Set<string>> {
-    return new Set();
-  }
-  async append(events: readonly LedgerEvent[]) {
-    this.appended.push(...events);
-    return { inserted: events.length, skipped: 0 };
-  }
-  async list(_filter?: LedgerEventFilter): Promise<LedgerEvent[]> {
-    return this.appended;
-  }
-  async markInKind(): Promise<number> {
-    return 0;
-  }
-}
+class FakeLedgerRepository extends MemoryLedgerRepository {}
 
 class FakePriceRepository implements PriceRepository {
   constructor(private readonly snapshots: PriceSnapshot[] = []) {}
@@ -183,7 +168,7 @@ describe("KrakenCsvAdapter", () => {
 
   beforeEach(() => {
     instruments = new FakeInstrumentRepository();
-    ledger = new FakeLedgerRepository();
+    ledger = new FakeLedgerRepository(instruments);
     adapter = new KrakenCsvAdapter(
       instruments,
       ledger,
@@ -536,8 +521,8 @@ describe("KrakenCsvAdapter discards", () => {
 
 describe("KrakenCsvAdapter and the balance column", () => {
   it("refuses the whole file when a balance does not follow, naming where", async () => {
-    const ledger = new FakeLedgerRepository();
     const instruments = new FakeInstrumentRepository();
+    const ledger = new FakeLedgerRepository(instruments);
     const csv = krakenCsv([
       {
         refid: "D1",
@@ -573,7 +558,8 @@ describe("KrakenCsvAdapter and the balance column", () => {
     await expect(plan).rejects.toMatchObject({
       asset: "EUR",
       wallet: "spot / main",
-      date: "2026-01-06 10:00:00 UTC",
+      at: "2026-01-06T10:00:00.000Z",
+      date: null,
     });
     expect(ledger.appended).toEqual([]);
     expect(instruments.upserted).toEqual([]);
@@ -683,6 +669,7 @@ describe("KrakenCsvAdapter over the shapes of a real export", () => {
 
   async function run(ledger = new FakeLedgerRepository()) {
     const instruments = new FakeInstrumentRepository();
+    ledger.instruments = instruments;
     const summary = await new KrakenCsvAdapter(
       instruments,
       ledger,
@@ -908,8 +895,8 @@ describe("KrakenCsvAdapter and swaps", () => {
   const EXPORT = krakenCsv(rows);
 
   async function run() {
-    const ledger = new FakeLedgerRepository();
     const instruments = new FakeInstrumentRepository();
+    const ledger = new FakeLedgerRepository(instruments);
     const summary = await new KrakenCsvAdapter(
       instruments,
       ledger,
@@ -1136,7 +1123,8 @@ describe("KrakenCsvAdapter and rows it cannot read", () => {
       row: {
         externalId: "D1",
         position: null,
-        date: "2026-01-05 10:00:00",
+        at: "2026-01-05T10:00:00.000Z",
+        date: null,
         type: "deposit",
       },
     });
@@ -1162,6 +1150,7 @@ describe("KrakenCsvAdapter and rows it cannot read", () => {
       {
         externalId: "D0",
         position: null,
+        at: null,
         date: "yesterday",
         type: "deposit",
         reason: "invalid-date",

@@ -39,7 +39,15 @@ const applySchema = z.object({
   ledger: z
     .object({
       insert: z.array(ledgerRowSchema).default([]),
-      markInKind: z.array(z.string()).default([]),
+      rewrite: z
+        .array(
+          z.object({
+            key: z.string(),
+            patch: z.record(z.string(), z.string()),
+          }),
+        )
+        .default([]),
+      replace: z.array(ledgerRowSchema).default([]),
     })
     .prefault({}),
   instruments: z
@@ -167,7 +175,7 @@ const contract = loadContract(
 
 const exchange = (file: Record<string, unknown>) =>
   parseExchange({
-    schemaVersion: 1,
+    schemaVersion: 2,
     deviceName: null,
     settings: SETTINGS,
     ...file,

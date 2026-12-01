@@ -143,6 +143,8 @@ const count = z.number().int().nonnegative().catch(0).default(0);
 const lastCountsSchema = z.object({
   ledger: count,
   inKind: count,
+  corrected: count,
+  replaced: count,
   setAside: count,
   newInstruments: count,
   changedInstruments: count,
@@ -180,7 +182,8 @@ export function summarizeLastSync(
   const part = (n: number, text: (n: number) => string) =>
     n > 0 ? [text(n)] : [];
   const changes = [
-    ...part(counts.ledger + counts.inKind, copy.ledger),
+    ...part(counts.ledger + counts.inKind + counts.corrected, copy.ledger),
+    ...part(counts.replaced, copy.replaced),
     ...part(
       counts.newInstruments + counts.changedInstruments,
       copy.instruments,

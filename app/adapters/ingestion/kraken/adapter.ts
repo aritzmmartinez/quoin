@@ -41,6 +41,7 @@ export class KrakenCsvAdapter {
       throw new KrakenBalanceMismatchError(
         mismatch.asset,
         mismatch.wallet,
+        mismatch.at,
         mismatch.date,
       );
     }
@@ -90,7 +91,7 @@ export class KrakenCsvAdapter {
   }
 
   async import(csv: string): Promise<ImportSummary> {
-    return persistBatch(this.instruments, this.ledger, await this.plan(csv));
+    return persistBatch(this.ledger, await this.plan(csv));
   }
 
   private async histories(ids: readonly string[]): Promise<PriceSnapshot[]> {

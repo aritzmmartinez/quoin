@@ -6,19 +6,24 @@ import type { Prisma } from "./generated/client";
 import { stamp } from "./hlc";
 import { instrumentToWriteData, rowToInstrument } from "./mappers";
 
+export async function upsertInstruments(
+  tx: Prisma.TransactionClient,
+  instruments: readonly Instrument[],
+): Promise<void> {
+  for (const instrument of instruments) {
+    const data = instrumentToWriteData(instrument);
+    await tx.instrument.upsert({
+      where: { id: instrument.id },
+      create: data,
+      update: data,
+    });
+  }
+}
+
 export class PrismaInstrumentRepository implements InstrumentRepository {
   async upsert(instruments: readonly Instrument[]): Promise<void> {
     if (instruments.length === 0) return;
-    await prisma.$transaction(async (tx) => {
-      for (const instrument of instruments) {
-        const data = instrumentToWriteData(instrument);
-        await tx.instrument.upsert({
-          where: { id: instrument.id },
-          create: data,
-          update: data,
-        });
-      }
-    });
+    await prisma.$transaction((tx) => upsertInstruments(tx, instruments));
   }
 
   async list(): Promise<Instrument[]> {

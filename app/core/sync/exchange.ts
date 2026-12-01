@@ -2,9 +2,9 @@ import { z } from "zod";
 
 import { parseHlc } from "./hlc";
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
-const hlc = z.string().refine((value) => {
+export const hlc = z.string().refine((value) => {
   try {
     parseHlc(value);
     return true;
@@ -48,6 +48,7 @@ export const ledgerRowSchema = z.object({
   funding: z.enum(["CASH", "IN_KIND"]).default("CASH"),
   account: z.string(),
   note: text,
+  hlc: mark,
 });
 export type LedgerRow = z.infer<typeof ledgerRowSchema>;
 
@@ -192,11 +193,19 @@ export function ledgerKey(row: { source: string; externalId: string }): string {
 }
 
 export class UnsupportedSchemaVersionError extends Error {
+  readonly update: "reader" | "writer";
+
   constructor(readonly found: unknown) {
+    const newer = typeof found === "number" && found > SCHEMA_VERSION;
     super(
-      `This file is sync format version ${JSON.stringify(found)}; this version of Quoin reads version ${SCHEMA_VERSION} only.`,
+      `This file is sync format version ${JSON.stringify(found)}; this version of Quoin reads version ${SCHEMA_VERSION} only. ${
+        newer
+          ? "Update this Quoin to read it."
+          : "Update the Quoin or the app that exported it, and export it again."
+      }`,
     );
     this.name = "UnsupportedSchemaVersionError";
+    this.update = newer ? "reader" : "writer";
   }
 }
 

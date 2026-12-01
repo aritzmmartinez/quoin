@@ -33,6 +33,7 @@ const summary = (over: Partial<ImportSummary> = {}): ImportSummary => ({
   total: 6,
   imported: 2,
   completed: 0,
+  corrected: 0,
   duplicates: 0,
   discarded: {},
   failed: 0,

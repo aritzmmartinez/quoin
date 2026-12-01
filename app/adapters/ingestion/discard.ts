@@ -68,6 +68,7 @@ export interface DiscardDetail {
 
 export const ROW_ERROR_REASONS = [
   "invalid-date",
+  "duplicate-id",
   "invalid-number",
   "missing-instrument",
   "wrong-field-count",
@@ -79,6 +80,7 @@ export type RowErrorReason = (typeof ROW_ERROR_REASONS)[number];
 export interface RowRef {
   externalId: string | null;
   position: number | null;
+  at: string | null;
   date: string | null;
   type: string | null;
 }

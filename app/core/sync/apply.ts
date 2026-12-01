@@ -2,9 +2,11 @@ import { compareCodeUnits } from "../domain";
 
 import {
   exchangeSchema,
+  ledgerKey,
   SCHEMA_VERSION,
   TARGET_ENTITY,
   type Exchange,
+  type LedgerRow,
   type SyncState,
 } from "./exchange";
 import { tick } from "./hlc";
@@ -49,15 +51,20 @@ export function applyPlan(
     if (row) instruments.set(id, { ...row, ...patch });
   }
 
-  const inKind = new Set(plan.ledger.markInKind);
-  const ledger = [
-    ...state.ledger.map((row) =>
-      inKind.has(`${row.source}::${row.externalId}`) && row.funding === "CASH"
-        ? { ...row, funding: "IN_KIND" as const }
-        : row,
-    ),
-    ...plan.ledger.insert,
-  ];
+  const rewrites = new Map(plan.ledger.rewrite.map((r) => [r.key, r.patch]));
+  const replaced = new Map(plan.ledger.replace.map((r) => [ledgerKey(r), r]));
+  const ledger = new Map(
+    [
+      ...state.ledger.map((row) => {
+        const key = ledgerKey(row);
+        const replacement = replaced.get(key);
+        if (replacement) return replacement;
+        const patch = rewrites.get(key);
+        return patch ? ({ ...row, ...patch } as LedgerRow) : row;
+      }),
+      ...plan.ledger.insert,
+    ].map((row) => [ledgerKey(row), row] as const),
+  );
 
   const deleted = new Set(plan.targets.delete);
   const targets = [
@@ -102,6 +109,14 @@ export function applyPlan(
           hlc: fresh(),
         });
         break;
+      case "ledger": {
+        const mark = fresh();
+        for (const key of restamp.keys) {
+          const row = ledger.get(key);
+          if (row) ledger.set(key, { ...row, hlc: mark });
+        }
+        break;
+      }
       case "reissue": {
         const mark = fresh();
         tombstones.push({
@@ -120,7 +135,7 @@ export function applyPlan(
     state: {
       deviceId: state.deviceId,
       peers: plan.peers,
-      ledger: ledger.sort(
+      ledger: [...ledger.values()].sort(
         (a, b) =>
           compareCodeUnits(a.source, b.source) ||
           compareCodeUnits(a.externalId, b.externalId),

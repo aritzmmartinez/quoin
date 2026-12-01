@@ -19,7 +19,7 @@ import {
 import { type RateConflict, uniqueConflicts } from "~/lib/fx-sync";
 import { ensureRatesNow } from "~/lib/fx-sync.server";
 
-import { announceDatabase } from "./lib/db-target";
+import { openDatabase } from "./lib/open-database";
 import { printRateConflicts } from "./lib/rate-conflicts";
 import { loadResidence } from "~/lib/residence.server";
 
@@ -33,7 +33,7 @@ function usage(): string {
 }
 
 async function main(): Promise<void> {
-  announceDatabase();
+  await openDatabase();
   const args = argv.slice(2);
   if (args.includes("--help") || args.includes("-h")) {
     console.log(usage());

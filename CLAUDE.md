@@ -27,6 +27,8 @@ License: AGPL-3.0-only.
 - **Copy lives in `app/lib/i18n/`** — `es.ts`, `en.ts`, `index.ts`. Components read it
   with `useCopy()`; everything else (pure helpers, loaders, actions, `*.server.ts`)
   takes a `Copy` argument. Route `meta` uses `copyFromMatches(matches)`.
+- **`es.ts` and `en.ts` may change in several commits of one branch.** Each commit adds
+  the keys it uses, in both catalogues, so every commit typechecks on its own.
 - Formatting goes through `useFormat()` in a component, `createFormat(locale, zone)` anywhere
   else (`formatMoney`, `formatQuantity`, `formatSignedMoney`, `formatPercent`,
   `formatCalendarDate`, `formatInstant`, `formatPeriod`, `formatTimeTick`, `formatRelativeTime`, `formatClock`).
@@ -190,9 +192,13 @@ piece of the contract with the mobile client, which must assign the same days.
     derived from `Instrument.type` (`effectiveExposure`), else none.
   - `kraken` — Kraken's OHLC and Trades answers read into quotes, the pair suggested
     for a crypto code and `quoteSourceOf`.
+  - `fx-schedule` — when to ask the ECB for a currency: the newest day out at an instant,
+    the first day to ask for (or nothing), and the hold after an answer that lacks it.
+  - `ledger-rewrites` — the rewrite registry as the merge and the import read it, and
+    `operationKeyOf`.
 
   Except `ingest`, `sync` and `sync-pairing`, results come from the core, and `byHand` figures in some
-  cases (a dotted path into `expect` for the last eight), worked out by hand and checked
+  cases (a dotted path into `expect` for the last ten), worked out by hand and checked
   against the core, are what stop a regenerated file from blessing a regression.
   **Any sort whose ties could reach a contract states its tie-break**: Dart's `List.sort`
   is not stable, so an order left to the engine is one the mobile client cannot reproduce
@@ -265,6 +271,12 @@ This has caused misdirected generation more than once:
   above is across processes only, and the cost of a long transaction is latency for the
   whole server, sync port included. Never `await` the network or anything slow inside
   `fn`: with the lock taken at open, every sync would answer 503 while it lasted.
+- **A read outside a transaction waits for the one in progress.** The adapter has one
+  connection, and a read sent down it while an interactive transaction was open saw that
+  transaction's uncommitted writes, rolled back or not. `queryRaw` and `executeRaw`
+  outside a transaction wait at a gate that reopens on commit or rollback; reads through
+  `tx` do not. A read through `prisma` inside a `$transaction` body therefore waits for
+  its own transaction until Prisma's timeout: inside `fn`, read through `tx` as well.
 
 ## Market data invariants
 
@@ -487,6 +499,8 @@ ledger while that rule is in force. Useful, but do not mistake it for a sandbox.
 - The seed is **synthetic and stays synthetic** — same reason fixtures are (see _Privacy_).
   It encodes the shapes that have caused bugs: `fees ≠ 0`, an unpriced position, a fund
   with no holdings, two funds sharing constituents, a partial sell.
+- **Designs and screenshots are always made over the synthetic seed**, never over the
+  ledger: a screenshot of a real screen publishes the portfolio as surely as a fixture.
 - **`db:seed:showcase` does not exist, and `data/showcase.sqlite` is what it left behind.**
   The command was written locally, documented in the v0.8.0 docs pass, and deleted without
   ever being committed — git has no trace of it, there is no `package.json` entry, and the
@@ -503,7 +517,7 @@ ledger while that rule is in force. Useful, but do not mistake it for a sandbox.
 
 Two installations (and, next, the mobile app) merge by exchanging **whole user states**,
 never operation logs. `core/sync` holds what the mobile client reproduces in Dart: the
-format (`exchange.ts`, `schemaVersion: 1`, Zod both ways), `merge(local, incoming,
+format (`exchange.ts`, `schemaVersion: 2`, Zod both ways), `merge(local, incoming,
 resolutions)` and `applyPlan`, pure. `app/lib/sync.ts` runs them over `SqliteSyncStore`;
 the scripts only parse and print.
 
@@ -533,8 +547,28 @@ the scripts only parse and print.
   seen, so it decides nothing; do not "fix" it by adopting marks on equal values. The
   three-device scenarios in `test/contract/sync.json` pin it through `end`, each device's
   whole final state, and a row is set aside only against a peer whose version differs.
-- **Copying the `.sqlite` copies `SyncDevice.deviceId`**, and an import refuses a file
-  carrying its own id. Restore a backup on another machine and it is the same device.
+- **The device identity is claimed at start, from a file no copy of the database
+  carries.** `data/sync/<database file>.install-id` (`quoin.sqlite.install-id`, one per
+  database because the ledger and `dev.sqlite` share `data/`) holds
+  `{ deviceId, highWater }`: the identity this installation claimed and the newest mark
+  it handed out under it. `claimDevice` rotates when the file is missing, names another
+  id, or the database's `lastHlc` is behind `highWater`: a backup restored, here or on
+  another computer, would hand out marks other devices already hold, and the merge would
+  drop their changes as its own. Rotating gives a fresh UUID, keeps the old id as a
+  `SyncPeer` seen up to `lastHlc` (so what others hold of it comes back as news) and
+  keeps `lastHlc` as the clock's floor. The file is written after the commit; a crash in
+  between rotates again on the next start, one peer more, nothing lost. The first start
+  after updating rotates once.
+- **Nothing stamps before the claim.** `root.tsx`'s middleware holds every request until
+  it ends and answers 503 `device-unclaimed` if it fails, the sync listener starts after
+  it, and every script that stamps or syncs opens through `openDatabase()`
+  (`scripts/lib/open-database.ts`); read-only ones and `db-*` keep `announceDatabase()`.
+- **Every export raises `highWater` before it answers** (`GET /v1/sync`, `sync:export`):
+  commit, then the file (tmp + rename, reread, a few attempts, never lower), then the
+  response or the `.quoin.json`. A record that cannot be written sends nothing. Copying
+  `data/` or the volume whole copies the file too and cannot be detected: two computers
+  then share one identity, and an import refuses a file carrying its own id
+  (`SameDeviceError`).
 - **An open conflict writes nothing; a resolved one applies the whole plan.** Every
   conflict but the ledger's has a key (`conflictKey`) and takes `keep` or `take`
   (`sync:import --keep/--take <key>`). `take` adopts the value with its origin's mark;
@@ -552,19 +586,25 @@ the scripts only parse and print.
   date" and writes only the seen marks, and only if they moved: the backup window holds 30
   and the mobile app syncs often. The marks still matter — a stale `seen` lets an equal
   value with a newer mark read as news, and the next local change becomes a false conflict.
-- **The ledger has no marks.** Union by `(source, externalId)` — which is why
-  `ledgerEventWriteSchema` refuses an entry without an `externalId` and the migration gave
-  every old one `local:<id>`. `funding` only moves CASH → IN_KIND; any other difference
-  sets the row aside (`plan.setAside`): each side keeps its own, the rest applies, `seen`
-  still advances, and it is reported on every sync — up to date and dry run included —
-  until both rows agree. A linked operation is set aside whole, by the link on either
-  side. A row set aside has no way out yet (no row replacement exists), which is the case
-  of a Kraken reward valued from two price histories or a rate the ECB revised.
+- **The ledger is a union by `(source, externalId)`, and a stored row changes per
+  operation** (`operationKeyOf`: the legs of a link, a reward's `refid` and
+  `refid:income`). `ledgerEventWriteSchema` refuses an entry without an `externalId`; the
+  migration gave every old one `local:<id>`. A difference along the rewrite registry joins
+  with no mark (`plan.ledger.rewrite`). A row's `hlc` is the mark of a replacement, null
+  as imported: one new to a side replaces the operation's differing rows
+  (`plan.ledger.replace`). Anything else sets the operation aside (`plan.setAside`): each
+  side keeps its own, the rest applies, `seen` advances, and it is reported on every sync
+  — up to date and dry run included — until `ledger:<operation>` is resolved. `take` and
+  `keep` both restamp every local row of the operation, so the choice reaches a device
+  that never saw the other version.
 - **A composition is one `EtfHoldingBlock`**, the only place its day lives. `asOfInferred`
   means the file stated no unambiguous date and the day is the drop's; between two blocks
   changed on both sides only a day read from a file decides.
-- **`schemaVersion` is bumped for anything a v1 reader would misread**, e.g. deleting a
-  composition, which today has no caller and so no tombstone.
+- **`schemaVersion` is bumped for anything an older reader would misread**, e.g. deleting
+  a composition, which today has no caller and so no tombstone. Each side reads exactly
+  one version and names the side to update. **Version 2 is not published yet:** a format
+  change before the release that publishes it goes into 2, never a 3. «Sin tesis» (a
+  nullable `thesis`, on `feat/redesign-extras`) is one.
 
 ## Sync server
 
@@ -890,6 +930,13 @@ manual aliasing was abandoned — 726 confirmations is not a system.
   around 16:00 Madrid, so a sync in the morning finds none for D; restarting from the
   last day in `FxRate`, never from the last check in `FxSync`, is what asks for D again.
   A rate that arrives different for a stored day refuses the whole batch.
+- **Ask the ECB only for what it may have published** (`core/fx/ecb-schedule.ts`, the
+  mobile client's rule, pinned by `fx-schedule.json`). `latestEcbDay` is today from 16:30
+  on Frankfurt clocks, else yesterday, then back over weekends and TARGET closings;
+  `ecbFetchFrom` is null, ask nothing, when the stored series holds that day and reaches
+  back to the first use. An answer without the expected day holds the currency for 15
+  minutes (`EcbHold`, in the server process, passed only to `ensureRates`); an unanswered
+  request holds nothing, and Refresh rates and `pnpm fx:sync` are never held.
 - **A series starts a week before its currency was first used, never in 1999.** First
   use is the earliest `LedgerEntry.ts` or `PriceSnapshot.asOf` in that currency; the
   week covers a closing as long as Easter. A cold ECB query costs about 1.4 s per year
@@ -1298,8 +1345,8 @@ between them comes from `TerritoryRules` (`citations` for what the screens and
   of the savings quota. `withholdingsOf` adds those recorded on the year's savings income,
   with no split by origin: Trade Republic's single `tax` column cannot tell Spanish from
   foreign. Interest carries `taxWithheld` only since it got its own schema; rows stored
-  before say 0 and nothing rewrites them (that would be a second `markInKind`, and the
-  sync's ledger merge sets any other difference aside). A year with Trade Republic interest at
+  before say 0 until the file is imported again: the rewrite registry moves Trade
+  Republic interest from 0 to the file's withholding, and the sync carries it. A year with Trade Republic interest at
   0 shows a notice, and that test decides no figure; interest at 0 from any other source is
   legitimate and raises nothing.
 - **The fiscal year is the calendar year in the residence's zone** (`fiscalYearOf`, Madrid
@@ -1377,14 +1424,17 @@ amount alone decides there.
   `TRADE_REPUBLIC_SOURCE`) enters the income pool at its value on receipt with its
   withholding, and the Art. 9.24 exemption never reaches it. Only the classification moves:
   the rows stay `IN_KIND`, out of contributions.
-- **The only write that changes a stored ledger row is `markInKind`.** Saveback rows were
-  discarded before this existed, so past purchases sit in the ledger as `CASH` and only a
-  re-import can mark them; `append` skips existing rows, so `persistBatch` calls
-  `markInKind` after it. It flips `funding` from `CASH` to `IN_KIND` on rows matching an
-  `IN_KIND` event by `(source, externalId)` — never the reverse, never another column. Not
-  the reverse because an export that cuts a pair in half maps the purchase as `CASH`, and
-  re-importing it must not undo a pair an earlier file found. An integration test pins that
-  no other column moves. Every other ledger write is append-only.
+- **A stored ledger row changes in two ways only: the rewrite registry and a replacement
+  with its mark** (_Sync_). `LEDGER_REWRITES` (`core/domain/ledger-rewrites.ts`) declares,
+  as data, which field may move, on which rows, from what to what: `funding` CASH →
+  IN_KIND on any row, `taxWithheld` 0 → a positive amount on Trade Republic `INTEREST`.
+  Each moves one way only, so devices that merge in any order end on the same value with
+  no mark, and one that does not know a rule sets the row aside until it does. The import
+  applies it in `importBatch` (`importRewrite`), the merge in `reconcileLedgerRows`.
+  Saveback purchases stored as `CASH` before pairing existed are marked by a re-import;
+  never the reverse, because an export that cuts a pair in half maps the purchase as
+  `CASH`. A new rewrite is a rule and a case in `ledger-rewrites.json`, never a new write
+  path. Every other ledger write is append-only.
 
 ## Ledger entry types
 
@@ -1463,7 +1513,8 @@ for an unknown broker. Bytes reach text only through `decodeCsv`, strict UTF-8
 (`invalid-encoding`), in the wizard and in `pnpm ingest`; the server receives text.
 
 **A row is never an anonymous error and never a 500.** A row the file cannot describe is a
-`RowError` named by its `externalId`, date and type as written — by its position among
+`RowError` named by its `externalId`, the instant read (`RowRef.at`, shown in the display
+zone; the text as written only when it could not be read) and type — by its position among
 non-empty records only when it has no id — with a typed reason; the rest imports. A file
 that cannot be imported at all is a `CsvFileError` (`invalid-encoding`, `unparseable`,
 `missing-column`, or a Kraken row: every Kraken row is needed for the balance check, so
@@ -1472,7 +1523,14 @@ Trade Republic sends that Quoin does not read is a discard, `unsupported-asset-c
 never a guessed type; `DiscardDetail.affectsPosition` overrides `AFFECTS_POSITION` per
 row (a trade warns, a dividend does not) and a group warns if any row does.
 
-Append is idempotent: dedup by `source` + `externalId`.
+**An import is one transaction** (`LedgerRepository.importBatch`): instruments, the rows
+already stored, the new ones and the rewrites the registry allows, or none of it. It
+carries its own timeout, `IMPORT_TRANSACTION_TIMEOUT_MS` (60 s): its body awaits only
+Prisma, so Prisma's 5 s timer cannot fire inside it (30 000 rows took 24.6 s). Dedup by
+`source` + `externalId`, looked up source by source, `STORED_LOOKUP_CHUNK` (500) ids at a
+time: one `OR` of pairs crossed SQLite's 999 bound parameters at 499 rows. Trade Republic
+rows repeated under one `transaction_id` are read once when identical, and are one
+`duplicate-id` row error when any differs.
 
 **`BatchBuilder` converts and applies `ledgerEventWriteSchema` while planning, for every
 adapter.** An event in another currency with no conversion gets the ECB rate of its Madrid

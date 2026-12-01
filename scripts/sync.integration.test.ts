@@ -187,7 +187,7 @@ describe("sync round trip (integration)", () => {
   it("refuses its own file, a file with a conflict, and an exchange name git does not ignore", () => {
     const own = run("a", "sync-import", exchangeFile("a2"));
     expect(own.status).toBe(1);
-    expect(own.output).toContain("exported by this same database");
+    expect(own.output).toContain("exported by this same installation");
 
     const db = new Database(dbFile("b"));
     db.prepare(

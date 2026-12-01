@@ -150,7 +150,7 @@ describe("the sync server over HTTPS, between two databases", () => {
     const hello = await call("GET", "/v1/hello");
 
     expect(hello.status).toBe(200);
-    expect(hello.json).toMatchObject({ versions: [1] });
+    expect(hello.json).toMatchObject({ versions: [2] });
     expect(hello.fingerprint).toBe(server.sha256);
   });
 

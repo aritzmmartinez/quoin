@@ -14,11 +14,11 @@ import {
 } from "~/lib/prices-sync";
 import { defaultDeps, syncTargets } from "~/lib/prices-sync.server";
 
-import { announceDatabase } from "./lib/db-target";
+import { openDatabase } from "./lib/open-database";
 import { printRateConflicts } from "./lib/rate-conflicts";
 
 async function main(): Promise<void> {
-  announceDatabase();
+  await openDatabase();
   const { targets, unmapped } = await syncTargets();
 
   console.log(

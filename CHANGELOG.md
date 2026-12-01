@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrading
+
+- **Update the mobile app and every computer that syncs with this one together.** The sync format moves to version 2: a device on another version does not sync and asks for the side that is behind to be updated, so nothing is half read.
+- On its first start after the update, Quoin takes a new identity for the sync, once. Paired phones follow on their next sync, with nothing to pair again.
+- One migration adds a column to the ledger. The Docker image and `pnpm run db:deploy` back the ledger up before applying it.
+
 ### Redesign
 
 - A new look for every screen: open sections instead of boxes, pill buttons and fields, large thin figures, and charts with a soft gradient, the highest and lowest point marked and a label on hover. No figure changes.
@@ -37,6 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A `compose.yaml` for Docker Compose: the web answers on localhost only, the sync port is published on every interface unless `QUOIN_SYNC_IP` sets one address, and backups go to `./backups` beside it.
 - Importing a fund's composition: the date can be confirmed or picked in the preview, and a picked date counts as read from the file. A file with no date is saved under today, unconfirmed, until a day is picked. The preview says when the composition is identical to the stored one and what saving it would change.
+- Importing a Trade Republic file again fills in the tax withheld on interest stored without it, and counts those rows as Corrected. The withholding reaches the other devices through the sync.
+- An operation the sync set aside because two devices hold different versions of it can now be settled: keep this computer's version or take the other one, on the phone or with `pnpm sync:import --keep` or `--take`, which name each operation set aside. The choice reaches every device. Settings → Devices shows how many operations the last sync replaced.
 
 ### Changed
 
@@ -44,10 +52,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Negative percentages carry the minus sign (−), as amounts already did.
 - When the ECB now publishes another rate for a day already stored, the notice the import showed also appears when checking or assigning a price symbol, downloading or rebuilding a history, in the wizard's price step and in Refresh prices.
 - A revoked phone no longer appears in Settings → Devices.
+- **The sync format is version 2**, so that an operation replaced on one device is never lost on another that cannot read it. Quoin and the mobile app are updated together; a device on an older version asks to be updated (see Upgrading).
+- Quoin asks the ECB only for rates it may have published: nothing before 16:30 Frankfurt time, at weekends or on TARGET holidays, and after an answer still missing the day's rate, nothing again for that currency for 15 minutes. A phone sync that brings a foreign currency no longer waits on the ECB every time.
 
 ### Fixed
 
 - Fund compositions whose market column carries Bloomberg exchange codes are no longer read as countries, which could merge two different companies or show the wrong currency. It applies once the file is dropped again.
+- Importing a file of 499 rows or more failed with a database error.
+- A Trade Republic row repeated in the file with the same id counted twice. Identical copies now count once, and copies that differ are shown as one error.
+- An import is all or nothing: one that stopped halfway could leave instruments without their operations, or saveback purchases not marked as such.
+- The rows that could not be imported show their date and time in your time zone, as every other screen does, instead of as written in the file.
+- A page opened while an import, a price refresh or a sync was writing could show, for one load, figures from a write that was not finished or was then undone.
+- A restored backup takes its own identity for the sync. Before, what this computer had sent to the phone after the backup was taken never came back, and a restored copy on another computer synced as the same device.
 
 ## [0.17.0] - 2026-11-23
 

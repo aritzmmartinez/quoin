@@ -1,18 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type {
-  ExposureKind,
-  Instrument,
-  LedgerEvent,
-  Thesis,
-} from "~/core/domain";
-import type {
-  InstrumentRepository,
-  LedgerEventFilter,
-  LedgerRepository,
-} from "~/core/ports";
+import type { ExposureKind, Instrument, Thesis } from "~/core/domain";
+import type { InstrumentRepository } from "~/core/ports";
 
 import { rateBookFrom } from "~/core/fx";
+
+import { MemoryLedgerRepository } from "../../../../test/fakes/memory-ledger";
 
 import { BatchBuilder, InvalidLedgerEventError, previewBatch } from "../ingest";
 import { TradeRepublicCsvAdapter } from "./adapter";
@@ -60,53 +53,7 @@ class FakeInstrumentRepository implements InstrumentRepository {
   }
 }
 
-class FakeLedgerRepository implements LedgerRepository {
-  appended: LedgerEvent[] = [];
-  private seen = new Set<string>();
-  async existing(events: readonly LedgerEvent[]): Promise<Set<string>> {
-    return new Set(
-      events
-        .filter((e) => e.externalId)
-        .map((e) => `${e.source}::${e.externalId}`)
-        .filter((key) => this.seen.has(key)),
-    );
-  }
-  async append(events: readonly LedgerEvent[]) {
-    let inserted = 0;
-    let skipped = 0;
-    for (const event of events) {
-      const key = `${event.source}::${event.externalId}`;
-      if (event.externalId && this.seen.has(key)) {
-        skipped++;
-      } else {
-        if (event.externalId) this.seen.add(key);
-        this.appended.push(event);
-        inserted++;
-      }
-    }
-    return { inserted, skipped };
-  }
-  async list(_filter?: LedgerEventFilter): Promise<LedgerEvent[]> {
-    return this.appended;
-  }
-  async markInKind(events: readonly LedgerEvent[]): Promise<number> {
-    let changed = 0;
-    for (const event of events) {
-      if (!("funding" in event) || event.funding !== "IN_KIND") continue;
-      this.appended = this.appended.map((stored) => {
-        const same =
-          stored.source === event.source &&
-          stored.externalId === event.externalId &&
-          stored.type === event.type;
-        if (!same || ("funding" in stored && stored.funding === "IN_KIND"))
-          return stored;
-        changed++;
-        return { ...stored, funding: "IN_KIND" } as LedgerEvent;
-      });
-    }
-    return changed;
-  }
-}
+class FakeLedgerRepository extends MemoryLedgerRepository {}
 
 const HEADER =
   "datetime,category,type,asset_class,name,symbol,shares,price,amount,fee,tax,currency,transaction_id";
@@ -129,8 +76,8 @@ describe("TradeRepublicCsvAdapter", () => {
 
   beforeEach(() => {
     instruments = new FakeInstrumentRepository();
-    ledger = new FakeLedgerRepository();
-    adapter = new TradeRepublicCsvAdapter(instruments, ledger, MADRID);
+    ledger = new FakeLedgerRepository(instruments);
+    adapter = new TradeRepublicCsvAdapter(ledger, MADRID);
   });
 
   it("imports a mixed CSV, discarding card spending and unsupported rows", async () => {
@@ -226,11 +173,7 @@ describe("TradeRepublicCsvAdapter with the original amount columns", () => {
 
   it("keeps a row's original amount and currency when the export carries them", async () => {
     const ledger = new FakeLedgerRepository();
-    const adapter = new TradeRepublicCsvAdapter(
-      new FakeInstrumentRepository(),
-      ledger,
-      MADRID,
-    );
+    const adapter = new TradeRepublicCsvAdapter(ledger, MADRID);
 
     await adapter.import(
       [
@@ -254,7 +197,6 @@ describe("TradeRepublicCsvAdapter with the original amount columns", () => {
 
   it("still sets an international card payment aside as card spending", async () => {
     const adapter = new TradeRepublicCsvAdapter(
-      new FakeInstrumentRepository(),
       new FakeLedgerRepository(),
       MADRID,
     );
@@ -285,8 +227,8 @@ describe("TradeRepublicCsvAdapter with a row in another currency", () => {
 
   beforeEach(() => {
     instruments = new FakeInstrumentRepository();
-    ledger = new FakeLedgerRepository();
-    adapter = new TradeRepublicCsvAdapter(instruments, ledger, MADRID);
+    ledger = new FakeLedgerRepository(instruments);
+    adapter = new TradeRepublicCsvAdapter(ledger, MADRID);
   });
 
   afterEach(() => {
@@ -296,7 +238,6 @@ describe("TradeRepublicCsvAdapter with a row in another currency", () => {
   it("converts that row at the ECB rate of its day when the rate is stored", async () => {
     const asked: string[][] = [];
     const converting = new TradeRepublicCsvAdapter(
-      instruments,
       ledger,
       MADRID,
       async (currencies) => {
@@ -382,11 +323,7 @@ describe("TradeRepublicCsvAdapter with crypto", () => {
 
   it("books crypto under its asset code, a paired saveback included", async () => {
     const ledger = new FakeLedgerRepository();
-    await new TradeRepublicCsvAdapter(
-      new FakeInstrumentRepository(),
-      ledger,
-      MADRID,
-    ).import(CRYPTO_CSV);
+    await new TradeRepublicCsvAdapter(ledger, MADRID).import(CRYPTO_CSV);
 
     for (const id of ["s-btc", "b-btc", "t-btc"]) {
       expect(ledger.appended.find((e) => e.externalId === id)).toMatchObject({
@@ -397,13 +334,11 @@ describe("TradeRepublicCsvAdapter with crypto", () => {
 
   it("sets aside each row with an invalid code by name, the saveback it paid for too, and imports the rest", async () => {
     const instruments = new FakeInstrumentRepository();
-    const ledger = new FakeLedgerRepository();
+    const ledger = new FakeLedgerRepository(instruments);
 
-    const summary = await new TradeRepublicCsvAdapter(
-      instruments,
-      ledger,
-      MADRID,
-    ).import(CRYPTO_CSV);
+    const summary = await new TradeRepublicCsvAdapter(ledger, MADRID).import(
+      CRYPTO_CSV,
+    );
 
     expect(summary.imported).toBe(2);
     expect(summary.errors).toEqual([]);
@@ -428,11 +363,9 @@ describe("TradeRepublicCsvAdapter with crypto", () => {
 
 describe("TradeRepublicCsvAdapter and rows it cannot read", () => {
   const plan = (lines: string[]) =>
-    new TradeRepublicCsvAdapter(
-      new FakeInstrumentRepository(),
-      new FakeLedgerRepository(),
-      MADRID,
-    ).plan([HEADER, ...lines].join("\n"));
+    new TradeRepublicCsvAdapter(new FakeLedgerRepository(), MADRID).plan(
+      [HEADER, ...lines].join("\n"),
+    );
 
   it("sets aside an unknown asset class by name and warns only for a trade", async () => {
     const batch = await plan([
@@ -462,6 +395,7 @@ describe("TradeRepublicCsvAdapter and rows it cannot read", () => {
       {
         externalId: "t3",
         position: null,
+        at: null,
         date: "2025-01-03T10:00:00",
         type: "BUY",
         reason: "invalid-date",
@@ -469,21 +403,24 @@ describe("TradeRepublicCsvAdapter and rows it cannot read", () => {
       {
         externalId: null,
         position: 4,
-        date: "2025-01-04T10:00:00Z",
+        at: "2025-01-04T10:00:00.000Z",
+        date: null,
         type: "BUY",
         reason: "wrong-field-count",
       },
       {
         externalId: "t1",
         position: null,
-        date: "2025-01-01T10:00:00Z",
+        at: "2025-01-01T10:00:00.000Z",
+        date: null,
         type: "BUY",
         reason: "invalid-number",
       },
       {
         externalId: "t2",
         position: null,
-        date: "2025-01-02T10:00:00Z",
+        at: "2025-01-02T10:00:00.000Z",
+        date: null,
         type: "BUY",
         reason: "missing-instrument",
       },
@@ -508,11 +445,9 @@ describe("TradeRepublicCsvAdapter and rows it cannot read", () => {
 
   it("refuses a file missing a column, naming it", async () => {
     await expect(
-      new TradeRepublicCsvAdapter(
-        new FakeInstrumentRepository(),
-        new FakeLedgerRepository(),
-        MADRID,
-      ).plan(HEADER.replace(",asset_class", "")),
+      new TradeRepublicCsvAdapter(new FakeLedgerRepository(), MADRID).plan(
+        HEADER.replace(",asset_class", ""),
+      ),
     ).rejects.toMatchObject({
       reason: "missing-column",
       column: "asset_class",
