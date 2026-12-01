@@ -15,12 +15,12 @@ import { rangeSince } from "~/lib/prices-backfill";
 import { uniqueConflicts } from "~/lib/fx-sync";
 import { ensureRatesNow } from "~/lib/fx-sync.server";
 
-import { announceDatabase } from "./lib/db-target";
+import { openDatabase } from "./lib/open-database";
 import { printRateConflicts } from "./lib/rate-conflicts";
 import { loadResidence } from "~/lib/residence.server";
 
 async function main(): Promise<void> {
-  announceDatabase();
+  await openDatabase();
   const only = argv.slice(2).find((arg) => !arg.startsWith("-"));
 
   const instruments = new PrismaInstrumentRepository();

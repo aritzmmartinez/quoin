@@ -23,11 +23,11 @@ import type { ImportResult } from "~/lib/sync";
 import { importSync } from "~/lib/sync.server";
 
 import {
-  announceDatabase,
   backupsDirectory,
   PROJECT_ROOT,
   realDatabasePath,
 } from "./lib/db-target";
+import { openDatabase } from "./lib/open-database";
 
 const USAGE = `Usage: pnpm sync:import <file> [--dry-run] [--keep <key>]... [--take <key>]...
 
@@ -164,7 +164,7 @@ async function main(): Promise<void> {
   }
   const { file, dryRun, resolutions } = args;
 
-  const target = announceDatabase();
+  const target = await openDatabase();
   const raw: unknown = JSON.parse(readFileSync(file, "utf8"));
 
   const result = await importSync(raw, {

@@ -165,6 +165,10 @@ export const es = {
     body: "Esa dirección no corresponde a ninguna pantalla de Quoin.",
     home: "Ir al resumen",
   },
+  deviceUnclaimed: {
+    title: "Quoin no puede arrancar",
+    body: "No se ha podido comprobar la identidad de sincronización de esta base de datos, así que no se ha escrito nada. El motivo está en el registro del servidor: corrígelo y recarga.",
+  },
   unsupportedResidence: {
     title: "Actualiza Quoin",
     body: "Otro dispositivo ha guardado una residencia fiscal que esta versión de Quoin no conoce. Tus datos están intactos: actualiza Quoin en este equipo para seguir.",

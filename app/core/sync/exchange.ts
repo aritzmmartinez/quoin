@@ -4,7 +4,7 @@ import { parseHlc } from "./hlc";
 
 export const SCHEMA_VERSION = 2;
 
-const hlc = z.string().refine((value) => {
+export const hlc = z.string().refine((value) => {
   try {
     parseHlc(value);
     return true;

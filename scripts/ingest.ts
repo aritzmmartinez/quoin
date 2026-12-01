@@ -44,7 +44,7 @@ import { planWithRates } from "~/lib/ingest-rates";
 import { fillPrices } from "~/lib/ingest.server";
 import { loadRateBook } from "~/lib/rate-book.server";
 
-import { announceDatabase } from "./lib/db-target";
+import { openDatabase } from "./lib/open-database";
 import { printRateConflicts } from "./lib/rate-conflicts";
 import { loadResidence } from "~/lib/residence.server";
 
@@ -168,7 +168,7 @@ async function retryUnpriced(
 }
 
 async function main(): Promise<void> {
-  announceDatabase();
+  await openDatabase();
   const { values, positionals } = parseArgs({
     args: argv.slice(2),
     options: {

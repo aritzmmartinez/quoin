@@ -76,10 +76,12 @@ function fixture() {
   const beforeApply = vi.fn();
   const recordSync = vi.fn();
   const saveDevice = vi.fn();
+  const exported = vi.fn<(exportHlc: string) => void>();
   const pairing = new PairingRegistry();
   const deps: SyncApiDeps = {
     serverName: () => "PC",
     store,
+    exported,
     devices: { find: (id) => devices.get(id) ?? null },
     saveDevice,
     recordSync,
@@ -109,6 +111,7 @@ function fixture() {
     beforeApply,
     recordSync,
     saveDevice,
+    exported,
     pairing,
     store,
   };
@@ -234,6 +237,24 @@ describe("GET /v1/sync", () => {
       }),
     );
     expect(posted.status).toBe(200);
+  });
+
+  it("records the export mark after the commit, before answering", async () => {
+    const got = await handleSyncRequest(f.deps, authed({}));
+
+    expect(f.exported).toHaveBeenCalledExactlyOnceWith(
+      (got.body as { exportHlc: string }).exportHlc,
+    );
+  });
+
+  it("does not answer the state when the export mark cannot be recorded", async () => {
+    f.exported.mockImplementation(() => {
+      throw new Error("disk full");
+    });
+
+    await expect(handleSyncRequest(f.deps, authed({}))).rejects.toThrow(
+      "disk full",
+    );
   });
 
   it("answers 503 with a retry when the database is busy", async () => {

@@ -136,6 +136,10 @@ export const en: Copy = {
     body: "That address does not match any Quoin screen.",
     home: "Go to the summary",
   },
+  deviceUnclaimed: {
+    title: "Quoin cannot start",
+    body: "It could not check this database's sync identity, so nothing has been written. The reason is in the server log: fix it and reload.",
+  },
   unsupportedResidence: {
     title: "Update Quoin",
     body: "Another device has saved a tax residence this version of Quoin does not know. Your data is untouched: update Quoin on this computer to continue.",

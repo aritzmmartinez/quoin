@@ -18,7 +18,7 @@ import { checkQuoteAgainstLedger } from "~/lib/symbol-check";
 
 import { ensureRatesNow } from "~/lib/fx-sync.server";
 
-import { announceDatabase } from "./lib/db-target";
+import { openDatabase } from "./lib/open-database";
 import { printRateConflicts } from "./lib/rate-conflicts";
 import { loadResidence } from "~/lib/residence.server";
 
@@ -91,7 +91,7 @@ async function preview(symbol: string, instrumentId: string): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  announceDatabase();
+  await openDatabase();
   const [id, symbolArg] = argv.slice(2);
   if (!id) {
     console.error(USAGE);

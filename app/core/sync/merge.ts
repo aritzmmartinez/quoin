@@ -101,7 +101,7 @@ export interface MergePlan {
 export class SameDeviceError extends Error {
   constructor(deviceId: string) {
     super(
-      `The file was exported by this same database (${deviceId}). A copied database file keeps its device id; it cannot sync with its own copy.`,
+      `The file was exported by this same installation (${deviceId}): import one exported on another device. If this data folder was copied whole from another computer, both share one identity; see «Restoring a backup» in the README.`,
     );
     this.name = "SameDeviceError";
   }
