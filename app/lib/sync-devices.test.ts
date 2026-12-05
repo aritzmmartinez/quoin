@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { en } from "./i18n/en";
 import {
   deviceViews,
+  lastPhoneSync,
   formatCountdown,
   pairingPayload,
   parseHost,
@@ -227,5 +228,37 @@ describe("deviceViews", () => {
         lastCounts: null,
       },
     ]);
+  });
+});
+
+describe("lastPhoneSync", () => {
+  const device = (
+    deviceId: string,
+    lastSyncAt: string | null,
+    revokedAt: string | null = null,
+  ) => ({
+    deviceId,
+    name: deviceId,
+    tokenHash: "secret-hash",
+    pairedAt: new Date("2026-11-01T10:00:00Z"),
+    lastSyncAt: lastSyncAt === null ? null : new Date(lastSyncAt),
+    lastAddress: null,
+    lastCounts: null,
+    revokedAt: revokedAt === null ? null : new Date(revokedAt),
+  });
+
+  it("is the newest sync of a device still paired", () => {
+    expect(
+      lastPhoneSync([
+        device("old", "2026-11-03T10:00:00Z"),
+        device("never", null),
+        device("new", "2026-11-04T10:00:00Z"),
+        device("revoked", "2026-11-05T10:00:00Z", "2026-11-06T10:00:00Z"),
+      ]),
+    ).toBe("2026-11-04T10:00:00.000Z");
+  });
+
+  it("is null when no paired device has synced", () => {
+    expect(lastPhoneSync([device("never", null)])).toBeNull();
   });
 });

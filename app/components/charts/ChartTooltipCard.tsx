@@ -8,7 +8,7 @@ export function ChartTooltipCard({
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-w-36 flex-col gap-1 rounded-[14px] border border-tooltip-border bg-tooltip px-3.5 py-2.5 shadow-panel">
+    <div className="flex min-w-36 flex-col gap-1 rounded-[14px] border border-tooltip-border bg-tooltip px-3.5 py-2.5">
       <span className="text-[11px] text-muted">{title}</span>
       {children}
     </div>

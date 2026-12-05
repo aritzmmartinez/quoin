@@ -1,7 +1,7 @@
 {
   "contract": "sync",
   "version": 1,
-  "description": "How two devices' user states merge, and which exchange files are refused. Shared with the mobile client: both implementations must reproduce every case. Omitted in a case: empty collections, peers [], settings { residence: bizkaia, residenceHlc: null }, schemaVersion 2 and deviceName null on the incoming file, and every optional row column (null, the hlc of a ledger row included; fees and taxWithheld \"0\", fxSource IDENTITY, funding CASH, hedgedToBase false, thesis CORE). The ledger, by operation (operationKeyOf in ledger-rewrites.json): an operation whose rows differ on the two sides is decided first by the newest hlc of its rows, as a field is: a mark new to this side replaces the differing rows (apply.ledger.replace, the rows of the other side as they are), one new only to the other side keeps them. When no mark decides, the differences are joined along the rewrite registry (apply.ledger.rewrite, key and patch) if a rule covers every one; otherwise each differing row is set aside with operation and the fields no rule covers (ts first when it differs), unless ledger:<operation> is resolved: take replaces the differing rows with those of the other side and keep leaves them, and either way a restamp { kind: ledger, operation, keys } marks every local row of the operation with one fresh mark. A ledger resolution never blocks: an unresolved operation is only set aside. Rows that differ only in hlc are the same. A merge may carry resolutions, keyed by conflictKey; an expected error means merge throws. An expected plan compares apply and effects only when it lists no conflicts, unless compareApply is true; apply.peers is compared only when the case lists it; setAside is always compared. A scenario replays syncs between devices: each step exports `from` at nowMs (exportDevice), merges it into `to` with the step's resolutions, and then: with conflicts nothing changes; with no data to change (changesData false) only the peers are written and the status is up-to-date; otherwise applyPlan at nowMs. converged: the two user states (all but deviceId and peers) end equal. A scenario may hold more than two devices and three optional keys. A step { edit, nowMs, apply } is a change made on that device: applyPlan of that plan at nowMs with the device's peers left as they are, so a value in a patch gets its mark from a restamp. A sync step may carry apply, the plan merge must return, compared like a merge's expected.apply (whole, and peers only when listed). end gives, per device, its whole final state, peers included, and setAside: per peer it merged from, the ledger keys set aside in the last merge from that peer; a scenario with end states no converged. Devices that converge hold the same values, deletions and rows set aside; a mark may differ only on a field whose value is the same (after a keep, the device the kept value came from keeps its own older mark, which decides nothing). A row is set aside only against a peer whose version differs, so a device whose only peer holds its own version never lists it.",
+  "description": "How two devices' user states merge, and which exchange files are refused. Shared with the mobile client: both implementations must reproduce every case. Omitted in a case: empty collections, peers [], settings { residence: bizkaia, residenceHlc: null }, schemaVersion 2 and deviceName null on the incoming file, and every optional row column (null, the hlc of a ledger row included; fees and taxWithheld \"0\", fxSource IDENTITY, funding CASH, hedgedToBase false). The ledger, by operation (operationKeyOf in ledger-rewrites.json): an operation whose rows differ on the two sides is decided first by the newest hlc of its rows, as a field is: a mark new to this side replaces the differing rows (apply.ledger.replace, the rows of the other side as they are), one new only to the other side keeps them. When no mark decides, the differences are joined along the rewrite registry (apply.ledger.rewrite, key and patch) if a rule covers every one; otherwise each differing row is set aside with operation and the fields no rule covers (ts first when it differs), unless ledger:<operation> is resolved: take replaces the differing rows with those of the other side and keep leaves them, and either way a restamp { kind: ledger, operation, keys } marks every local row of the operation with one fresh mark. A ledger resolution never blocks: an unresolved operation is only set aside. Rows that differ only in hlc are the same. A merge may carry resolutions, keyed by conflictKey; an expected error means merge throws. An expected plan compares apply and effects only when it lists no conflicts, unless compareApply is true; apply.peers is compared only when the case lists it; setAside is always compared. A scenario replays syncs between devices: each step exports `from` at nowMs (exportDevice), merges it into `to` with the step's resolutions, and then: with conflicts nothing changes; with no data to change (changesData false) only the peers are written and the status is up-to-date; otherwise applyPlan at nowMs. converged: the two user states (all but deviceId and peers) end equal. A scenario may hold more than two devices and three optional keys. A step { edit, nowMs, apply } is a change made on that device: applyPlan of that plan at nowMs with the device's peers left as they are, so a value in a patch gets its mark from a restamp. A sync step may carry apply, the plan merge must return, compared like a merge's expected.apply (whole, and peers only when listed). end gives, per device, its whole final state, peers included, and setAside: per peer it merged from, the ledger keys set aside in the last merge from that peer; a scenario with end states no converged. Devices that converge hold the same values, deletions and rows set aside; a mark may differ only on a field whose value is the same (after a keep, the device the kept value came from keeps its own older mark, which decides nothing). A row is set aside only against a peer whose version differs, so a device whose only peer holds its own version never lists it.",
   "merges": [
     {
       "name": "Two identical states: nothing to apply",
@@ -2773,6 +2773,153 @@
       }
     },
     {
+      "name": "An instrument with no thesis enters with none",
+      "local": {
+        "deviceId": "dev-a",
+        "peers": [
+          {
+            "deviceId": "dev-b",
+            "seen": "001761600000000-0000-dev-b"
+          }
+        ]
+      },
+      "incoming": {
+        "deviceId": "dev-b",
+        "exportHlc": "001761603600000-0000-dev-b",
+        "peers": [
+          {
+            "deviceId": "dev-a",
+            "seen": "001761600000000-0000-dev-a"
+          }
+        ],
+        "instruments": [
+          {
+            "id": "IE00TEST0001",
+            "name": "Test World ETF",
+            "type": "ETF"
+          }
+        ]
+      },
+      "expected": {
+        "apply": {
+          "instruments": {
+            "insert": [
+              {
+                "id": "IE00TEST0001",
+                "name": "Test World ETF",
+                "type": "ETF",
+                "thesis": null
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "A thesis cleared there is taken, with its origin's mark",
+      "local": {
+        "deviceId": "dev-a",
+        "peers": [
+          {
+            "deviceId": "dev-b",
+            "seen": "001761600000000-0000-dev-b"
+          }
+        ],
+        "instruments": [
+          {
+            "id": "IE00TEST0001",
+            "name": "Test World ETF",
+            "type": "ETF",
+            "thesis": "CORE",
+            "thesisHlc": "001761599400000-0000-dev-a"
+          }
+        ]
+      },
+      "incoming": {
+        "deviceId": "dev-b",
+        "exportHlc": "001761603600000-0000-dev-b",
+        "peers": [
+          {
+            "deviceId": "dev-a",
+            "seen": "001761600000000-0000-dev-a"
+          }
+        ],
+        "instruments": [
+          {
+            "id": "IE00TEST0001",
+            "name": "Test World ETF",
+            "type": "ETF",
+            "thesis": null,
+            "thesisHlc": "001761600300000-0000-dev-b"
+          }
+        ]
+      },
+      "expected": {
+        "apply": {
+          "instruments": {
+            "update": [
+              {
+                "id": "IE00TEST0001",
+                "patch": {
+                  "thesis": null,
+                  "thesisHlc": "001761600300000-0000-dev-b"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "CORE with no mark against no thesis with no mark is a conflict",
+      "local": {
+        "deviceId": "dev-a",
+        "peers": [
+          {
+            "deviceId": "dev-b",
+            "seen": "001761600000000-0000-dev-b"
+          }
+        ],
+        "instruments": [
+          {
+            "id": "IE00TEST0001",
+            "name": "Test World ETF",
+            "type": "ETF",
+            "thesis": "CORE"
+          }
+        ]
+      },
+      "incoming": {
+        "deviceId": "dev-b",
+        "exportHlc": "001761603600000-0000-dev-b",
+        "peers": [
+          {
+            "deviceId": "dev-a",
+            "seen": "001761600000000-0000-dev-a"
+          }
+        ],
+        "instruments": [
+          {
+            "id": "IE00TEST0001",
+            "name": "Test World ETF",
+            "type": "ETF"
+          }
+        ]
+      },
+      "expected": {
+        "conflicts": [
+          {
+            "kind": "field",
+            "entity": "instrument",
+            "key": "IE00TEST0001",
+            "field": "thesis",
+            "local": "CORE",
+            "incoming": null
+          }
+        ]
+      }
+    },
+    {
       "name": "Trade Republic interest stored here without its withholding, there with it: the withholding is adopted",
       "local": {
         "deviceId": "dev-a",
@@ -4566,6 +4713,112 @@
       }
     },
     {
+      "name": "take: no thesis there replaces an unmarked CORE here",
+      "local": {
+        "deviceId": "dev-a",
+        "peers": [
+          {
+            "deviceId": "dev-b",
+            "seen": "001761600000000-0000-dev-b"
+          }
+        ],
+        "instruments": [
+          {
+            "id": "IE00TEST0001",
+            "name": "Test World ETF",
+            "type": "ETF",
+            "thesis": "CORE"
+          }
+        ]
+      },
+      "incoming": {
+        "deviceId": "dev-b",
+        "exportHlc": "001761603600000-0000-dev-b",
+        "peers": [
+          {
+            "deviceId": "dev-a",
+            "seen": "001761600000000-0000-dev-a"
+          }
+        ],
+        "instruments": [
+          {
+            "id": "IE00TEST0001",
+            "name": "Test World ETF",
+            "type": "ETF"
+          }
+        ]
+      },
+      "resolutions": {
+        "instrument:IE00TEST0001:thesis": "take"
+      },
+      "expected": {
+        "apply": {
+          "instruments": {
+            "update": [
+              {
+                "id": "IE00TEST0001",
+                "patch": {
+                  "thesis": null,
+                  "thesisHlc": null
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "keep: an unmarked CORE here is kept and marked afresh",
+      "local": {
+        "deviceId": "dev-a",
+        "peers": [
+          {
+            "deviceId": "dev-b",
+            "seen": "001761600000000-0000-dev-b"
+          }
+        ],
+        "instruments": [
+          {
+            "id": "IE00TEST0001",
+            "name": "Test World ETF",
+            "type": "ETF",
+            "thesis": "CORE"
+          }
+        ]
+      },
+      "incoming": {
+        "deviceId": "dev-b",
+        "exportHlc": "001761603600000-0000-dev-b",
+        "peers": [
+          {
+            "deviceId": "dev-a",
+            "seen": "001761600000000-0000-dev-a"
+          }
+        ],
+        "instruments": [
+          {
+            "id": "IE00TEST0001",
+            "name": "Test World ETF",
+            "type": "ETF"
+          }
+        ]
+      },
+      "resolutions": {
+        "instrument:IE00TEST0001:thesis": "keep"
+      },
+      "expected": {
+        "apply": {
+          "restamp": [
+            {
+              "kind": "instrument",
+              "id": "IE00TEST0001",
+              "field": "thesis"
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "take: a set-aside operation adopts the rows there, the reward's two rows together, under a fresh mark here",
       "local": {
         "deviceId": "dev-a",
@@ -5482,6 +5735,104 @@
         }
       ],
       "converged": false
+    },
+    {
+      "name": "A thesis cleared on one side reaches the other and both converge",
+      "devices": {
+        "dev-a": {
+          "lastHlc": "001761600300000-0000-dev-a",
+          "state": {
+            "deviceId": "dev-a",
+            "peers": [
+              {
+                "deviceId": "dev-b",
+                "seen": "001761600000000-0000-dev-b"
+              }
+            ],
+            "instruments": [
+              {
+                "id": "IE00TEST0001",
+                "name": "Test World ETF",
+                "type": "ETF",
+                "thesis": "CONVICTION",
+                "thesisHlc": "001761600000000-0000-dev-a"
+              }
+            ]
+          }
+        },
+        "dev-b": {
+          "lastHlc": "001761600300000-0000-dev-b",
+          "state": {
+            "deviceId": "dev-b",
+            "peers": [
+              {
+                "deviceId": "dev-a",
+                "seen": "001761600000000-0000-dev-a"
+              }
+            ],
+            "instruments": [
+              {
+                "id": "IE00TEST0001",
+                "name": "Test World ETF",
+                "type": "ETF",
+                "thesis": "CONVICTION",
+                "thesisHlc": "001761600000000-0000-dev-a"
+              }
+            ]
+          }
+        }
+      },
+      "steps": [
+        {
+          "edit": "dev-a",
+          "nowMs": 1761600600000,
+          "apply": {
+            "instruments": {
+              "update": [
+                {
+                  "id": "IE00TEST0001",
+                  "patch": {
+                    "thesis": null
+                  }
+                }
+              ]
+            },
+            "restamp": [
+              {
+                "kind": "instrument",
+                "id": "IE00TEST0001",
+                "field": "thesis"
+              }
+            ]
+          }
+        },
+        {
+          "from": "dev-a",
+          "to": "dev-b",
+          "nowMs": 1761600660000,
+          "status": "applied",
+          "apply": {
+            "instruments": {
+              "update": [
+                {
+                  "id": "IE00TEST0001",
+                  "patch": {
+                    "thesis": null,
+                    "thesisHlc": "001761600600000-0000-dev-a"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "from": "dev-b",
+          "to": "dev-a",
+          "nowMs": 1761600720000,
+          "status": "up-to-date"
+        }
+      ],
+      "converged": true
     },
     {
       "name": "Three devices: two PCs that only the phone talks to end with the same values, deletions and rows set aside",
@@ -8323,6 +8674,27 @@
                 "weight": "0.4"
               }
             ]
+          }
+        ]
+      },
+      "error": "invalid"
+    },
+    {
+      "name": "A thesis this version does not know",
+      "file": {
+        "schemaVersion": 2,
+        "deviceId": "dev-b",
+        "exportHlc": "001761600000000-0000-dev-b",
+        "settings": {
+          "residence": "bizkaia",
+          "residenceHlc": null
+        },
+        "instruments": [
+          {
+            "id": "IE00TEST0001",
+            "name": "Test World ETF",
+            "type": "ETF",
+            "thesis": "SPECULATIVE"
           }
         ]
       },

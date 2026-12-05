@@ -1,7 +1,8 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import {
+  brokerOf,
   DASH,
   type MovementRow,
   type PageInfo,
@@ -40,13 +41,16 @@ export function MovementsTable({
   info,
   showInstrument = true,
   toolbar,
+  monthNets,
 }: {
-  rows: MovementRow[];
+  rows: (MovementRow & { period?: string })[];
   info: PageInfo;
   showInstrument?: boolean;
   toolbar?: ReactNode;
+  monthNets?: Readonly<Record<string, string>>;
 }) {
   const t = useCopy();
+  const { formatPeriod, formatSignedMoney } = useFormat();
   const copy = t.movements;
   const columns = movementColumns(showInstrument);
   const grid = movementsGrid(showInstrument);
@@ -76,15 +80,37 @@ export function MovementsTable({
           </div>
 
           <ul>
-            {rows.map((row) => (
-              <li key={row.id} className={`${TABLE_ROW} ${grid}`}>
-                {columns.map((col) => (
-                  <span key={col.key} className={cellClass(col)}>
-                    <Cell row={row} column={col.key} />
-                  </span>
-                ))}
-              </li>
-            ))}
+            {rows.map((row, index) => {
+              const period = row.period;
+              const net =
+                period === undefined ? undefined : monthNets?.[period];
+              const opens =
+                net !== undefined && rows[index - 1]?.period !== period;
+              return (
+                <Fragment key={row.id}>
+                  {opens && period !== undefined && (
+                    <li className="flex items-baseline justify-between gap-4 border-b border-border-subtle px-3 pb-2 pt-6 text-[13px]">
+                      <span className="font-medium text-text first-letter:uppercase">
+                        {formatPeriod(period)}
+                      </span>
+                      <span className="flex items-baseline gap-2 text-muted">
+                        {copy.monthNet}
+                        <span className="font-mono text-body">
+                          {formatSignedMoney(net).text}
+                        </span>
+                      </span>
+                    </li>
+                  )}
+                  <li className={`${TABLE_ROW} ${grid}`}>
+                    {columns.map((col) => (
+                      <span key={col.key} className={cellClass(col)}>
+                        <Cell row={row} column={col.key} />
+                      </span>
+                    ))}
+                  </li>
+                </Fragment>
+              );
+            })}
           </ul>
         </div>
       </div>
@@ -134,7 +160,10 @@ function Cell({
 
     case "instrument":
       return row.instrumentId === null ? (
-        <span className="text-muted">{DASH}</span>
+        <span className="flex min-w-0 flex-col">
+          <span className="text-muted">{DASH}</span>
+          <Broker source={row.source} />
+        </span>
       ) : (
         <Link
           to={`/instrument/${row.instrumentId}`}
@@ -147,7 +176,10 @@ function Cell({
               name: row.instrumentName ?? "",
             }}
           />
-          <span className="truncate">{row.instrumentName}</span>
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate">{row.instrumentName}</span>
+            <Broker source={row.source} />
+          </span>
         </Link>
       );
 
@@ -186,4 +218,15 @@ function Cell({
         <span>{formatMoney(row.amount)}</span>
       );
   }
+}
+
+function Broker({ source }: { source: string }) {
+  const t = useCopy();
+  const broker = brokerOf(source);
+  if (broker === null) return null;
+  return (
+    <span className="truncate text-[12px] text-muted">
+      {t.movements.brokers[broker]}
+    </span>
+  );
 }

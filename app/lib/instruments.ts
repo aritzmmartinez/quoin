@@ -27,7 +27,7 @@ export interface InstrumentListItem {
   exposureLeafId: string | null;
   ter: string | null;
   hedgedToBase: boolean;
-  thesis: Thesis;
+  thesis: Thesis | null;
   resolvesTo: LeafId | null;
   isExplicit: boolean;
   quantity: string;

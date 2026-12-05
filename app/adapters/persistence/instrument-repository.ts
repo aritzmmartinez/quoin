@@ -60,7 +60,7 @@ export class PrismaInstrumentRepository implements InstrumentRepository {
     );
   }
 
-  async setThesis(id: string, thesis: Thesis): Promise<void> {
+  async setThesis(id: string, thesis: Thesis | null): Promise<void> {
     await this.setStamped(
       id,
       (row) => row.thesis === thesis,

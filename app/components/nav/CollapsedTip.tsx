@@ -45,7 +45,7 @@ export function CollapsedTip({
         createPortal(
           <span
             aria-hidden
-            className="pointer-events-none fixed z-50 -translate-y-1/2 whitespace-nowrap rounded-full bg-accent px-3 py-2 text-[13px] font-medium leading-none text-on-accent shadow-panel"
+            className="pointer-events-none fixed z-50 -translate-y-1/2 whitespace-nowrap rounded-full bg-accent px-3 py-2 text-[13px] font-medium leading-none text-on-accent"
             style={{ left: at.left, top: at.top }}
           >
             {label}

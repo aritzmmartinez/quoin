@@ -170,7 +170,7 @@ export interface InstrumentRow {
   exposureLeafId: string | null;
   ter: string | null;
   hedgedToBase: boolean;
-  thesis: string;
+  thesis: string | null;
 }
 
 export type InstrumentWriteData = Omit<

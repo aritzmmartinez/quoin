@@ -12,6 +12,7 @@ import type {
   Thesis,
 } from "~/core/domain";
 import type { RepurchaseAssetClass, Territory } from "~/core/tax";
+import type { GlossaryEntry, GlossaryPlace, GlossaryTopic } from "../glossary";
 import type { PendingKind } from "../instrument-filters";
 
 export interface ExcludedNotice {
@@ -225,6 +226,7 @@ export const es = {
   },
   settings: {
     title: SETTINGS,
+    subtitle: (version: string): string => `Quoin v${version} · AGPL-3.0`,
     soon: "Próximamente",
     appearance: {
       title: "Apariencia",
@@ -263,6 +265,10 @@ export const es = {
         hint: "Una posición por encima se marca como concentrada",
         decrease: "Bajar el umbral",
         increase: "Subir el umbral",
+        above: (threshold: string): string => `Con ${threshold} se marcan`,
+        loading: "Calculando la exposición real…",
+        noneAbove: (threshold: string): string =>
+          `Con ${threshold} no se marca ninguna posición.`,
       },
       benchmark: {
         label: "Índice de referencia",
@@ -334,7 +340,21 @@ export const es = {
       },
       pair: {
         start: "Vincular un móvil",
-        scan: "Escanea este código desde Quoin en el móvil.",
+        scan: "El móvil sincroniza con este equipo por la red local, cifrado y sin pasar por internet.",
+        steps: [
+          {
+            title: "Abre Quoin en el móvil",
+            body: "Ajustes → Sincronización → Vincular con tu PC.",
+          },
+          {
+            title: "Escanea este código",
+            body: "El móvil y este equipo tienen que estar en la misma red.",
+          },
+          {
+            title: "Compara el código",
+            body: "Si es el mismo en los dos, vincula. Si no, rechaza.",
+          },
+        ],
         expiresIn: (time: string): string => `Caduca en ${time}`,
         qrLabel: "Código QR para vincular un móvil",
         confirmTitle: (name: string): string => `¿Vincular «${name}»?`,
@@ -356,7 +376,7 @@ export const es = {
         empty: "Ningún móvil vinculado.",
         pairedAt: (when: string): string => `Vinculado ${when}`,
         lastSync: (when: string, address: string): string =>
-          `Última sincronización: ${when}, desde ${address}`,
+          `Sincronizó ${when}, desde ${address}`,
         neverSynced: "Aún no ha sincronizado",
         revoke: "Revocar",
         confirmRevoke: (name: string): string =>
@@ -444,15 +464,43 @@ export const es = {
     title: "Glosario",
     search: "Buscar un término",
     noResults: "Ningún término coincide con la búsqueda.",
+    topics: {
+      all: "Todos",
+      returns: "Rentabilidad",
+      costs: "Costes",
+      portfolio: "Cartera",
+      tax: "Fiscalidad",
+    } satisfies Record<GlossaryTopic | "all", string>,
+    where: "Dónde lo ves",
+    places: {
+      summary: "Resumen",
+      portfolio: "Cartera",
+      realized: "Realizado",
+      tax: "Realizado · Fiscal",
+      allocation: "Asignación",
+      rebalance: "Asignación · Rebalanceo",
+      currency: "Asignación · Divisa",
+      overlap: "Asignación · Solapamiento",
+      target: "Objetivo",
+      instruments: "Instrumentos",
+      instrument: "Ficha de cada instrumento",
+      opportunityCost: "Coste de oportunidad",
+      ter: "Coste del TER",
+      settings: "Ajustes",
+    } satisfies Record<GlossaryPlace, string>,
     terms: [
       {
         term: "Resultado latente y realizado",
+        topic: "returns",
+        where: ["portfolio", "realized"],
         short: "El resultado de tus inversiones, en euros.",
         detail:
           "El resultado latente es lo que ganarías si vendieras hoy lo que sigues teniendo: valor actual menos lo que te costó. El realizado es el de lo que ya vendiste, cerrado. Se muestran por separado porque responden preguntas distintas: «cómo va lo que tengo» y «cuánto he ganado ya de verdad». Ese coste incluye las comisiones, porque el coste de adquisición las incluye a efectos fiscales y excluirlas maquillaría la rentabilidad.",
       },
       {
         term: "TER",
+        topic: "costs",
+        where: ["ter", "instruments", "instrument"],
         short:
           "Lo que te cuesta al año la gestión de tus fondos, en porcentaje.",
         detail:
@@ -460,18 +508,24 @@ export const es = {
       },
       {
         term: "TWR",
+        topic: "returns",
+        where: ["summary", "instrument"],
         short: "Mide cómo lo han hecho los activos, sin comisiones.",
         detail:
           "Es una marca de precio pura: cómo se habría comportado tu cartera si hubieras invertido todo de golpe al principio, sin importar cuándo metiste cada euro ni cuánto te costó cada operación. Por eso diverge del MWR, que sí tiene en cuenta ambas cosas. Quoin la calcula desde la primera operación incluida hasta hoy, sin depender del rango del gráfico: con un año o más se muestra anual, con lo que supone en todo el periodo al lado. Con menos, se muestra el rendimiento del periodo, porque anualizar unos meses extrapolaría una racha a un año entero. Las posiciones abiertas sin precio quedan fuera con todas sus operaciones, pero las ya cerradas sí cuentan.",
       },
       {
         term: "MWR / TIR",
+        topic: "returns",
+        where: ["summary", "instrument", "opportunityCost"],
         short: "Mide cómo lo ha hecho tu dinero, no el activo.",
         detail:
           "Pondera cada aportación por cuánto tiempo lleva invertida. Si metiste 1.000 € hace 3 años y otros 1.000 € el mes pasado, una subida de hace 2 años pesa mucho en el TWR, porque el activo llevaba tiempo subiendo, pero casi nada en tu MWR, porque la mayoría de tu dinero acaba de llegar. Aportando poco a poco divergen a propósito. No es un error, son preguntas distintas. Se calcula sobre el mismo periodo y las mismas operaciones que el TWR, y siempre en euros nominales, aunque el resto de la pantalla esté en poder adquisitivo de hoy: sus flujos son los euros que salieron del banco.",
       },
       {
         term: "AVCO",
+        topic: "portfolio",
+        where: ["portfolio", "instrument"],
         short:
           "Coste medio ponderado: tu precio medio de compra, recalculado cada vez que compras más.",
         detail:
@@ -479,6 +533,8 @@ export const es = {
       },
       {
         term: "FIFO",
+        topic: "tax",
+        where: ["tax"],
         short:
           "«Primero en entrar, primero en salir», el criterio fiscal obligatorio.",
         detail:
@@ -486,18 +542,24 @@ export const es = {
       },
       {
         term: "Exposición real",
+        topic: "portfolio",
+        where: ["allocation"],
         short: "Ver qué hay de verdad dentro de tus fondos, no solo su nombre.",
         detail:
           "«Tener un fondo indexado global» no dice mucho por sí solo. Lo que importa es qué empresas contiene y con qué peso. Mirando por transparencia, Quoin desglosa cada fondo en sus componentes reales y los suma a tus posiciones directas, para que veas tu exposición real a cada empresa y no solo al envoltorio.",
       },
       {
         term: "Solapamiento",
+        topic: "portfolio",
+        where: ["overlap"],
         short: "Cuánto se repiten las mismas empresas entre dos de tus fondos.",
         detail:
           "Dos fondos con nombres distintos pueden compartir gran parte de sus componentes. Un fondo mundial y uno de emergentes, por ejemplo, comparten TSMC o Samsung. Si el solapamiento es alto, tener dos fondos te da menos diversificación real de la que parece.",
       },
       {
         term: "Umbral de concentración",
+        topic: "portfolio",
+        where: ["allocation", "settings"],
         short:
           "El porcentaje a partir del cual una posición se considera demasiado grande.",
         detail:
@@ -505,6 +567,8 @@ export const es = {
       },
       {
         term: "Rebalanceo y desvío",
+        topic: "portfolio",
+        where: ["rebalance", "target"],
         short:
           "Cuánto se ha desviado tu cartera del reparto que te propusiste.",
         detail:
@@ -512,6 +576,8 @@ export const es = {
       },
       {
         term: "Coste de oportunidad",
+        topic: "costs",
+        where: ["opportunityCost", "summary"],
         short:
           "Qué habría pasado si, en vez de tus activos, hubieras comprado siempre el índice.",
         detail:
@@ -519,17 +585,39 @@ export const es = {
       },
       {
         term: "Divisa cubierta",
+        topic: "portfolio",
+        where: ["currency", "instruments"],
         short: "Un fondo que neutraliza el efecto del tipo de cambio.",
         detail:
           "Un fondo de oro en dólares sin cobertura depende tanto del oro como del cambio entre el dólar y el euro. Uno con la divisa cubierta anula ese segundo efecto con derivados, así que tu resultado sigue de cerca al activo subyacente, a cambio de un coste extra normalmente ya incluido en su TER.",
       },
       {
         term: "Nominal frente a real",
+        topic: "returns",
+        where: ["summary", "realized"],
         short: "Nominal son tus euros tal cual. Real, ajustados por inflación.",
         detail:
           "1.000 € ganados hoy no valen lo mismo que hace 3 años, porque los precios han subido de por medio. El modo Real descuenta el IPC de cada aportación según su mes, para que la rentabilidad refleje poder adquisitivo real y no solo la cifra en pantalla.",
       },
-    ],
+      {
+        term: "Base del ahorro",
+        short:
+          "La parte del IRPF donde tributa lo que ganas al vender y lo que te rinde el ahorro.",
+        detail:
+          "Las ganancias y pérdidas al vender y los rendimientos del capital mobiliario (intereses, dividendos y el saveback) tributan en la base del ahorro, con su propia escala y aparte de tu sueldo. Cada tipo de renta va en su bolsa, y lo que una bolsa pierde puede compensar a la otra solo dentro de los límites de tu territorio; lo que no se compensa se arrastra a los años siguientes. La escala, los límites y los plazos dependen de tu residencia: la vista fiscal de Realizado los aplica y cita la norma de cada uno.",
+        topic: "tax",
+        where: ["tax", "summary"],
+      },
+      {
+        term: "Regla de recompra",
+        short:
+          "Si vuelves a comprar lo que vendiste con pérdida poco antes o poco después, esa pérdida se aplaza.",
+        detail:
+          "Vender con pérdida y comprar el mismo valor, u otro homogéneo, dentro de un plazo alrededor de la venta impide compensar esa pérdida todavía. No se pierde: se aplaza en proporción a lo recomprado y queda sobre las participaciones que hicieron de recompra, hasta que se venden sin una nueva recompra. El plazo y a qué activos alcanza dependen de tu territorio y del tipo de activo; la vista fiscal de Realizado aplica la regla venta a venta y muestra lo que queda pendiente.",
+        topic: "tax",
+        where: ["tax"],
+      },
+    ] satisfies GlossaryEntry[],
   },
   periodReturn: {
     annual: (cumulative: string, since: string): string =>
@@ -595,6 +683,12 @@ export const es = {
   },
   summary: {
     title: "Resumen",
+    status: {
+      phoneSynced: (when: string): string =>
+        `Sincronizado con el móvil ${when}`,
+      pricesCurrent: "Precios al día",
+      pricesOf: (day: string): string => `Precios del ${day}`,
+    },
     moreViews: "Más vistas del resumen",
     hero: {
       label: "Valor total de la cartera",
@@ -656,6 +750,10 @@ export const es = {
     },
   },
   allocation: {
+    byType: {
+      title: "Por tipo",
+      hint: "Lo que pesa cada clase de instrumento por su valor de mercado, sin mirar dentro de los fondos. Lo que no tiene precio no entra.",
+    },
     views: {
       label: "Vista",
       exposure: "Exposición",
@@ -868,6 +966,7 @@ export const es = {
     volatile:
       "El fichero no sobrevive a un refresco de la página: si recargas ahora, vuelves al primer paso.",
     drop: "Arrastra aquí el CSV de tu bróker",
+    choose: "Elegir fichero",
     dropHint:
       "Trade Republic o Kraken, tal cual lo descargas. El bróker se detecta por las columnas del fichero, no hace falta elegirlo.",
     unreadable: "No se ha podido leer el fichero.",
@@ -1144,6 +1243,7 @@ export const es = {
       pending: "Con algo pendiente",
       held: "Con posición",
       closed: "Cerrados",
+      noThesis: "Sin tesis",
     },
     search: "Buscar",
     noMatch: "Ningún instrumento coincide.",
@@ -1301,8 +1401,14 @@ export const es = {
     columns: {
       instrument: "Instrumento",
       amount: "Importe mensual",
-      weight: "Peso",
+      weight: "Peso objetivo",
+      realWeight: "Peso real",
     },
+    realWeightHint:
+      "Lo que pesa hoy cada línea entre las del plan, por su valor de mercado. Suma 100 % entre ellas; lo que tienes fuera del plan no entra.",
+    offPlanShare: (share: string, count: number): string =>
+      `${share} de la cartera está fuera del plan (${count} ${count === 1 ? "posición" : "posiciones"}).`,
+    seeRebalance: "Ver el rebalanceo",
     total: "Total mensual",
     notHeld: "Sin posición todavía",
     notImported: "Aún sin importar",
@@ -1313,7 +1419,12 @@ export const es = {
         `${lines} ${lines === 1 ? "línea" : "líneas"} · ${total} al mes`,
       delete: "Eliminar",
       deleting: "…",
+      deleteTitle: "Eliminar versión",
+      confirmDelete: (name: string, day: string, active: boolean): string =>
+        `Se eliminará «${name}», vigente desde el ${day}.${active ? " Es la versión en vigor: pasará a regir la anterior, si la hay." : ""} No se puede deshacer.`,
+      cancel: "Cancelar",
       empty: "Sin versiones.",
+      startFrom: "Partir de esta",
     },
     form: {
       title: "Nueva versión",
@@ -1503,6 +1614,41 @@ export const es = {
     noRateLabel: "sin tipo",
     noRate: (currency: string): string =>
       `Esta operación está en ${currency} y no tiene tipo de cambio a euros, así que no se ha podido valorar y no cuenta en ninguna cifra.`,
+    totals: {
+      label: (year: number): string => `Totales de ${year}`,
+      contributed: (year: number): string => `Aportado en ${year}`,
+      contributedHint:
+        "Lo mismo que «Total aportado», solo con las compras de ese año: lo que salió del banco, comisiones incluidas. Lo recibido en especie no cuenta.",
+      withdrawn: (year: number): string => `Retirado en ${year}`,
+      income: "Dividendos e intereses",
+      fees: "Comisiones",
+    },
+    filters: {
+      type: "Tipo de movimiento",
+      types: {
+        all: "Todos",
+        buys: "Compras",
+        sells: "Ventas",
+        dividends: "Dividendos",
+        interest: "Intereses",
+        cash: "Ingresos y retiradas",
+      },
+      broker: "Bróker",
+      allBrokers: "Bróker: todos",
+      year: "Año",
+      allYears: "Todos los años",
+      instrument: (name: string): string => `Solo ${name}`,
+      clearInstrument: "Quitar el filtro de instrumento",
+      noMatch: "Ningún movimiento coincide con los filtros.",
+    },
+    brokers: {
+      "trade-republic": "Trade Republic",
+      kraken: "Kraken",
+    },
+    monthNet: "Neto del mes",
+    export: "Exportar",
+    exportHint:
+      "«Exportar» descarga en CSV los movimientos que se ven con los filtros actuales, con las cabeceras en inglés, los importes en euros y el punto como separador decimal, para que cualquier hoja de cálculo lo lea igual en cualquier idioma.",
   },
   portfolio: {
     title: "Cartera",
@@ -1512,11 +1658,34 @@ export const es = {
       name: "Instrumento",
       type: "Tipo",
       quantity: "Cantidad",
+      price: "Precio",
       averageCost: "Precio medio",
       costBasis: "Coste",
       marketValue: "Valor",
       unrealizedPnL: "Resultado",
+      returnPct: "%",
       weight: "Peso",
+    },
+    returnPct: "Rentabilidad",
+    returnPctHint:
+      "El resultado latente sobre el coste de lo que tiene precio. Lo que no tiene precio queda fuera de las dos cifras.",
+    groups: {
+      equity: "Renta variable",
+      bonds: "Renta fija",
+      crypto: "Cripto",
+      commodities: "Materias primas",
+      unclassified: "Sin clasificar",
+    },
+    groupCount: (count: number): string =>
+      `${count} ${count === 1 ? "posición" : "posiciones"}`,
+    view: {
+      category: "Categoría",
+      allCategories: "Todas",
+      grouping: "Agrupar",
+      byCategory: "Por categoría",
+      ungrouped: "Sin agrupar",
+      search: "Buscar",
+      noMatch: "Ninguna posición coincide.",
     },
     detail: {
       isin: "ISIN",
@@ -1758,6 +1927,11 @@ export const es = {
         } satisfies Record<Territory, string>,
         count: "Cobros",
         gross: "Bruto del año",
+        byType: {
+          interest: "Intereses",
+          saveback: "Saveback",
+          dividends: "Dividendos",
+        },
         exempt: "Dividendos exentos",
         decemberInterest:
           "Los intereses de diciembre se cobran el 1 de enero y cuentan para este año.",
@@ -1893,6 +2067,7 @@ export const es = {
       instrument: "Instrumento",
       value: "Valor",
       ter: "TER",
+      costShare: "Peso en el coste",
       annualCost: "Coste anual",
       unknown: "Sin dato",
     },
@@ -1916,6 +2091,20 @@ export const es = {
       },
       buyCount: { label: "Aportaciones", sub: "compras realizadas" },
       avgBuyAmount: { label: "Importe medio", sub: "por aportación" },
+      ter: {
+        label: "TER",
+        sub: "Coste anual del fondo, de su ficha. Se anota en Instrumentos.",
+        value: (ter: string): string => `${ter} anual`,
+        none: "Sin TER en ficha",
+      },
+      composition: {
+        label: "Composición",
+        value: (count: string, day: string | null): string =>
+          day === null
+            ? `${count} posiciones`
+            : `${count} posiciones · dato del ${day}`,
+        none: "Sin composición importada",
+      },
     },
     priceChart: {
       title: "Precio y operaciones",
@@ -2000,6 +2189,8 @@ export const es = {
   labels: {
     thesis: THESIS_LABELS,
     thesisDescription: THESIS_DESCRIPTIONS,
+    thesisNone: "Sin tesis",
+    thesisNoneDescription: "Aún no has decidido por qué lo tienes.",
     instrumentType: TYPE_LABELS,
     exposureKind: EXPOSURE_KIND_LABELS,
     exposureKindFallback: "Sin clasificar",

@@ -14,7 +14,7 @@ export interface InstrumentHeaderData {
   name: string;
   type: InstrumentType | null;
   exposureKind: ExposureKind | null;
-  thesis: Thesis;
+  thesis: Thesis | null;
   quantity: string;
   price: { value: string; asOf: string } | null;
   marketValue: string | null;

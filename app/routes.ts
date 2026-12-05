@@ -25,4 +25,6 @@ export default [
   route("api/fx/sync", "routes/fx-sync.ts"),
   route("api/ingest", "routes/ingest.ts"),
   route("api/devices", "routes/devices.ts"),
+  route("api/concentration", "routes/concentration.ts"),
+  route("movements.csv", "routes/movements-csv.ts"),
 ] satisfies RouteConfig;

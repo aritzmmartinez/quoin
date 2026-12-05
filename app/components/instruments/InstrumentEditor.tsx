@@ -48,7 +48,7 @@ export function InstrumentEditor({
   const [leaf, setLeaf] = useState<string>(item.exposureLeafId ?? "");
   const [ter, setTer] = useState<string>(terToPercentInput(item.ter));
   const [hedged, setHedged] = useState<boolean>(item.hedgedToBase);
-  const [thesis, setThesis] = useState<Thesis>(item.thesis);
+  const [thesis, setThesis] = useState<Thesis | "">(item.thesis ?? "");
   const [uploading, setUploading] = useState(false);
 
   const needsLeaf = KINDS_NEEDING_LEAF.some((k) => k === kind);
@@ -57,7 +57,7 @@ export function InstrumentEditor({
     leaf !== (item.exposureLeafId ?? "") ||
     !terInputMatches(ter, item.ter) ||
     hedged !== item.hedgedToBase ||
-    thesis !== item.thesis;
+    thesis !== (item.thesis ?? "");
   const busy = fetcher.state !== "idle";
   const error = fetcher.data?.ok === false ? fetcher.data.error : undefined;
 
@@ -176,16 +176,23 @@ export function InstrumentEditor({
           )}
 
           <Field label={copy.edit.thesis}>
-            <SegmentedButtons<Thesis>
+            <SegmentedButtons<Thesis | "">
               className="self-start"
               label={copy.edit.thesis}
               value={thesis}
               onSelect={setThesis}
-              segments={THESES.map((value) => ({
-                key: value,
-                label: t.labels.thesis[value],
-                hint: t.labels.thesisDescription[value],
-              }))}
+              segments={[
+                ...THESES.map((value) => ({
+                  key: value,
+                  label: t.labels.thesis[value],
+                  hint: t.labels.thesisDescription[value],
+                })),
+                {
+                  key: "",
+                  label: t.labels.thesisNone,
+                  hint: t.labels.thesisNoneDescription,
+                },
+              ]}
             />
           </Field>
 

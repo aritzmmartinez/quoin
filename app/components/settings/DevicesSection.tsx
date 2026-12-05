@@ -378,6 +378,37 @@ function Pairing({ copy }: { copy: DevicesCopy }) {
               {copy.pair.expired}
             </p>
           )}
+          {(state.status === "waiting" || state.status === "confirming") && (
+            <ol className="flex w-full flex-col gap-3">
+              {copy.pair.steps.map((step, index) => {
+                const current =
+                  state.status === "confirming" ? index === 2 : index < 2;
+                return (
+                  <li key={step.title} className="flex items-start gap-3">
+                    <span
+                      className={`flex size-7 shrink-0 items-center justify-center rounded-full border font-mono text-[12px] ${
+                        current
+                          ? "border-accent bg-accent text-on-accent"
+                          : "border-border text-muted"
+                      }`}
+                    >
+                      {index + 1}
+                    </span>
+                    <span className="flex flex-col gap-0.5">
+                      <span
+                        className={`text-[14px] ${current ? "text-text" : "text-muted"}`}
+                      >
+                        {step.title}
+                      </span>
+                      <span className="text-[13px] text-muted">
+                        {step.body}
+                      </span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
         </div>
       </Modal>
     </>
@@ -416,10 +447,17 @@ function DeviceList({
             hint={copy.list.pairedAt(format.formatInstant(device.pairedAt))}
             detail={
               <>
-                <span className="text-[12px] text-muted">
+                <span
+                  className="text-[12px] text-muted"
+                  title={
+                    device.lastSyncAt
+                      ? format.formatInstant(device.lastSyncAt)
+                      : undefined
+                  }
+                >
                   {device.lastSyncAt
                     ? copy.list.lastSync(
-                        format.formatInstant(device.lastSyncAt),
+                        format.formatRelativeTime(device.lastSyncAt),
                         device.lastAddress ?? "",
                       )
                     : copy.list.neverSynced}

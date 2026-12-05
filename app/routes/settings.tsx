@@ -40,6 +40,7 @@ import { loadExternalData } from "~/lib/external-data.server";
 import { loadRateBook } from "~/lib/rate-book.server";
 import { loadResidence } from "~/lib/residence.server";
 import { loadDevices } from "~/lib/sync-devices.server";
+import { APP_VERSION } from "~/lib/version.server";
 
 export function meta({ matches }: Route.MetaArgs) {
   const t = copyFromMatches(matches);
@@ -49,7 +50,13 @@ export function meta({ matches }: Route.MetaArgs) {
   ];
 }
 
-export const handle = { title: (t: Copy) => t.settings.title };
+export const handle = {
+  title: (t: Copy) => t.settings.title,
+  subtitle: (t: Copy, data: unknown) => {
+    const version = (data as { version?: string } | undefined)?.version;
+    return version ? t.settings.subtitle(version) : null;
+  },
+};
 
 export async function loader({ request }: Route.LoaderArgs) {
   const cookie = request.headers.get("Cookie");
@@ -75,6 +82,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   ]);
 
   return {
+    version: APP_VERSION,
     residence,
     threshold: parseThreshold(cookie),
     benchmark,

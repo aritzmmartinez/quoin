@@ -40,7 +40,7 @@ const PINNED: Record<string, Record<string, string>> = {
     terHlc: "TEXT",
     hedgedToBase: "BOOLEAN!",
     hedgedToBaseHlc: "TEXT",
-    thesis: "TEXT!",
+    thesis: "TEXT",
     thesisHlc: "TEXT",
     priceSeriesVersion: "TEXT",
     createdAt: "DATETIME!",

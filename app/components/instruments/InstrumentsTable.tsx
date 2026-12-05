@@ -129,7 +129,7 @@ function InstrumentRow({
         </span>
 
         <span className={`truncate text-body ${TABLE_AFTER_NUM}`}>
-          {t.labels.thesis[item.thesis]}
+          {item.thesis === null ? DASH : t.labels.thesis[item.thesis]}
         </span>
 
         <span

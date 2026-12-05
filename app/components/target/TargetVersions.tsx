@@ -1,12 +1,20 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useFetcher } from "react-router";
 
 import { type TargetVersionRow, useCopy, useFormat } from "~/lib";
 import { Button } from "../ui/Button";
 import { ClampedNote } from "../ui/ClampedNote";
 import { Icon } from "../ui/icons";
+import { Modal, ModalActions } from "../ui/Modal";
+import { NewTargetVersion } from "./NewTargetVersion";
 
-export function TargetVersions({ versions }: { versions: TargetVersionRow[] }) {
+export function TargetVersions({
+  versions,
+  today,
+}: {
+  versions: TargetVersionRow[];
+  today: string;
+}) {
   const t = useCopy();
   const copy = t.target.history;
 
@@ -17,19 +25,26 @@ export function TargetVersions({ versions }: { versions: TargetVersionRow[] }) {
   return (
     <ul>
       {versions.map((version) => (
-        <VersionRow key={version.id} version={version} />
+        <VersionRow key={version.id} version={version} today={today} />
       ))}
     </ul>
   );
 }
 
-function VersionRow({ version }: { version: TargetVersionRow }) {
+function VersionRow({
+  version,
+  today,
+}: {
+  version: TargetVersionRow;
+  today: string;
+}) {
   const { formatMoney, formatCalendarDate } = useFormat();
   const t = useCopy();
   const copy = t.target.history;
   const fetcher = useFetcher();
   const busy = fetcher.state !== "idle";
   const [open, setOpen] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
 
   return (
     <li className="border-t border-border-subtle first:border-t-0">
@@ -67,15 +82,62 @@ function VersionRow({ version }: { version: TargetVersionRow }) {
               className="text-[13px] leading-relaxed text-body"
             />
           )}
-          <fetcher.Form method="post">
-            <input type="hidden" name="intent" value="delete" />
-            <input type="hidden" name="id" value={version.id} />
-            <Button type="submit" size="sm" disabled={busy}>
+          <div className="flex flex-wrap items-center gap-2">
+            <NewTargetVersion
+              defaultLines={version.lines}
+              today={today}
+              label={copy.startFrom}
+              variant="default"
+              size="sm"
+            />
+            <Button
+              variant="dangerOutline"
+              size="sm"
+              disabled={busy}
+              onClick={() => dialog.current?.showModal()}
+            >
               {busy ? copy.deleting : copy.delete}
             </Button>
-          </fetcher.Form>
+          </div>
         </div>
       )}
+      <Modal
+        ref={dialog}
+        title={copy.deleteTitle}
+        width="sm"
+        icon={
+          <span className="flex size-13 items-center justify-center rounded-full bg-negative/12 text-negative">
+            <Icon.delete size={24} />
+          </span>
+        }
+        footer={
+          <ModalActions>
+            <Button variant="ghost" onClick={() => dialog.current?.close()}>
+              {copy.cancel}
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                void fetcher.submit(
+                  { intent: "delete", id: version.id },
+                  { method: "post" },
+                );
+                dialog.current?.close();
+              }}
+            >
+              {copy.delete}
+            </Button>
+          </ModalActions>
+        }
+      >
+        <p className="text-[14px] leading-relaxed text-body">
+          {copy.confirmDelete(
+            version.name,
+            formatCalendarDate(version.activeFrom),
+            version.isActive,
+          )}
+        </p>
+      </Modal>
     </li>
   );
 }

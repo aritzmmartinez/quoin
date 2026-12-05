@@ -11,6 +11,8 @@ export interface InstrumentKpis {
   totalInvested: string;
   buyCount: number;
   avgBuyAmount: string;
+  ter?: string | null;
+  composition?: { count: number; asOf: string | null } | null;
 }
 
 function Row({
@@ -20,17 +22,19 @@ function Row({
   valueClass = "",
 }: {
   label: string;
-  sub: string;
+  sub?: string;
   value: string;
   valueClass?: string;
 }) {
   return (
     <div className="flex items-center justify-between gap-4 border-t border-border-subtle py-2 first:border-t-0 first:pt-0">
-      <span className="flex min-w-0 items-center gap-1.5">
+      <span className="flex shrink-0 items-center gap-1.5">
         <span className="text-[14px] text-body">{label}</span>
-        <InfoHint size={18} name={label} label={sub} />
+        {sub && <InfoHint size={18} name={label} label={sub} />}
       </span>
-      <span className={`shrink-0 font-mono text-[14px] ${valueClass}`}>
+      <span
+        className={`min-w-0 text-right font-mono text-[14px] ${valueClass}`}
+      >
         {value}
       </span>
     </div>
@@ -47,7 +51,8 @@ export function InstrumentStats({
   className?: string;
 }) {
   const format = useFormat();
-  const { formatMoney } = format;
+  const { formatMoney, formatPercent, formatQuantity, formatCalendarDate } =
+    format;
   const t = useCopy();
   const k = t.instrument.kpis;
   const twr = periodReturnTile(kpis.period, "twr", format, t);
@@ -86,6 +91,34 @@ export function InstrumentStats({
         sub={k.avgBuyAmount.sub}
         value={formatMoney(kpis.avgBuyAmount)}
       />
+      {kpis.ter !== undefined && (
+        <Row
+          label={k.ter.label}
+          sub={k.ter.sub}
+          value={
+            kpis.ter === null
+              ? k.ter.none
+              : k.ter.value(formatPercent(kpis.ter, 2))
+          }
+          valueClass={kpis.ter === null ? "text-muted" : ""}
+        />
+      )}
+      {kpis.composition != null && (
+        <Row
+          label={k.composition.label}
+          value={
+            kpis.composition.count === 0
+              ? k.composition.none
+              : k.composition.value(
+                  formatQuantity(String(kpis.composition.count), 0),
+                  kpis.composition.asOf === null
+                    ? null
+                    : formatCalendarDate(kpis.composition.asOf),
+                )
+          }
+          valueClass={kpis.composition.count === 0 ? "text-muted" : ""}
+        />
+      )}
     </Section>
   );
 }

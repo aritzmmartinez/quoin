@@ -192,7 +192,7 @@ export interface TaxSaleRow {
   t: string;
   instrumentId: string;
   name: string;
-  thesis: Thesis;
+  thesis: Thesis | null;
   quantity: string;
   grossAmount: string;
   fees: string;
@@ -503,7 +503,7 @@ function toSaleRow(
     t: gain.ts.toISOString(),
     instrumentId: gain.instrumentId,
     name: byId.get(gain.instrumentId)?.name ?? gain.instrumentId,
-    thesis: byId.get(gain.instrumentId)?.thesis ?? "CORE",
+    thesis: byId.get(gain.instrumentId)?.thesis ?? null,
     quantity: gain.quantity,
     grossAmount: gain.grossAmount,
     fees: gain.fees,

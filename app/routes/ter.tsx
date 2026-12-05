@@ -8,6 +8,7 @@ import {
   EmptyState,
   Icon,
   InfoHint,
+  MeterBar,
   Section,
   StatTile,
   TABLE_HEAD,
@@ -133,7 +134,8 @@ export async function loader({ request }: Route.LoaderArgs) {
   return { ...located, projected: result.terCost };
 }
 
-const GRID = "grid-cols-[minmax(180px,2fr)_120px_88px_140px]";
+const GRID =
+  "grid-cols-[minmax(180px,2fr)_120px_88px_minmax(120px,180px)_120px]";
 
 export default function Ter({ loaderData }: Route.ComponentProps) {
   const { formatMoney, formatPercent } = useFormat();
@@ -266,11 +268,12 @@ export default function Ter({ loaderData }: Route.ComponentProps) {
         }
       >
         <div className={TABLE_SCROLL}>
-          <div className="min-w-[636px]">
+          <div className="min-w-[784px]">
             <div className={`${TABLE_HEAD} ${GRID}`}>
               <span>{copy.table.instrument}</span>
               <span className="text-right">{copy.table.value}</span>
               <span className="text-right">{copy.table.ter}</span>
+              <span className="text-right">{copy.table.costShare}</span>
               <span className="text-right">{copy.table.annualCost}</span>
             </div>
             <ul>
@@ -282,6 +285,26 @@ export default function Ter({ loaderData }: Route.ComponentProps) {
                   </span>
                   <span className={`${TABLE_NUM} text-body`}>
                     {row.ter === null ? DASH : formatPercent(row.ter, 2)}
+                  </span>
+                  <span className="flex items-center justify-end gap-3">
+                    {row.costShare === null ? (
+                      <span className={`${TABLE_NUM} text-muted`}>{DASH}</span>
+                    ) : (
+                      <>
+                        <MeterBar
+                          className="hidden h-1.5 w-16 sm:block"
+                          segments={[
+                            {
+                              width: Number(row.costShare) * 100,
+                              color: "var(--color-dn-1)",
+                            },
+                          ]}
+                        />
+                        <span className={`${TABLE_NUM} w-12 text-body`}>
+                          {formatPercent(row.costShare, 0)}
+                        </span>
+                      </>
+                    )}
                   </span>
                   <span className={`${TABLE_NUM}`}>
                     {row.annualCost === null ? (

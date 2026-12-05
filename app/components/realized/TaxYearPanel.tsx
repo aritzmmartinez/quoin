@@ -12,7 +12,12 @@ import {
   useCopy,
   useFormat,
 } from "~/lib";
-import { territoryRules, type TaxBracket, type Territory } from "~/core/tax";
+import {
+  type SavingsIncomeByType,
+  territoryRules,
+  type TaxBracket,
+  type Territory,
+} from "~/core/tax";
 
 import { MeterBar } from "../ui/MeterBar";
 import { NoteLink } from "../ui/NoteLink";
@@ -61,6 +66,7 @@ export function TaxYearPanel({
   currentYear,
   territory,
   view,
+  incomeByType,
   pageSize,
 }: {
   years: number[];
@@ -68,6 +74,7 @@ export function TaxYearPanel({
   currentYear: number;
   territory: Territory;
   view: TaxYearView | null;
+  incomeByType: SavingsIncomeByType | null;
   pageSize: number;
 }) {
   const { formatMoney } = useFormat();
@@ -199,6 +206,17 @@ export function TaxYearPanel({
                   label={copy.savingsIncome.gross}
                   value={formatMoney(view.savingsIncome.gross)}
                 />
+                {incomeByType !== null &&
+                  (["interest", "saveback", "dividends"] as const)
+                    .filter((key) => !new Decimal(incomeByType[key]).isZero())
+                    .map((key) => (
+                      <BlockLine
+                        key={key}
+                        label={copy.savingsIncome.byType[key]}
+                        value={formatMoney(incomeByType[key])}
+                        muted
+                      />
+                    ))}
                 {view.savingsIncome.exemptSource !== null && (
                   <BlockLine
                     label={copy.savingsIncome.exempt}

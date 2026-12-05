@@ -1,3 +1,5 @@
+import Decimal from "decimal.js";
+
 import {
   deriveTargetWeights,
   type ExposureKind,
@@ -6,6 +8,8 @@ import {
   type InstrumentType,
   type PortfolioTarget,
 } from "~/core/domain";
+
+import type { RebalanceBase } from "./rebalance";
 
 export interface TargetRow {
   instrumentId: string;
@@ -40,6 +44,7 @@ export function toTargetRows(
 
 export interface TargetVersionRow {
   id: string;
+  lines: string;
   name: string;
   activeFrom: string;
   note: string | null;
@@ -55,6 +60,7 @@ export function toTargetVersionRows(
   return targets
     .map((target) => ({
       id: target.id,
+      lines: targetLinesText(target),
       name: target.name,
       activeFrom: target.activeFrom,
       note: target.note ?? null,
@@ -63,4 +69,40 @@ export function toTargetVersionRows(
       isActive: target.id === activeId,
     }))
     .sort((a, b) => b.activeFrom.localeCompare(a.activeFrom));
+}
+
+export function targetLinesText(target: PortfolioTarget): string {
+  return target.lines
+    .map((line) => `${line.instrumentId} ${line.monthlyAmount}`)
+    .join("\n");
+}
+
+export interface RealWeights {
+  byId: Record<string, string>;
+  offPlanShare: string | null;
+  offPlanCount: number;
+}
+
+export function realWeights(base: RebalanceBase): RealWeights {
+  const inPlan = base.lines.reduce(
+    (sum, line) => sum.plus(line.currentValue),
+    new Decimal(0),
+  );
+  const offPlan = base.offPlan.reduce(
+    (sum, row) => sum.plus(row.value),
+    new Decimal(0),
+  );
+  const total = inPlan.plus(offPlan);
+  return {
+    byId: inPlan.isZero()
+      ? {}
+      : Object.fromEntries(
+          base.lines.map((line) => [
+            line.instrumentId,
+            new Decimal(line.currentValue).div(inPlan).toFixed(6),
+          ]),
+        ),
+    offPlanShare: total.isZero() ? null : offPlan.div(total).toFixed(6),
+    offPlanCount: base.offPlan.length,
+  };
 }

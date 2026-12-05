@@ -4,7 +4,7 @@ import { Icon } from "./icons";
 import { placePopover } from "./popover-place";
 
 const PANEL =
-  "m-0 inset-auto w-max max-w-[min(320px,calc(100vw-48px))] rounded-[18px] border border-tooltip-border bg-tooltip px-4 py-3.5 text-[13px] font-normal normal-case leading-[1.55] tracking-normal text-body shadow-panel [text-wrap:pretty] [&:popover-open]:flex [&:popover-open]:flex-col [&:popover-open]:gap-2.5";
+  "m-0 inset-auto w-max max-w-[min(320px,calc(100vw-48px))] rounded-[18px] border border-tooltip-border bg-tooltip px-4 py-3.5 text-[13px] font-normal normal-case leading-[1.55] tracking-normal text-body [text-wrap:pretty] [&:popover-open]:flex [&:popover-open]:flex-col [&:popover-open]:gap-2.5";
 
 export function Hint({
   label,

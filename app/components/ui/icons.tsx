@@ -19,6 +19,7 @@ import Computer from "@hugeicons/core-free-icons/ComputerIcon";
 import Csv01 from "@hugeicons/core-free-icons/Csv01Icon";
 import DashboardSpeed01 from "@hugeicons/core-free-icons/DashboardSpeed01Icon";
 import Delete02 from "@hugeicons/core-free-icons/Delete02Icon";
+import Download04 from "@hugeicons/core-free-icons/Download04Icon";
 import Euro from "@hugeicons/core-free-icons/EuroIcon";
 import Globe from "@hugeicons/core-free-icons/GlobeIcon";
 import GoldIngots from "@hugeicons/core-free-icons/GoldIngotsIcon";
@@ -149,6 +150,7 @@ export const Icon = {
   fund: icon(PieChart, "fund"),
 
   upload: icon(Upload04, "upload"),
+  download: icon(Download04, "download"),
   csvFile: icon(Csv01, "csvFile"),
   recognized: icon(CheckmarkCircle02, "recognized"),
   alert: icon(Alert02, "alert"),

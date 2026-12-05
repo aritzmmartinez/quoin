@@ -55,6 +55,34 @@ function inYear(events: readonly LedgerEvent[], year: number, zone: string) {
   );
 }
 
+export interface SavingsIncomeByType {
+  interest: string;
+  saveback: string;
+  dividends: string;
+}
+
+/** The year's savings income, gross in euros, split by where it came from. Adds up to the gross of `savingsIncomeOf`. */
+export function savingsIncomeByType(
+  events: readonly LedgerEvent[],
+  year: number,
+  zone: string,
+): SavingsIncomeByType {
+  let interest = new Decimal(0);
+  let saveback = new Decimal(0);
+  let dividends = new Decimal(0);
+  for (const e of inYear(events, year, zone)) {
+    const amount = baseOf(e, "grossAmount").toString();
+    if (e.type === "INTEREST") interest = interest.plus(amount);
+    else if (isTradeRepublicSaveback(e)) saveback = saveback.plus(amount);
+    else dividends = dividends.plus(amount);
+  }
+  return {
+    interest: interest.toFixed(2),
+    saveback: saveback.toFixed(2),
+    dividends: dividends.toFixed(2),
+  };
+}
+
 export interface DividendExemption {
   readonly rule: DividendExemptionRule;
   /** A fund or ETF: its dividends are never exempt when the rule excludes them. */

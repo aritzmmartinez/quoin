@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import type { Thesis } from "~/core/domain";
+
 import {
   filterInstruments,
   parseInstrumentFilter,
@@ -8,7 +10,11 @@ import {
   viewOnlyChange,
 } from "./instrument-filters";
 
-type Row = Parameters<typeof pendingOf>[0] & { id: string; name: string };
+type Row = Parameters<typeof pendingOf>[0] & {
+  id: string;
+  name: string;
+  thesis: Thesis | null;
+};
 
 function row(over: Partial<Row> = {}): Row {
   return {
@@ -21,6 +27,7 @@ function row(over: Partial<Row> = {}): Row {
     ter: "0.0022",
     exposure: { kind: "EQUITY_FUND", source: "user" },
     isClosed: false,
+    thesis: "CORE",
     ...over,
   };
 }
@@ -78,7 +85,7 @@ describe("filterInstruments", () => {
   const items = [
     row({ id: "A", name: "Alpha World" }),
     row({ id: "B", name: "Beta Gold", quoteSymbol: null }),
-    row({ id: "C", name: "Gamma Bond", isClosed: true }),
+    row({ id: "C", name: "Gamma Bond", isClosed: true, thesis: null }),
   ];
   const ids = (list: Row[]) => list.map((i) => i.id);
 
@@ -88,6 +95,11 @@ describe("filterInstruments", () => {
     expect(ids(filterInstruments(items, "noSymbol", ""))).toEqual(["B"]);
     expect(ids(filterInstruments(items, "held", ""))).toEqual(["A", "B"]);
     expect(ids(filterInstruments(items, "closed", ""))).toEqual(["C"]);
+    expect(ids(filterInstruments(items, "noThesis", ""))).toEqual(["C"]);
+  });
+
+  it("keeps no thesis out of pending", () => {
+    expect(pendingOf(row({ thesis: null }))).toEqual([]);
   });
 
   it("searches name, id and symbol on top of the filter", () => {

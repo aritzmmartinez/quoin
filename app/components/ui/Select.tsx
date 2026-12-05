@@ -15,7 +15,7 @@ const TRIGGER =
   "flex h-9 min-w-30 items-center justify-between gap-2 rounded-full border bg-transparent pl-4 pr-3 text-[13px] text-body transition-colors";
 
 const PANEL =
-  "m-0 inset-auto max-w-[min(320px,calc(100vw-32px))] rounded-[20px] border border-border bg-surface p-1.5 shadow-panel [&:popover-open]:flex [&:popover-open]:flex-col [&:popover-open]:gap-0.5";
+  "m-0 inset-auto max-w-[min(320px,calc(100vw-32px))] rounded-[20px] border border-border bg-surface p-1.5 [&:popover-open]:flex [&:popover-open]:flex-col [&:popover-open]:gap-0.5";
 
 const OPTION =
   "flex min-h-9 w-full shrink-0 items-center gap-2.5 rounded-[14px] px-3 py-1.5 text-left transition-colors";

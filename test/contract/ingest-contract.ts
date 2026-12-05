@@ -482,7 +482,7 @@ class StoredInstruments implements Pick<InstrumentRepository, "list"> {
       id,
       name,
       type: "CRYPTO",
-      thesis: "CORE",
+      thesis: null,
     }));
   }
 }

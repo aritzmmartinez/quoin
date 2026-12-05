@@ -107,7 +107,9 @@ export function AppHeader() {
                 {title}
               </h1>
               {subtitle && (
-                <span className="text-[13px] text-muted">{subtitle}</span>
+                <p className="text-[13px] text-muted first-letter:uppercase">
+                  {subtitle}
+                </p>
               )}
             </div>
             {(Actions || handle.basis) && (

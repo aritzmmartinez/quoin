@@ -22,7 +22,7 @@ import {
 import type { Residence } from "~/core/domain";
 import { fiscalYearOf, today } from "~/core/calendar";
 import { computeRealizedGains } from "~/core/projections";
-import { territoryRules } from "~/core/tax";
+import { savingsIncomeByType, territoryRules } from "~/core/tax";
 import {
   buildTaxYearView,
   type Copy,
@@ -137,6 +137,10 @@ export async function loader({ request }: Route.LoaderArgs) {
               jurisdiction,
               today(zone, now),
             ),
+      incomeByType:
+        view !== "tax" || taxYear === null
+          ? null
+          : savingsIncomeByType(events, taxYear, zone),
     },
   };
 }
@@ -173,6 +177,7 @@ export default function Realized({ loaderData }: Route.ComponentProps) {
           currentYear={fiscal.currentYear}
           territory={fiscal.territory}
           view={fiscal.view}
+          incomeByType={fiscal.incomeByType}
           pageSize={pageSize}
         />
       </>

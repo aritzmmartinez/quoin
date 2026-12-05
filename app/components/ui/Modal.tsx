@@ -73,7 +73,7 @@ export function Modal({
         );
       }}
       aria-labelledby={id}
-      className={`${VARIANT[variant]} ${WIDTH[width]} flex-col overflow-hidden rounded-dialog border border-border-subtle bg-panel p-0 text-text shadow-panel open:flex backdrop:bg-black/60`}
+      className={`${VARIANT[variant]} ${WIDTH[width]} flex-col overflow-hidden rounded-dialog border border-border-subtle bg-panel p-0 text-text open:flex backdrop:bg-black/60`}
     >
       <div className="flex shrink-0 items-start justify-between gap-4 px-7 pt-6">
         <div className="flex min-w-0 flex-col gap-2">

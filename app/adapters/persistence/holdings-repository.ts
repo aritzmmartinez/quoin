@@ -118,6 +118,16 @@ export class PrismaHoldingsRepository implements HoldingsRepository {
     );
   }
 
+  async compositionOf(
+    instrumentId: string,
+  ): Promise<{ count: number; asOf: string | null }> {
+    const [count, block] = await Promise.all([
+      prisma.etfHolding.count({ where: { instrumentId } }),
+      prisma.etfHoldingBlock.findUnique({ where: { instrumentId } }),
+    ]);
+    return { count, asOf: block?.asOf ?? null };
+  }
+
   async forInstrument(instrumentId: string): Promise<EtfHolding[]> {
     const rows = await prisma.etfHolding.findMany({ where: { instrumentId } });
     return rows.map(rowToHolding);

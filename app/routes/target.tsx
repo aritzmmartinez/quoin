@@ -23,6 +23,7 @@ import {
 import { NewTargetVersion } from "~/components/target/NewTargetVersion";
 import { ClampedNote } from "~/components/ui/ClampedNote";
 import {
+  BASE_CURRENCY,
   findIdMismatches,
   getActiveTarget,
   monthlyTotal,
@@ -32,18 +33,22 @@ import {
   type PortfolioTarget,
 } from "~/core/domain";
 import { today } from "~/core/calendar";
-import { computePositions } from "~/core/projections";
+import { computeMarketValues, computePositions } from "~/core/projections";
 import {
   type Copy,
   copyFor,
   copyFromMatches,
   createFormat,
+  buildRebalanceBase,
   parseLocale,
+  realWeights,
+  targetLinesText,
   toTargetRows,
   toTargetVersionRows,
   useCopy,
   useFormat,
 } from "~/lib";
+import { loadValuation } from "~/lib/rate-book.server";
 import { loadResidence } from "~/lib/residence.server";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -77,21 +82,37 @@ export const handle = {
 };
 
 export async function loader(_: Route.LoaderArgs) {
-  const [targets, instruments, events, { jurisdiction }] = await Promise.all([
-    new PrismaTargetRepository().list(),
-    new PrismaInstrumentRepository().list(),
-    new PrismaLedgerRepository().list(),
-    loadResidence(),
-  ]);
+  const [targets, instruments, events, { jurisdiction, calendarZone }] =
+    await Promise.all([
+      new PrismaTargetRepository().list(),
+      new PrismaInstrumentRepository().list(),
+      new PrismaLedgerRepository().list(),
+      loadResidence(),
+    ]);
   const now = new Date();
 
   const active = getActiveTarget(targets, today(jurisdiction.zone, now));
 
+  const positions = computePositions(events, jurisdiction);
   const held = new Set(
-    computePositions(events, jurisdiction)
+    positions
       .filter((position) => !new Decimal(position.quantity).isZero())
       .map((position) => position.instrumentId),
   );
+  const real = active
+    ? realWeights(
+        buildRebalanceBase(
+          active,
+          positions,
+          computeMarketValues(
+            positions,
+            (await loadValuation(calendarZone, now)).prices,
+            BASE_CURRENCY,
+          ),
+          instruments,
+        ),
+      )
+    : null;
 
   const rows = active
     ? toTargetRows(active, new Map(instruments.map((i) => [i.id, i])), held)
@@ -107,11 +128,10 @@ export async function loader(_: Route.LoaderArgs) {
         }
       : null,
     rows,
+    real,
     versions: toTargetVersionRows(targets, active?.id ?? null),
     today: today(jurisdiction.zone, now),
-    defaultLines: rows
-      .map((row) => `${row.instrumentId} ${row.monthlyAmount}`)
-      .join("\n"),
+    defaultLines: active ? targetLinesText(active) : "",
   };
 }
 
@@ -208,7 +228,7 @@ export async function action({ request }: Route.ActionArgs) {
 export default function Target({ loaderData }: Route.ComponentProps) {
   const t = useCopy();
   const { formatMoney, formatCalendarDate } = useFormat();
-  const { active, rows, versions } = loaderData;
+  const { active, rows, real, versions, today } = loaderData;
   const copy = t.target;
 
   return (
@@ -253,7 +273,7 @@ export default function Target({ loaderData }: Route.ComponentProps) {
                 </span>
               </div>
             </div>
-            <TargetLines rows={rows} />
+            <TargetLines rows={rows} real={real} />
           </Section>
         ) : (
           <div className="min-w-0 flex-[2_1_620px]">
@@ -275,7 +295,7 @@ export default function Target({ loaderData }: Route.ComponentProps) {
             }
             className="min-w-0 flex-[1_1_300px]"
           >
-            <TargetVersions versions={versions} />
+            <TargetVersions versions={versions} today={today} />
           </Section>
         )}
       </div>

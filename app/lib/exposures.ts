@@ -3,7 +3,13 @@ import Decimal from "decimal.js";
 import { bloombergCurrency } from "~/adapters/identity/openfigi/currencies";
 import { looksLikeCashRow } from "~/adapters/ingestion/holdings/numbers";
 import { toExchangeCode, venueOf } from "~/adapters/identity/openfigi/venues";
-import type { CachedIdentity } from "~/core/ports";
+import {
+  canonicaliseLeaves,
+  type Instrument,
+  resolveWithHoldings,
+  type WeightedLeaf,
+} from "~/core/domain";
+import type { CachedIdentity, EtfHolding } from "~/core/ports";
 import type { Contribution, LeafExposure } from "~/core/projections";
 
 import { readCookie } from "./cookie";
@@ -270,4 +276,33 @@ export function parseThreshold(cookieHeader: string | null): string {
 
 export function thresholdPercent(threshold: string): number {
   return new Decimal(threshold).times(100).toNumber();
+}
+
+export function lookThrough(
+  instruments: readonly Instrument[],
+  holdings: ReadonlyMap<string, readonly EtfHolding[]>,
+  identities: Iterable<CachedIdentity>,
+): Map<string, WeightedLeaf[]> {
+  const canonical = new Map<string, string>();
+  for (const entry of identities) {
+    if (entry.resolution.status === "resolved") {
+      canonical.set(entry.value, entry.resolution.canonicalId);
+    }
+  }
+  return new Map(
+    instruments.map((instrument) => [
+      instrument.id,
+      canonicaliseLeaves(
+        resolveWithHoldings(
+          instrument,
+          (holdings.get(instrument.id) ?? []).map((h) => ({
+            identity: h.identity,
+            name: h.name,
+            weight: h.weight,
+          })),
+        ),
+        canonical,
+      ),
+    ]),
+  );
 }

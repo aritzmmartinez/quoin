@@ -9,7 +9,7 @@ export function AppBottomNav() {
   return (
     <nav
       aria-label={t.a11y.mainNav}
-      className="fixed inset-x-2 bottom-2 z-10 flex rounded-panel border border-border-subtle bg-panel px-1 shadow-panel md:hidden"
+      className="fixed inset-x-2 bottom-2 z-10 flex rounded-panel border border-border-subtle bg-panel px-1 md:hidden"
     >
       {navItems(t).map((item) => (
         <NavItemLink key={item.label} item={item} variant="bottom" />

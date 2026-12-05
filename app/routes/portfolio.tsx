@@ -1,14 +1,18 @@
 import Decimal from "decimal.js";
-import { useNavigation } from "react-router";
+import {
+  type ShouldRevalidateFunctionArgs,
+  useNavigation,
+  useSearchParams,
+} from "react-router";
 
 import type { Route } from "./+types/portfolio";
 
 import {
   Explainer,
-  Icon,
   IngestModal,
   PortfolioEmpty,
   PortfolioTable,
+  PortfolioViewBar,
   Section,
   StatTile,
   SyncPricesButton,
@@ -23,6 +27,7 @@ import { BASE_CURRENCY } from "~/core/domain";
 import { unconvertibleInstrumentIds } from "~/core/fx";
 import {
   computeMarketValues,
+  computePortfolioSummary,
   computePositions,
   computeTradeMeta,
 } from "~/core/projections";
@@ -34,8 +39,14 @@ import {
   DASH,
   intlTag,
   namesOf,
+  CATEGORY_PARAM,
+  filterPortfolioRows,
+  GROUP_PARAM,
+  onlyParamsChange,
   parseLocale,
+  parsePortfolioView,
   parseSort,
+  PORTFOLIO_QUERY_PARAM,
   sortPortfolioRows,
   splitUnmapped,
   toPortfolioRows,
@@ -105,7 +116,13 @@ export async function loader({ request }: Route.LoaderArgs) {
   );
 
   const rows = sortPortfolioRows(
-    toPortfolioRows(positions, instruments, tradeMeta, marketValues),
+    toPortfolioRows(
+      positions,
+      instruments,
+      tradeMeta,
+      marketValues,
+      valuation.prices,
+    ),
     sort,
     copyFor(locale).labels,
     locale,
@@ -134,6 +151,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     invested: totalInvested(rows),
     value: totalMarketValue(rows),
     unrealized: totalUnrealizedPnL(rows),
+    returnPct: computePortfolioSummary(positions, marketValues).returnPct,
     updatedAt,
     noRate: namesOf(unconvertibleInstrumentIds(events), instruments),
     unrated: unratedNames(
@@ -145,8 +163,25 @@ export async function loader({ request }: Route.LoaderArgs) {
   };
 }
 
+export function shouldRevalidate({
+  currentUrl,
+  nextUrl,
+  formMethod,
+  defaultShouldRevalidate,
+}: ShouldRevalidateFunctionArgs) {
+  if (
+    onlyParamsChange({ currentUrl, nextUrl, formMethod }, [
+      GROUP_PARAM,
+      CATEGORY_PARAM,
+      PORTFOLIO_QUERY_PARAM,
+    ])
+  )
+    return false;
+  return defaultShouldRevalidate;
+}
+
 export default function Portfolio({ loaderData }: Route.ComponentProps) {
-  const { formatMoney, formatSignedMoney } = useFormat();
+  const { formatMoney, formatSignedMoney, formatPercent } = useFormat();
   const t = useCopy();
   const {
     rows,
@@ -154,14 +189,19 @@ export default function Portfolio({ loaderData }: Route.ComponentProps) {
     invested,
     value,
     unrealized,
+    returnPct,
     updatedAt,
     noRate,
     unrated,
   } = loaderData;
   const navigation = useNavigation();
   const busy = navigation.state === "loading";
+  const [params] = useSearchParams();
+  const view = parsePortfolioView(params);
 
   if (rows.length === 0) return <PortfolioEmpty />;
+
+  const shown = filterPortfolioRows(rows, view);
 
   return (
     <>
@@ -200,27 +240,40 @@ export default function Portfolio({ loaderData }: Route.ComponentProps) {
           }
           valueClass={signClass(unrealized)}
         />
+        <StatTile
+          tone="raised"
+          size="lg"
+          label={t.portfolio.returnPct}
+          hint={{
+            name: t.portfolio.returnPct,
+            label: t.portfolio.returnPctHint,
+          }}
+          value={
+            returnPct !== null
+              ? formatPercent(returnPct, 1, { signed: true })
+              : DASH
+          }
+          valueClass={signClass(returnPct)}
+        />
       </section>
 
       <Section label={t.portfolio.title}>
-        <PortfolioTable rows={rows} sort={sort} busy={busy} />
+        <PortfolioViewBar rows={rows} view={view} />
+        {shown.length === 0 ? (
+          <p className="pb-6 pt-2 text-[13px] text-muted">
+            {t.portfolio.view.noMatch}
+          </p>
+        ) : (
+          <PortfolioTable
+            rows={shown}
+            sort={sort}
+            grouping={view.grouping}
+            busy={busy}
+          />
+        )}
       </Section>
 
-      <section
-        aria-label={t.ingest.open}
-        className="hatch flex flex-wrap items-center justify-between gap-4 rounded-dialog border border-dashed border-border p-7"
-      >
-        <div className="flex items-center gap-4">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-full border border-border bg-surface-2 text-body">
-            <Icon.upload size={22} />
-          </span>
-          <div className="flex flex-col gap-1">
-            <span className="text-[15px]">{t.ingest.open}</span>
-            <span className="text-[13px] text-muted">{t.ingest.dropHint}</span>
-          </div>
-        </div>
-        <IngestModal size="md" />
-      </section>
+      <IngestModal size="md" dropzone />
     </>
   );
 }

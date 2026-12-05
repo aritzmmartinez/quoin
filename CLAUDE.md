@@ -603,8 +603,8 @@ the scripts only parse and print.
 - **`schemaVersion` is bumped for anything an older reader would misread**, e.g. deleting
   a composition, which today has no caller and so no tombstone. Each side reads exactly
   one version and names the side to update. **Version 2 is not published yet:** a format
-  change before the release that publishes it goes into 2, never a 3. «Sin tesis» (a
-  nullable `thesis`, on `feat/redesign-extras`) is one.
+  change before the release that publishes it goes into 2, never a 3. A nullable
+  `thesis` («Sin tesis», `null` when omitted, any unknown value `invalid`) is one.
 
 ## Sync server
 
@@ -712,7 +712,10 @@ overwrite. If you widen that type, a re-import silently destroys hand-set mappin
 it.** It is the only one of them the UI writes as an enum, and `rowToInstrument` throws on
 a value the domain cannot read while `list()` maps every row — so an unexpected string
 inserts cleanly and then takes down every screen that lists instruments, far from the write
-that caused it. Same failure mode as `LedgerEntry.type`, same defence.
+that caused it. Same failure mode as `LedgerEntry.type`, same defence. It is nullable: a new
+instrument has no thesis until someone chooses one, which is no pending item and no chip
+(CORE has none either). The rows from before stayed as they were, because a CORE chosen by
+hand cannot be told from the old default.
 
 ## Yahoo symbol mapping traps
 
@@ -1456,6 +1459,13 @@ adding it in **both** places, in the same change.
   is the measured case: `migrate dev` generated a rebuild for a plain new column, so it was
   written with `--create-only` as `ADD COLUMN`. `funding` has its own CHECK
   (`CASH | IN_KIND`), same reason as `type`.
+- **A migration of more than one statement goes between `BEGIN;` and `COMMIT;`.**
+  Prisma does not wrap a SQLite migration in a transaction (measured): one that fails
+  halfway stays halfway, as the thesis one would have with its column dropped and the
+  values only in a copy. The migrations applied before that rule are left as they are.
+- **Dropping NOT NULL, a DEFAULT or a CHECK needs no rebuild**: copy the column aside,
+  `DROP COLUMN`, `ADD COLUMN` it again and copy back (`instrument_thesis_nullable`). The
+  column moves to the end of the table, and `DROP COLUMN` refuses a column with an index.
 - **Which `fxSource` fits which row is the domain's rule, checked at write, and never a
   database CHECK.** `ledgerEventWriteSchema` (called by `eventToCreateData`, the only
   ledger write path) allows `IDENTITY` only for a row in EUR with no `fxRate`,
@@ -1629,7 +1639,8 @@ simply renders unstyled. Check `app/app.css` for the real tokens before inventin
 - the ramp — `--color-dn-1..5`, and the `hatch` utility
 - non-colour — `--font-sans`, `--font-mono`, `--spacing-gutter`, `--spacing-row`,
   `--spacing-header`, `--radius-card`, `--radius-tile`, `--radius-chart`,
-  `--radius-dialog`, `--radius-panel`, `--shadow-panel`
+  `--radius-dialog`, `--radius-panel`. No shadows anywhere: depth is a
+  border, never a `shadow-*`
 
 `dn-1..5` is a **greyscale ramp**, not a categorical palette. The design is monochrome and
 green/red are reserved as semantic signals — a category is not a warning. `dn-1..4` each

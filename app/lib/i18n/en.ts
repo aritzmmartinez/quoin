@@ -11,6 +11,7 @@ import type {
   Thesis,
 } from "~/core/domain";
 import type { RepurchaseAssetClass, Territory } from "~/core/tax";
+import type { GlossaryEntry, GlossaryPlace, GlossaryTopic } from "../glossary";
 import type { PendingKind } from "../instrument-filters";
 
 import type { ExcludedNotice } from "./es";
@@ -196,6 +197,7 @@ export const en: Copy = {
   },
   settings: {
     title: SETTINGS,
+    subtitle: (version: string): string => `Quoin v${version} · AGPL-3.0`,
     soon: "Coming soon",
     appearance: {
       title: "Appearance",
@@ -234,6 +236,11 @@ export const en: Copy = {
         hint: "A position above this is marked as concentrated",
         decrease: "Lower the threshold",
         increase: "Raise the threshold",
+        above: (threshold: string): string =>
+          `At ${threshold}, these are flagged`,
+        loading: "Working out the look-through exposure…",
+        noneAbove: (threshold: string): string =>
+          `At ${threshold}, no position is flagged.`,
       },
       benchmark: {
         label: "Benchmark index",
@@ -305,7 +312,21 @@ export const en: Copy = {
       },
       pair: {
         start: "Pair a phone",
-        scan: "Scan this code from Quoin on the phone.",
+        scan: "The phone syncs with this computer over the local network, encrypted and without going through the internet.",
+        steps: [
+          {
+            title: "Open Quoin on the phone",
+            body: "Settings → Sync → Pair with your PC.",
+          },
+          {
+            title: "Scan this code",
+            body: "The phone and this computer have to be on the same network.",
+          },
+          {
+            title: "Compare the code",
+            body: "If it is the same on both, pair. If not, reject.",
+          },
+        ],
         expiresIn: (time: string): string => `Expires in ${time}`,
         qrLabel: "QR code to pair a phone",
         confirmTitle: (name: string): string => `Pair “${name}”?`,
@@ -326,7 +347,7 @@ export const en: Copy = {
         empty: "No phones paired.",
         pairedAt: (when: string): string => `Paired ${when}`,
         lastSync: (when: string, address: string): string =>
-          `Last sync: ${when}, from ${address}`,
+          `Synced ${when}, from ${address}`,
         neverSynced: "Not synced yet",
         revoke: "Revoke",
         confirmRevoke: (name: string): string =>
@@ -414,33 +435,67 @@ export const en: Copy = {
     title: "Glossary",
     search: "Search a term",
     noResults: "No term matches the search.",
+    topics: {
+      all: "All",
+      returns: "Returns",
+      costs: "Costs",
+      portfolio: "Portfolio",
+      tax: "Tax",
+    } satisfies Record<GlossaryTopic | "all", string>,
+    where: "Where you see it",
+    places: {
+      summary: "Summary",
+      portfolio: "Portfolio",
+      realized: "Realized",
+      tax: "Realized · Tax",
+      allocation: "Allocation",
+      rebalance: "Allocation · Rebalancing",
+      currency: "Allocation · Currency",
+      overlap: "Allocation · Overlap",
+      target: "Target",
+      instruments: "Instruments",
+      instrument: "Each instrument's page",
+      opportunityCost: "Opportunity cost",
+      ter: "TER cost",
+      settings: "Settings",
+    } satisfies Record<GlossaryPlace, string>,
     terms: [
       {
         term: "Unrealised and realised result",
+        topic: "returns",
+        where: ["portfolio", "realized"],
         short: "What your investments have made, in euros.",
         detail:
           "The unrealised result is what you would make if you sold today what you still hold: current value minus what it cost you. The realised one covers what you already sold, and is closed. They are shown apart because they answer different questions: «how is what I hold doing» and «how much have I actually made». That cost includes fees, because the acquisition cost includes them for tax purposes and leaving them out would flatter the return.",
       },
       {
         term: "TER",
+        topic: "costs",
+        where: ["ter", "instruments", "instrument"],
         short: "What managing your funds costs you a year, as a percentage.",
         detail:
           "A 0.20% TER on €10,000 is €20 a year, taken straight out of the fund's value. It never shows up as a charge on your statement, because the price the fund quotes is already net of that cost. It is the main reason two funds tracking the same index can return slightly different amounts. You enter it on Instruments, because no statement carries it. An instrument with no TER stays out of the weighted average and counts as 0% in the accumulated cost, which is why that figure is a floor, not an estimate.",
       },
       {
         term: "TWR",
+        topic: "returns",
+        where: ["summary", "instrument"],
         short: "Measures how the assets did, without fees.",
         detail:
           "It is a pure price mark: how your portfolio would have behaved if you had invested everything at once at the start, regardless of when each euro went in or what each trade cost you. That is why it diverges from MWR, which does account for both. Quoin computes it from the first included trade to today, whatever range the chart shows: over a year or more it is shown annualised, with what it amounts to over the whole period beside it. Under a year, it shows the return for the period, because annualising a few months would stretch one streak over a whole year. Open positions with no price are left out with all their trades, but closed ones still count.",
       },
       {
         term: "MWR / IRR",
+        topic: "returns",
+        where: ["summary", "instrument", "opportunityCost"],
         short: "Measures how your money did, not the asset.",
         detail:
           "It weights each contribution by how long it has been invested. If you put in €1,000 three years ago and another €1,000 last month, a rise two years ago weighs heavily in TWR, because the asset had been rising for a while, but barely at all in your MWR, because most of your money has only just arrived. Contributing bit by bit makes them diverge on purpose. It is not an error — they are different questions. It covers the same period and trades as TWR, always in nominal euros, even when the rest of the screen is in today's purchasing power: its flows are the euros that left the bank.",
       },
       {
         term: "AVCO",
+        topic: "portfolio",
+        where: ["portfolio", "instrument"],
         short:
           "Weighted average cost: your average purchase price, recomputed every time you buy more.",
         detail:
@@ -448,36 +503,48 @@ export const en: Copy = {
       },
       {
         term: "FIFO",
+        topic: "tax",
+        where: ["tax"],
         short: "«First in, first out», the mandatory tax basis.",
         detail:
           "Unlike AVCO, FIFO matches each sale against the oldest purchases rather than an average price. With the same example, 10 at €100 and 10 at €120, if you sell 10, FIFO says you sold the first ones, at €100, where AVCO would have used €110. That is why the result of a sale can differ between your normal view and the Tax tab. Both are legitimate bases for different questions.",
       },
       {
         term: "Look-through exposure",
+        topic: "portfolio",
+        where: ["allocation"],
         short: "Seeing what is really inside your funds, not just their names.",
         detail:
           "«Holding a global index fund» does not say much on its own. What matters is which companies it contains and at what weight. Looking through, Quoin breaks each fund down into its real constituents and adds them to your direct positions, so you see your true exposure to each company and not just to the wrapper.",
       },
       {
         term: "Overlap",
+        topic: "portfolio",
+        where: ["overlap"],
         short: "How much the same companies repeat across two of your funds.",
         detail:
           "Two funds with different names can share a large part of their constituents. A world fund and an emerging-markets one, for instance, both hold TSMC or Samsung. If the overlap is high, holding two funds gives you less real diversification than it looks.",
       },
       {
         term: "Concentration threshold",
+        topic: "portfolio",
+        where: ["allocation", "settings"],
         short: "The percentage above which a position counts as too large.",
         detail:
           "There is no universal number, but 10% to 15% is a common alarm reference for a single position. Quoin marks in red whatever exceeds the threshold you set, so you decide whether it is a risk taken deliberately or something to correct.",
       },
       {
         term: "Rebalancing and drift",
+        topic: "portfolio",
+        where: ["rebalance", "target"],
         short: "How far your portfolio has drifted from the split you planned.",
         detail:
           "If your plan was 70% equities and 30% gold, and the rises have left it at 80 and 20, that difference is the drift. Rebalancing corrects it, and Quoin does so without selling: it directs your next contribution towards whatever has fallen behind, so as not to trigger unnecessary tax.",
       },
       {
         term: "Opportunity cost",
+        topic: "costs",
+        where: ["opportunityCost", "summary"],
         short:
           "What would have happened if you had always bought the index instead of your assets.",
         detail:
@@ -485,18 +552,40 @@ export const en: Copy = {
       },
       {
         term: "Hedged currency",
+        topic: "portfolio",
+        where: ["currency", "instruments"],
         short: "A fund that neutralises the effect of the exchange rate.",
         detail:
           "An unhedged dollar gold fund depends on gold and on the dollar-euro rate alike. A currency-hedged one cancels that second effect with derivatives, so your result tracks the underlying asset closely, at the price of an extra cost usually already inside its TER.",
       },
       {
         term: "Nominal versus real",
+        topic: "returns",
+        where: ["summary", "realized"],
         short:
           "Nominal is your euros as they are. Real is adjusted for inflation.",
         detail:
           "€1,000 made today is not worth what it was three years ago, because prices have risen in between. Real mode discounts each contribution by the CPI of its own month, so the return reflects actual purchasing power and not just the figure on screen.",
       },
-    ],
+      {
+        term: "Savings base",
+        short:
+          "The part of income tax where what you gain by selling and what your savings yield are taxed.",
+        detail:
+          "Gains and losses on sales and income from movable capital (interest, dividends and the saveback) are taxed in the savings base, on a scale of their own and apart from your salary. Each kind of income has its pool, and what one pool loses can offset the other only within your territory's limits; what is not offset carries forward to the following years. The scale, the limits and the periods depend on where you live: the tax view in Realized applies them and cites the rule for each.",
+        topic: "tax",
+        where: ["tax", "summary"],
+      },
+      {
+        term: "Repurchase rule",
+        short:
+          "If you buy back what you sold at a loss shortly before or after the sale, that loss is deferred.",
+        detail:
+          "Selling at a loss and buying the same security, or a homogeneous one, within a period around the sale keeps that loss from being offset yet. It is not lost: it is deferred in proportion to what was bought back and stays on the units that acted as the repurchase, until they are sold with no new repurchase. The period and which assets it reaches depend on your territory and the kind of asset; the tax view in Realized applies the rule sale by sale and shows what is still pending.",
+        topic: "tax",
+        where: ["tax"],
+      },
+    ] satisfies GlossaryEntry[],
   },
   periodReturn: {
     annual: (cumulative: string, since: string): string =>
@@ -562,6 +651,11 @@ export const en: Copy = {
   },
   summary: {
     title: "Summary",
+    status: {
+      phoneSynced: (when: string): string => `Synced with the phone ${when}`,
+      pricesCurrent: "Prices up to date",
+      pricesOf: (day: string): string => `Prices of ${day}`,
+    },
     moreViews: "More overview views",
     hero: {
       label: "Total portfolio value",
@@ -621,6 +715,10 @@ export const en: Copy = {
     },
   },
   allocation: {
+    byType: {
+      title: "By type",
+      hint: "What each class of instrument weighs by market value, without looking inside the funds. What has no price is left out.",
+    },
     views: {
       label: "View",
       exposure: "Exposure",
@@ -832,6 +930,7 @@ export const en: Copy = {
     volatile:
       "The file does not survive a page refresh: reload now and you go back to the first step.",
     drop: "Drop your broker's CSV here",
+    choose: "Choose a file",
     dropHint:
       "Trade Republic or Kraken, exactly as you download it. The broker is detected from the file's columns, there is nothing to choose.",
     unreadable: "The file could not be read.",
@@ -1117,6 +1216,7 @@ export const en: Copy = {
       pending: "Something pending",
       held: "Held",
       closed: "Closed",
+      noThesis: "No thesis",
     },
     search: "Search",
     noMatch: "No instrument matches.",
@@ -1277,8 +1377,14 @@ export const en: Copy = {
     columns: {
       instrument: "Instrument",
       amount: "Monthly amount",
-      weight: "Weight",
+      weight: "Target weight",
+      realWeight: "Real weight",
     },
+    realWeightHint:
+      "What each line weighs today among the plan's lines, by market value. They add up to 100%; what you hold outside the plan does not count.",
+    offPlanShare: (share: string, count: number): string =>
+      `${share} of the portfolio is outside the plan (${count} ${count === 1 ? "position" : "positions"}).`,
+    seeRebalance: "See the rebalance",
     total: "Monthly total",
     notHeld: "Not held yet",
     notImported: "Not imported yet",
@@ -1289,7 +1395,12 @@ export const en: Copy = {
         `${lines} ${lines === 1 ? "line" : "lines"} · ${total} a month`,
       delete: "Delete",
       deleting: "…",
+      deleteTitle: "Delete version",
+      confirmDelete: (name: string, day: string, active: boolean): string =>
+        `“${name}”, in force from ${day}, will be deleted.${active ? " It is the version in force: the previous one, if any, takes over." : ""} This cannot be undone.`,
+      cancel: "Cancel",
       empty: "No versions.",
+      startFrom: "Start from this one",
     },
     form: {
       title: "New version",
@@ -1478,6 +1589,41 @@ export const en: Copy = {
     swapNote:
       "In a swap the amount is the market value of the units delivered or received. No money came in or went out, so it is not part of the net flow.",
     noRateLabel: "no rate",
+    totals: {
+      label: (year: number): string => `${year} totals`,
+      contributed: (year: number): string => `Contributed in ${year}`,
+      contributedHint:
+        "The same as “Total contributed”, with only that year's purchases: what left the bank, fees included. What arrived in kind does not count.",
+      withdrawn: (year: number): string => `Withdrawn in ${year}`,
+      income: "Dividends and interest",
+      fees: "Fees",
+    },
+    filters: {
+      type: "Movement type",
+      types: {
+        all: "All",
+        buys: "Buys",
+        sells: "Sells",
+        dividends: "Dividends",
+        interest: "Interest",
+        cash: "Deposits and withdrawals",
+      },
+      broker: "Broker",
+      allBrokers: "Broker: all",
+      year: "Year",
+      allYears: "All years",
+      instrument: (name: string): string => `Only ${name}`,
+      clearInstrument: "Remove the instrument filter",
+      noMatch: "No movement matches the filters.",
+    },
+    brokers: {
+      "trade-republic": "Trade Republic",
+      kraken: "Kraken",
+    },
+    monthNet: "Net for the month",
+    export: "Export",
+    exportHint:
+      "“Export” downloads as CSV the movements shown with the current filters, with English headers, amounts in euros and a decimal point, so any spreadsheet reads it the same in any language.",
     noRate: (currency: string): string =>
       `This entry is in ${currency} and has no exchange rate to euros, so it could not be valued and counts in no figure.`,
   },
@@ -1489,11 +1635,34 @@ export const en: Copy = {
       name: "Instrument",
       type: "Type",
       quantity: "Quantity",
+      price: "Price",
       averageCost: "Average price",
       costBasis: "Cost",
       marketValue: "Value",
       unrealizedPnL: "Result",
+      returnPct: "%",
       weight: "Weight",
+    },
+    returnPct: "Return",
+    returnPctHint:
+      "The unrealised result over the cost of what has a price. What has no price is left out of both figures.",
+    groups: {
+      equity: "Equities",
+      bonds: "Fixed income",
+      crypto: "Crypto",
+      commodities: "Commodities",
+      unclassified: "Unclassified",
+    },
+    groupCount: (count: number): string =>
+      `${count} ${count === 1 ? "position" : "positions"}`,
+    view: {
+      category: "Category",
+      allCategories: "All",
+      grouping: "Group",
+      byCategory: "By category",
+      ungrouped: "Ungrouped",
+      search: "Search",
+      noMatch: "No position matches.",
     },
     detail: {
       isin: "ISIN",
@@ -1733,6 +1902,11 @@ export const en: Copy = {
         } satisfies Record<Territory, string>,
         count: "Payments",
         gross: "Gross this year",
+        byType: {
+          interest: "Interest",
+          saveback: "Saveback",
+          dividends: "Dividends",
+        },
         exempt: "Exempt dividends",
         decemberInterest:
           "December's interest is paid on 1 January and counts for this year.",
@@ -1874,6 +2048,7 @@ export const en: Copy = {
       instrument: "Instrument",
       value: "Value",
       ter: "TER",
+      costShare: "Share of the cost",
       annualCost: "Annual cost",
       unknown: "No data",
     },
@@ -1897,6 +2072,20 @@ export const en: Copy = {
       },
       buyCount: { label: "Contributions", sub: "purchases made" },
       avgBuyAmount: { label: "Average amount", sub: "per contribution" },
+      ter: {
+        label: "TER",
+        sub: "The fund's yearly cost, from its factsheet. It is entered in Instruments.",
+        value: (ter: string): string => `${ter} a year`,
+        none: "No TER on file",
+      },
+      composition: {
+        label: "Composition",
+        value: (count: string, day: string | null): string =>
+          day === null
+            ? `${count} holdings`
+            : `${count} holdings · as of ${day}`,
+        none: "No composition imported",
+      },
     },
     priceChart: {
       title: "Price and trades",
@@ -1980,6 +2169,8 @@ export const en: Copy = {
   labels: {
     thesis: THESIS_LABELS,
     thesisDescription: THESIS_DESCRIPTIONS,
+    thesisNone: "No thesis",
+    thesisNoneDescription: "You have not decided yet why you hold it.",
     instrumentType: TYPE_LABELS,
     exposureKind: EXPOSURE_KIND_LABELS,
     exposureKindFallback: "Unclassified",

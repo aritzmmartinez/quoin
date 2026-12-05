@@ -44,8 +44,6 @@
   --radius-chart: 18px;
   --radius-dialog: 28px;
   --radius-panel: 32px;
-
-  --shadow-panel: 0 18px 48px -24px rgb(0 0 0 / 0.8);
 }
 
 :root {
@@ -129,7 +127,6 @@
   --color-tooltip: #ffffff;
   --color-tooltip-border: #e3e3e8;
   --color-hatch: rgb(10 10 11 / 0.06);
-  --shadow-panel: 0 18px 48px -24px rgb(10 10 11 / 0.25);
 }
 
 [data-sonner-toast] {
@@ -139,6 +136,10 @@
   --normal-border: var(--color-border);
   --normal-text: var(--color-text);
   --border-radius: var(--radius-card);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  box-shadow: none;
 }
 
 [data-sonner-toaster]

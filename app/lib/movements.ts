@@ -27,6 +27,7 @@ export interface MovementRow {
   costs: string | null;
   amount: string | null;
   currency: string;
+  source: string;
   noRate: boolean;
 }
 
@@ -141,6 +142,7 @@ export function toMovementRows(
             ? inBase(event, "grossAmount").toFixed(2)
             : signedAmount(event, costs).toFixed(2),
         currency: event.currency,
+        source: event.source,
         noRate: !rated,
       };
     });

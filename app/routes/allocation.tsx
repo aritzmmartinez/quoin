@@ -13,6 +13,7 @@ import {
   CurrencyPanel,
   SetupChecklist,
   ExposureBars,
+  InfoHint,
   OverlapPanel,
   ReadingCard,
   RebalancePanel,
@@ -21,14 +22,13 @@ import {
 } from "~/components";
 import {
   BASE_CURRENCY,
-  canonicaliseLeaves,
   getActiveTarget,
-  resolveWithHoldings,
   type WeightedLeaf,
 } from "~/core/domain";
 import { today } from "~/core/calendar";
 import {
   computeAllFundOverlaps,
+  computeAllocation,
   computeCurrencyExposure,
   computeExposures,
   computeMarketValues,
@@ -37,6 +37,8 @@ import {
 } from "~/core/projections";
 import {
   type AllocationView,
+  type AssetGroup,
+  assetGroupOf,
   buildRebalanceBase,
   CONTRIBUTION_PARAM,
   DRIFT_THRESHOLD_PARAM,
@@ -47,6 +49,7 @@ import {
   heldValuesByInstrument,
   intlTag,
   isCashLine,
+  lookThrough,
   parseAllocationView,
   parseIncludeSold,
   parseLocale,
@@ -141,16 +144,6 @@ export async function loader({ request }: Route.LoaderArgs) {
     new PrismaTargetRepository().list(),
   );
 
-  const canonical = timing.time("identity-map", () => {
-    const map = new Map<string, string>();
-    for (const entry of identities.values()) {
-      if (entry.resolution.status === "resolved") {
-        map.set(entry.value, entry.resolution.canonicalId);
-      }
-    }
-    return map;
-  });
-
   const positions = timing.time("positions", () =>
     computePositions(events, jurisdiction),
   );
@@ -158,25 +151,8 @@ export async function loader({ request }: Route.LoaderArgs) {
     computeMarketValues(positions, valuation.prices, BASE_CURRENCY),
   );
 
-  const resolutions = timing.time(
-    "look-through",
-    () =>
-      new Map<string, WeightedLeaf[]>(
-        instruments.map((instrument) => [
-          instrument.id,
-          canonicaliseLeaves(
-            resolveWithHoldings(
-              instrument,
-              (holdings.get(instrument.id) ?? []).map((h) => ({
-                identity: h.identity,
-                name: h.name,
-                weight: h.weight,
-              })),
-            ),
-            canonical,
-          ),
-        ]),
-      ),
+  const resolutions = timing.time("look-through", () =>
+    lookThrough(instruments, holdings, identities.values()),
   );
 
   const exposures = timing.time("exposures", () =>
@@ -269,6 +245,14 @@ export async function loader({ request }: Route.LoaderArgs) {
       tail,
       reading,
       summary,
+      byType:
+        view === "exposure"
+          ? computeAllocation(
+              positions,
+              marketValues,
+              new Map(instruments.map((i) => [i.id, assetGroupOf(i)])),
+            )
+          : [],
       threshold,
       view,
       hasTarget: target !== null,
@@ -293,6 +277,7 @@ export default function Allocation({ loaderData }: Route.ComponentProps) {
     tail,
     reading,
     summary,
+    byType,
     threshold,
     view,
     rebalance,
@@ -437,6 +422,25 @@ export default function Allocation({ loaderData }: Route.ComponentProps) {
             <p className="text-[12px] leading-relaxed text-muted">
               {copy.stats.negativeUnresolved}
             </p>
+          )}
+          {byType.length > 0 && (
+            <div className="flex flex-col gap-3 border-t border-border-subtle pt-4">
+              <span className="flex items-center gap-1.5 text-[14px] text-text">
+                {copy.byType.title}
+                <InfoHint
+                  size={18}
+                  name={copy.byType.title}
+                  label={copy.byType.hint}
+                />
+              </span>
+              {byType.map((slice) => (
+                <Line
+                  key={slice.category}
+                  label={t.portfolio.groups[slice.category as AssetGroup]}
+                  value={formatPercent(slice.weight, 1)}
+                />
+              ))}
+            </div>
           )}
         </Section>
       </div>

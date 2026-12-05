@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { ImportSummary } from "~/adapters/ingestion";
 import { CsvFileError, decodeCsv } from "~/adapters/ingestion/decode";
@@ -42,9 +42,11 @@ export interface IngestStatus {
 export function IngestStepper({
   onFinish,
   onStatusChange,
+  initialFile,
 }: {
   onFinish: () => void;
   onStatusChange?: (status: IngestStatus) => void;
+  initialFile?: File;
 }) {
   const t = useCopy();
   const f = useFormat();
@@ -108,6 +110,12 @@ export function IngestStepper({
       });
     }
   }
+  const started = useRef(false);
+  useEffect(() => {
+    if (initialFile === undefined || started.current) return;
+    started.current = true;
+    void read(initialFile);
+  }, [initialFile]);
 
   async function commit(): Promise<void> {
     if (!file) return;
