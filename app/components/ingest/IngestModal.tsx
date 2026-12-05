@@ -20,7 +20,8 @@ const IDLE: IngestStatus = { imported: false, atDone: false, importedCount: 0 };
 export function IngestModal({
   variant = "default",
   size = "sm",
-}: Pick<ButtonProps, "variant" | "size">) {
+  dropzone = false,
+}: Pick<ButtonProps, "variant" | "size"> & { dropzone?: boolean }) {
   const t = useCopy();
   const dialog = useRef<HTMLDialogElement>(null);
   const revalidator = useRevalidator();
@@ -31,6 +32,8 @@ export function IngestModal({
   const keepButton = useRef<HTMLButtonElement>(null);
   const returnTo = useRef<Focusable | null>(null);
   const closeConfirmed = useRef(false);
+  const [dropped, setDropped] = useState<File | null>(null);
+  const [dragging, setDragging] = useState(false);
 
   const copy = t.ingest;
 
@@ -59,17 +62,55 @@ export function IngestModal({
     });
   }, [status.imported, status.atDone, confirmingClose, keep]);
 
+  const trigger = (
+    <Button
+      variant={variant}
+      size={size}
+      onClick={() => dialog.current?.showModal()}
+      aria-label={dropzone ? copy.choose : copy.open}
+    >
+      <Icon.upload size={16} />
+      {dropzone ? copy.choose : copy.open}
+    </Button>
+  );
+
   return (
     <>
-      <Button
-        variant={variant}
-        size={size}
-        onClick={() => dialog.current?.showModal()}
-        aria-label={copy.open}
-      >
-        <Icon.upload size={16} />
-        {copy.open}
-      </Button>
+      {dropzone ? (
+        <section
+          aria-label={copy.open}
+          onDragOver={(event) => {
+            event.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(event) => {
+            event.preventDefault();
+            setDragging(false);
+            const file = event.dataTransfer.files[0];
+            if (!file) return;
+            setDropped(file);
+            setRun((current) => current + 1);
+            dialog.current?.showModal();
+          }}
+          className={`hatch flex flex-wrap items-center justify-between gap-4 rounded-dialog border border-dashed p-7 transition-colors ${
+            dragging ? "border-accent bg-surface-2" : "border-border"
+          }`}
+        >
+          <div className="flex items-center gap-4">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full border border-border bg-surface-2 text-body">
+              <Icon.upload size={22} />
+            </span>
+            <div className="flex flex-col gap-1">
+              <span className="text-[15px]">{copy.drop}</span>
+              <span className="text-[13px] text-muted">{copy.dropHint}</span>
+            </div>
+          </div>
+          {trigger}
+        </section>
+      ) : (
+        trigger
+      )}
 
       <Modal
         ref={dialog}
@@ -97,6 +138,7 @@ export function IngestModal({
           closeConfirmed.current = false;
           returnTo.current = null;
           setStatus(IDLE);
+          setDropped(null);
           setConfirmingClose(false);
           setRun((current) => current + 1);
           void revalidator.revalidate();
@@ -104,6 +146,7 @@ export function IngestModal({
       >
         <IngestStepper
           key={run}
+          initialFile={dropped ?? undefined}
           onStatusChange={setStatus}
           onFinish={() => dialog.current?.close()}
         />
@@ -114,7 +157,7 @@ export function IngestModal({
               role="alertdialog"
               aria-modal="true"
               aria-describedby={confirmId}
-              className="flex w-full max-w-sm flex-col items-center gap-3 rounded-dialog border border-border-subtle bg-panel px-7 py-6 text-center shadow-panel"
+              className="flex w-full max-w-sm flex-col items-center gap-3 rounded-dialog border border-border-subtle bg-panel px-7 py-6 text-center"
             >
               <p id={confirmId} className="text-[15px]">
                 {copy.closeConfirm.body(status.importedCount)}

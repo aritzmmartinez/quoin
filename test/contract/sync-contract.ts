@@ -910,6 +910,50 @@ const merges = [
       ],
     },
   },
+  {
+    name: "An instrument with no thesis enters with none",
+    local: local(),
+    incoming: incoming({ instruments: [fund()] }),
+    expected: { apply: { instruments: { insert: [fund({ thesis: null })] } } },
+  },
+  {
+    name: "A thesis cleared there is taken, with its origin's mark",
+    local: local({
+      instruments: [fund({ thesis: "CORE", thesisHlc: m(A, T - 10 * MIN) })],
+    }),
+    incoming: incoming({
+      instruments: [fund({ thesis: null, thesisHlc: m(B, T + 5 * MIN) })],
+    }),
+    expected: {
+      apply: {
+        instruments: {
+          update: [
+            {
+              id: FUND,
+              patch: { thesis: null, thesisHlc: m(B, T + 5 * MIN) },
+            },
+          ],
+        },
+      },
+    },
+  },
+  {
+    name: "CORE with no mark against no thesis with no mark is a conflict",
+    local: local({ instruments: [fund({ thesis: "CORE" })] }),
+    incoming: incoming({ instruments: [fund()] }),
+    expected: {
+      conflicts: [
+        {
+          kind: "field",
+          entity: "instrument",
+          key: FUND,
+          field: "thesis",
+          local: "CORE",
+          incoming: null,
+        },
+      ],
+    },
+  },
 ];
 
 const interest = (taxWithheld: string, extra: Row = {}) =>
@@ -1314,6 +1358,28 @@ const resolutions = [
     incoming: incoming({ instruments: [fund()] }),
     resolutions: { "settings:residence": "keep" },
     expected: { error: "unknown-resolution" },
+  },
+  {
+    name: "take: no thesis there replaces an unmarked CORE here",
+    local: local({ instruments: [fund({ thesis: "CORE" })] }),
+    incoming: incoming({ instruments: [fund()] }),
+    resolutions: { [`instrument:${FUND}:thesis`]: "take" },
+    expected: {
+      apply: {
+        instruments: {
+          update: [{ id: FUND, patch: { thesis: null, thesisHlc: null } }],
+        },
+      },
+    },
+  },
+  {
+    name: "keep: an unmarked CORE here is kept and marked afresh",
+    local: local({ instruments: [fund({ thesis: "CORE" })] }),
+    incoming: incoming({ instruments: [fund()] }),
+    resolutions: { [`instrument:${FUND}:thesis`]: "keep" },
+    expected: {
+      apply: { restamp: [{ kind: "instrument", id: FUND, field: "thesis" }] },
+    },
   },
 ];
 
@@ -1960,6 +2026,45 @@ const scenarios = [
     ],
     converged: false,
   },
+  {
+    name: "A thesis cleared on one side reaches the other and both converge",
+    devices: {
+      [A]: device(A, B, {
+        instruments: [fund({ thesis: "CONVICTION", thesisHlc: m(A, T) })],
+      }),
+      [B]: device(B, A, {
+        instruments: [fund({ thesis: "CONVICTION", thesisHlc: m(A, T) })],
+      }),
+    },
+    steps: [
+      {
+        edit: A,
+        nowMs: at(10),
+        apply: {
+          instruments: { update: [{ id: FUND, patch: { thesis: null } }] },
+          restamp: [{ kind: "instrument", id: FUND, field: "thesis" }],
+        },
+      },
+      {
+        from: A,
+        to: B,
+        nowMs: at(11),
+        status: "applied",
+        apply: {
+          instruments: {
+            update: [
+              {
+                id: FUND,
+                patch: { thesis: null, thesisHlc: m(A, at(10)) },
+              },
+            ],
+          },
+        },
+      },
+      { from: B, to: A, nowMs: at(12), status: "up-to-date" },
+    ],
+    converged: true,
+  },
 ];
 
 const valid = {
@@ -2018,6 +2123,11 @@ const refusals = [
     file: { ...valid, holdings: [block("2026-09-30", false, null)] },
     error: "invalid",
   },
+  {
+    name: "A thesis this version does not know",
+    file: { ...valid, instruments: [fund({ thesis: "SPECULATIVE" })] },
+    error: "invalid",
+  },
 ];
 
 export const SYNC_CONTRACT_FILE = fileURLToPath(
@@ -2030,7 +2140,7 @@ export function syncContractJson(): string {
       contract: "sync",
       version: 1,
       description:
-        'How two devices\' user states merge, and which exchange files are refused. Shared with the mobile client: both implementations must reproduce every case. Omitted in a case: empty collections, peers [], settings { residence: bizkaia, residenceHlc: null }, schemaVersion 2 and deviceName null on the incoming file, and every optional row column (null, the hlc of a ledger row included; fees and taxWithheld "0", fxSource IDENTITY, funding CASH, hedgedToBase false, thesis CORE). The ledger, by operation (operationKeyOf in ledger-rewrites.json): an operation whose rows differ on the two sides is decided first by the newest hlc of its rows, as a field is: a mark new to this side replaces the differing rows (apply.ledger.replace, the rows of the other side as they are), one new only to the other side keeps them. When no mark decides, the differences are joined along the rewrite registry (apply.ledger.rewrite, key and patch) if a rule covers every one; otherwise each differing row is set aside with operation and the fields no rule covers (ts first when it differs), unless ledger:<operation> is resolved: take replaces the differing rows with those of the other side and keep leaves them, and either way a restamp { kind: ledger, operation, keys } marks every local row of the operation with one fresh mark. A ledger resolution never blocks: an unresolved operation is only set aside. Rows that differ only in hlc are the same. A merge may carry resolutions, keyed by conflictKey; an expected error means merge throws. An expected plan compares apply and effects only when it lists no conflicts, unless compareApply is true; apply.peers is compared only when the case lists it; setAside is always compared. A scenario replays syncs between devices: each step exports `from` at nowMs (exportDevice), merges it into `to` with the step\'s resolutions, and then: with conflicts nothing changes; with no data to change (changesData false) only the peers are written and the status is up-to-date; otherwise applyPlan at nowMs. converged: the two user states (all but deviceId and peers) end equal. A scenario may hold more than two devices and three optional keys. A step { edit, nowMs, apply } is a change made on that device: applyPlan of that plan at nowMs with the device\'s peers left as they are, so a value in a patch gets its mark from a restamp. A sync step may carry apply, the plan merge must return, compared like a merge\'s expected.apply (whole, and peers only when listed). end gives, per device, its whole final state, peers included, and setAside: per peer it merged from, the ledger keys set aside in the last merge from that peer; a scenario with end states no converged. Devices that converge hold the same values, deletions and rows set aside; a mark may differ only on a field whose value is the same (after a keep, the device the kept value came from keeps its own older mark, which decides nothing). A row is set aside only against a peer whose version differs, so a device whose only peer holds its own version never lists it.',
+        'How two devices\' user states merge, and which exchange files are refused. Shared with the mobile client: both implementations must reproduce every case. Omitted in a case: empty collections, peers [], settings { residence: bizkaia, residenceHlc: null }, schemaVersion 2 and deviceName null on the incoming file, and every optional row column (null, the hlc of a ledger row included; fees and taxWithheld "0", fxSource IDENTITY, funding CASH, hedgedToBase false). The ledger, by operation (operationKeyOf in ledger-rewrites.json): an operation whose rows differ on the two sides is decided first by the newest hlc of its rows, as a field is: a mark new to this side replaces the differing rows (apply.ledger.replace, the rows of the other side as they are), one new only to the other side keeps them. When no mark decides, the differences are joined along the rewrite registry (apply.ledger.rewrite, key and patch) if a rule covers every one; otherwise each differing row is set aside with operation and the fields no rule covers (ts first when it differs), unless ledger:<operation> is resolved: take replaces the differing rows with those of the other side and keep leaves them, and either way a restamp { kind: ledger, operation, keys } marks every local row of the operation with one fresh mark. A ledger resolution never blocks: an unresolved operation is only set aside. Rows that differ only in hlc are the same. A merge may carry resolutions, keyed by conflictKey; an expected error means merge throws. An expected plan compares apply and effects only when it lists no conflicts, unless compareApply is true; apply.peers is compared only when the case lists it; setAside is always compared. A scenario replays syncs between devices: each step exports `from` at nowMs (exportDevice), merges it into `to` with the step\'s resolutions, and then: with conflicts nothing changes; with no data to change (changesData false) only the peers are written and the status is up-to-date; otherwise applyPlan at nowMs. converged: the two user states (all but deviceId and peers) end equal. A scenario may hold more than two devices and three optional keys. A step { edit, nowMs, apply } is a change made on that device: applyPlan of that plan at nowMs with the device\'s peers left as they are, so a value in a patch gets its mark from a restamp. A sync step may carry apply, the plan merge must return, compared like a merge\'s expected.apply (whole, and peers only when listed). end gives, per device, its whole final state, peers included, and setAside: per peer it merged from, the ledger keys set aside in the last merge from that peer; a scenario with end states no converged. Devices that converge hold the same values, deletions and rows set aside; a mark may differ only on a field whose value is the same (after a keep, the device the kept value came from keeps its own older mark, which decides nothing). A row is set aside only against a peer whose version differs, so a device whose only peer holds its own version never lists it.',
       merges: [...merges, ...ledgerMerges, ...resolutions, ...ledgerResolutions],
       scenarios: [...scenarios, ...threeDevices, ...ledgerScenarios],
       refusals,

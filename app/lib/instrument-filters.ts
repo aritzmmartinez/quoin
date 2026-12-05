@@ -1,3 +1,5 @@
+import type { Thesis } from "~/core/domain";
+
 import type { InstrumentListItem } from "./instruments";
 import { PAGE_PARAM, SIZE_PARAM } from "./pagination";
 import { filterBySearch } from "./search";
@@ -51,6 +53,7 @@ export const INSTRUMENT_FILTERS = [
   "pending",
   "held",
   "closed",
+  "noThesis",
   ...PENDING_KINDS,
 ] as const;
 export type InstrumentFilter = (typeof INSTRUMENT_FILTERS)[number];
@@ -72,6 +75,7 @@ export function filterInstruments<
     id: string;
     name: string;
     quoteSymbol: string | null;
+    thesis: Thesis | null;
   },
 >(items: readonly T[], filter: InstrumentFilter, query: string): T[] {
   const kept = items.filter((item) => {
@@ -84,6 +88,8 @@ export function filterInstruments<
         return !item.isClosed;
       case "closed":
         return item.isClosed;
+      case "noThesis":
+        return item.thesis === null;
       default:
         return pendingOf(item).includes(filter);
     }

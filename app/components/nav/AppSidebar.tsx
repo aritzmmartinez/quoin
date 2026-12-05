@@ -90,7 +90,7 @@ export function AppSidebar({ version }: { version: string }) {
 
   return (
     <aside
-      className={`sticky top-4 m-4 mr-0 hidden h-[calc(100dvh-2rem)] min-h-160 shrink-0 self-start rounded-panel border border-border-subtle bg-panel shadow-panel transition-[width] md:flex md:flex-col ${FOLD} ${
+      className={`sticky top-4 m-4 mr-0 hidden h-[calc(100dvh-2rem)] min-h-160 shrink-0 self-start rounded-panel border border-border-subtle bg-panel transition-[width] md:flex md:flex-col ${FOLD} ${
         collapsed ? "w-20 px-4" : "w-62 px-3.5"
       } py-4.5`}
     >

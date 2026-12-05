@@ -158,7 +158,7 @@ const exposureForm = z.object({
   exposureLeafId: z.string().trim().default(""),
   ter: z.string().trim().default(""),
   hedgedToBase: z.string().optional(),
-  thesis: thesisSchema,
+  thesis: z.union([thesisSchema, z.literal("")]),
 });
 
 const holdingsForm = z.object({
@@ -201,7 +201,10 @@ export async function action({ request }: Route.ActionArgs) {
   await repository.setExposure(id, exposure.kind, exposure.leafId);
   await repository.setTer(id, ter);
   await repository.setHedgedToBase(id, parsed.data.hedgedToBase === "1");
-  await repository.setThesis(id, parsed.data.thesis);
+  await repository.setThesis(
+    id,
+    parsed.data.thesis === "" ? null : parsed.data.thesis,
+  );
   return { ok: true as const };
 }
 
@@ -389,13 +392,13 @@ export default function Instruments({ loaderData }: Route.ComponentProps) {
           <SegmentedLinks<InstrumentFilter>
             label={copy.filters.label}
             value={filter}
-            segments={(["all", "pending", "held", "closed"] as const).map(
-              (key) => ({
-                key,
-                label: copy.filters[key],
-                href: hrefFor(key),
-              }),
-            )}
+            segments={(
+              ["all", "pending", "held", "closed", "noThesis"] as const
+            ).map((key) => ({
+              key,
+              label: copy.filters[key],
+              href: hrefFor(key),
+            }))}
           />
           <label className="flex h-9 items-center gap-2 rounded-full border border-border px-3.5 text-muted focus-within:border-muted">
             <Icon.search size={16} className="shrink-0" />

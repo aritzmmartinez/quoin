@@ -1,10 +1,10 @@
 import type { Thesis } from "~/core/domain";
 import { useCopy } from "~/lib";
 
-export function ThesisChip({ thesis }: { thesis: Thesis }) {
+export function ThesisChip({ thesis }: { thesis: Thesis | null }) {
   const { labels } = useCopy();
 
-  if (thesis === "CORE") return null;
+  if (thesis === null || thesis === "CORE") return null;
 
   return (
     <span

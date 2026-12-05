@@ -15,11 +15,12 @@ import { InstrumentChart } from "~/components/instrument/InstrumentChart";
 import { InstrumentPageHeader } from "~/components/instrument/InstrumentHeader";
 import { buildPriceChartData } from "~/components/instrument/price-chart-data";
 import {
+  PrismaHoldingsRepository,
   PrismaInstrumentRepository,
   PrismaLedgerRepository,
   PrismaPriceRepository,
 } from "~/adapters/persistence";
-import { Money } from "~/core/domain";
+import { effectiveExposure, Money } from "~/core/domain";
 import { historyInBase, pricesInBase } from "~/core/fx";
 import {
   computeCostBasisTimeline,
@@ -60,12 +61,14 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   const page = parsePage(search);
   const pageSize = parsePageSize(search, request.headers.get("Cookie"));
 
-  const [instrument, events, history, { jurisdiction }] = await Promise.all([
-    new PrismaInstrumentRepository().get(id),
-    new PrismaLedgerRepository().list(),
-    new PrismaPriceRepository().historyFor(id),
-    loadResidence(),
-  ]);
+  const [instrument, events, history, { jurisdiction }, composition] =
+    await Promise.all([
+      new PrismaInstrumentRepository().get(id),
+      new PrismaLedgerRepository().list(),
+      new PrismaPriceRepository().historyFor(id),
+      loadResidence(),
+      new PrismaHoldingsRepository().compositionOf(id),
+    ]);
   const { zone } = jurisdiction;
   if (!instrument) throw new Response("Not found", { status: 404 });
 
@@ -148,7 +151,16 @@ export async function loader({ params, request }: Route.LoaderArgs) {
       marketValue: marketValue?.toString() ?? null,
       unrealizedPnL: unrealizedPnL?.toString() ?? null,
     },
-    kpis: { ...returns, openCost: costBasis.toString() },
+    kpis: {
+      ...returns,
+      openCost: costBasis.toString(),
+      ter: instrument.type === "ETF" ? (instrument.ter ?? null) : undefined,
+      composition:
+        effectiveExposure(instrument).kind === "EQUITY_FUND" ||
+        composition.count > 0
+          ? composition
+          : null,
+    },
     priceChartData,
     ivvData,
     movements,
@@ -162,6 +174,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 export default function Instrument({ loaderData }: Route.ComponentProps) {
   const t = useCopy();
   const {
+    instrument,
     kpis,
     priceChartData,
     ivvData,
@@ -197,7 +210,10 @@ export default function Instrument({ loaderData }: Route.ComponentProps) {
         title={t.instrument.movements.title}
         label={t.instrument.movements.title}
         actions={
-          <Link to="/movements" className={buttonClass()}>
+          <Link
+            to={`/movements?instrument=${encodeURIComponent(instrument.id)}`}
+            className={buttonClass()}
+          >
             {t.instrument.movements.seeAll}
           </Link>
         }

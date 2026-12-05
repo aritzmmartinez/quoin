@@ -33,7 +33,7 @@ export const instrumentSchema = z.object({
   exposureLeafId: z.string().nullish(),
   ter: decimalString.nullish(),
   hedgedToBase: z.boolean().optional(),
-  thesis: thesisSchema.default("CORE"),
+  thesis: thesisSchema.nullable().default(null),
 });
 export type Instrument = z.infer<typeof instrumentSchema>;
 

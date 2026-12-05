@@ -5,6 +5,7 @@ import { DASH, type PortfolioRow, useCopy, useFormat } from "~/lib";
 import { SignedMoney } from "../SignedMoney";
 import { instrumentKindLabel } from "../instrument/instrument-label";
 import { InstrumentMark } from "../ui/InstrumentMark";
+import { signClass } from "../ui/signed";
 import { ThesisChip } from "../ui/ThesisChip";
 import {
   TABLE_CELLS,
@@ -50,10 +51,10 @@ export function PortfolioRowItem({ row }: { row: PortfolioRow }) {
           {formatQuantity(row.quantity)}
         </span>
         <span className={`${TABLE_NUM} text-body`}>
-          {formatPrice(row.averageCost)}
+          {row.price !== null ? formatPrice(row.price) : DASH}
         </span>
         <span className={`${TABLE_NUM} text-body`}>
-          {formatMoney(row.costBasis)}
+          {formatPrice(row.averageCost)}
         </span>
         <span className={`${TABLE_NUM}`}>
           {row.marketValue !== null ? formatMoney(row.marketValue) : DASH}
@@ -65,8 +66,10 @@ export function PortfolioRowItem({ row }: { row: PortfolioRow }) {
             DASH
           )}
         </span>
-        <span className={`${TABLE_NUM} text-muted`}>
-          {row.weight !== null ? formatPercent(row.weight) : DASH}
+        <span className={`${TABLE_NUM} ${signClass(row.returnPct)}`}>
+          {row.returnPct !== null
+            ? formatPercent(row.returnPct, 1, { signed: true })
+            : DASH}
         </span>
       </Link>
     </li>

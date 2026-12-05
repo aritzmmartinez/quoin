@@ -6,7 +6,10 @@ import type { MarketValue, Position, TradeMeta } from "~/core/projections";
 
 import {
   DEFAULT_SORT,
+  filterPortfolioRows,
+  groupPortfolioRows,
   nextSort,
+  parsePortfolioView,
   parseSort,
   sortPortfolioRows,
   toPortfolioRows,
@@ -282,5 +285,63 @@ describe("totals", () => {
     );
     expect(totalMarketValue(unpriced)).toBeNull();
     expect(totalUnrealizedPnL(unpriced)).toBeNull();
+  });
+});
+
+describe("portfolio view", () => {
+  it("states the return of each priced row over its own cost, and none unpriced", () => {
+    const byId = new Map(rows.map((row) => [row.instrumentId, row]));
+    expect(byId.get("IE00TEST0031")?.returnPct).toBe("0.200000");
+    expect(byId.get("BTC")?.returnPct).toBe("0.125000");
+    expect(byId.get("NL00TEST0032")?.returnPct).toBeNull();
+  });
+
+  it("files by effective category, an ETF nobody classified apart, with each group's totals", () => {
+    expect(
+      groupPortfolioRows(rows).map((g) => ({
+        group: g.group,
+        ids: g.rows.map((row) => row.instrumentId),
+        marketValue: g.marketValue,
+        weight: g.weight,
+      })),
+    ).toEqual([
+      {
+        group: "equity",
+        ids: ["NL00TEST0032"],
+        marketValue: null,
+        weight: null,
+      },
+      {
+        group: "crypto",
+        ids: ["BTC"],
+        marketValue: "9000.00",
+        weight: "0.600000",
+      },
+      {
+        group: "unclassified",
+        ids: ["IE00TEST0031"],
+        marketValue: "6000.00",
+        weight: "0.400000",
+      },
+    ]);
+  });
+
+  it("reads the view from the URL and filters by category and search", () => {
+    const view = parsePortfolioView(
+      new URLSearchParams("group=none&category=crypto&q=bit"),
+    );
+    expect(view).toEqual({
+      grouping: "none",
+      category: "crypto",
+      query: "bit",
+    });
+    expect(filterPortfolioRows(rows, view).map((r) => r.instrumentId)).toEqual([
+      "BTC",
+    ]);
+    expect(parsePortfolioView(new URLSearchParams("category=gold"))).toEqual({
+      grouping: "category",
+      category: null,
+      query: "",
+    });
   });
 });

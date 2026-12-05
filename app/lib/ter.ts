@@ -10,6 +10,7 @@ export interface TerRow {
   value: string;
   ter: string | null;
   annualCost: string | null;
+  costShare: string | null;
 }
 
 export function toTerRows(
@@ -19,7 +20,7 @@ export function toTerRows(
 ): TerRow[] {
   const byId = new Map(instruments.map((i) => [i.id, i]));
 
-  return lines
+  const rows = lines
     .filter((line) => new Decimal(line.value).gt(0))
     .map((line) => {
       const ter = line.ter == null || line.ter === "" ? null : line.ter;
@@ -30,6 +31,7 @@ export function toTerRows(
         ter,
         annualCost:
           ter === null ? null : new Decimal(line.value).times(ter).toFixed(2),
+        costShare: null as string | null,
       };
     })
     .sort((a, b) => {
@@ -40,6 +42,19 @@ export function toTerRows(
       if (b.annualCost === null) return -1;
       return new Decimal(b.annualCost).comparedTo(a.annualCost);
     });
+  const total = rows.reduce(
+    (sum, row) => (row.annualCost === null ? sum : sum.plus(row.annualCost)),
+    new Decimal(0),
+  );
+  return total.isZero()
+    ? rows
+    : rows.map((row) => ({
+        ...row,
+        costShare:
+          row.annualCost === null
+            ? null
+            : new Decimal(row.annualCost).div(total).toFixed(6),
+      }));
 }
 
 export function terToPercentInput(ter: string | null | undefined): string {

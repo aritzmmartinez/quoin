@@ -33,7 +33,7 @@ describe("mapRow", () => {
       name: "Test ETF",
       type: "ETF",
       assetClass: "FUND",
-      thesis: "CORE",
+      thesis: null,
     });
     expect(result.event.type).toBe("BUY");
     if (result.event.type === "BUY") {

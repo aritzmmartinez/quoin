@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Instrument, PortfolioTarget } from "~/core/domain";
 
-import { toTargetRows, toTargetVersionRows } from "./target";
+import { realWeights, toTargetRows, toTargetVersionRows } from "./target";
 
 const instrument = (id: string, name: string): Instrument => ({
   id,
@@ -94,6 +94,7 @@ describe("toTargetVersionRows", () => {
     expect(toTargetVersionRows([older, plan], "v1")).toEqual([
       {
         id: "v1",
+        lines: "HELD 300\nKNOWN_NOT_HELD 75\nNEVER_BOUGHT 125",
         name: "Savings plan",
         activeFrom: "2026-01-01",
         note: null,
@@ -103,6 +104,7 @@ describe("toTargetVersionRows", () => {
       },
       {
         id: "v0",
+        lines: "HELD 250",
         name: "Savings plan",
         activeFrom: "2025-06-01",
         note: null,
@@ -111,5 +113,50 @@ describe("toTargetVersionRows", () => {
         isActive: false,
       },
     ]);
+  });
+});
+
+describe("realWeights", () => {
+  const line = (instrumentId: string, currentValue: string) => ({
+    instrumentId,
+    name: instrumentId,
+    type: "ETF" as const,
+    exposureKind: null,
+    currentValue,
+    targetWeight: "0.5",
+  });
+
+  it("weighs each line among the plan's and states the share outside it", () => {
+    expect(
+      realWeights({
+        defaultContribution: "100",
+        lines: [line("A", "600"), line("B", "200")],
+        unpriced: ["C"],
+        offPlan: [
+          {
+            instrumentId: "X",
+            name: "X",
+            type: "STOCK",
+            exposureKind: null,
+            value: "200",
+          },
+        ],
+      }),
+    ).toEqual({
+      byId: { A: "0.750000", B: "0.250000" },
+      offPlanShare: "0.200000",
+      offPlanCount: 1,
+    });
+  });
+
+  it("states no weight while nothing in the plan has a value", () => {
+    expect(
+      realWeights({
+        defaultContribution: "100",
+        lines: [line("A", "0")],
+        unpriced: [],
+        offPlan: [],
+      }),
+    ).toEqual({ byId: {}, offPlanShare: null, offPlanCount: 0 });
   });
 });

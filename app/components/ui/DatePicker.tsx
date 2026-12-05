@@ -11,7 +11,7 @@ const TRIGGER =
   "flex h-9 w-full items-center justify-between gap-2 rounded-full border bg-transparent px-4 text-left font-mono text-[13px] transition-colors";
 
 const PANEL =
-  "m-0 inset-auto w-fit max-w-[calc(100vw-32px)] rounded-[20px] border border-border bg-surface p-3 shadow-panel [&:popover-open]:flex [&:popover-open]:flex-col [&:popover-open]:gap-2";
+  "m-0 inset-auto w-fit max-w-[calc(100vw-32px)] rounded-[20px] border border-border bg-surface p-3 [&:popover-open]:flex [&:popover-open]:flex-col [&:popover-open]:gap-2";
 
 const NAV =
   "flex size-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-text";

@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Update the mobile app and every computer that syncs with this one together.** The sync format moves to version 2: a device on another version does not sync and asks for the side that is behind to be updated, so nothing is half read.
 - On its first start after the update, Quoin takes a new identity for the sync, once. Paired phones follow on their next sync, with nothing to pair again.
-- One migration adds a column to the ledger. The Docker image and `pnpm run db:deploy` back the ledger up before applying it.
+- Two migrations: one adds a column to the ledger, the other lets an instrument have no thesis. The Docker image and `pnpm run db:deploy` back the ledger up before applying them. Instruments keep the thesis they have.
 
 ### Redesign
 
@@ -36,11 +36,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tables: every table has the same row height, padding, column gap and hover, its headers line up with their columns, and figures are right-aligned with digits of equal width. A narrow window scrolls a table sideways instead of cutting its last column.
 - Instruments: the whole row opens the editor, from the keyboard too, and ends in an arrow that lights up on hover or focus. The editor gathers the price symbol, its source, closes and history in one section, the euro hedge is a switch that explains each state, and the footer stays in view.
 - Allocation, overlap: each pair shows its two funds on two lines and one line with the companies in common and the largest contributor, whose name is cleaned of share-class and currency tails. The matrix shows each pair once, shaded by its overlap, and a column header names its fund on hover.
-- Residence names start with a capital when they stand alone and stay in lower case inside a sentence.
+- Residence names start with a capital when they stand alone and stay in lower case inside a sentence, and a screen's subtitle always starts with one.
+- Switching between tabs slides the highlight to the new one.
+- No shadows: the menu, dialogs, menus, tooltips and notifications stand out by their border.
 - A tooltip opens in place, without showing for an instant in the corner.
 
 ### Added
 
+- An instrument can have no thesis. A new one arrives without one instead of as Core, the editor offers «Sin tesis», and Instruments filters by it. It is not counted as pending, and it travels through the sync.
+- Summary: the subtitle says when the phone last synced, and a pill says whether prices are up to date or of which day. Settings → Devices says how long ago each phone synced.
+- Movements: grouped by month with each month's net, filtered by type, broker and year, with the year's contributions, withdrawals, dividends and interest, and fees on top. Export downloads what is shown as a CSV file with English headers, amounts in euros and a decimal point, so any spreadsheet reads it the same way. An instrument's «Ver todos» opens Movements filtered to it.
+- Portfolio: grouped by category or not, filtered by category, with a search, the current price and each position's return; a tile with the return of what is priced.
+- Target: each line's real weight among the plan's lines, the share of the portfolio outside the plan, and «Partir de esta», which starts a new version from an old one.
+- TER cost: each fund's share of the yearly cost.
+- Instrument: a fund's TER and the size and date of its composition.
+- Allocation: the weight of each category, without looking inside funds.
+- Realized, tax view: the year's savings income split into interest, saveback and dividends.
+- Glossary: terms filed by topic (returns, costs, portfolio, tax), each with where you see it and a link there, and two new terms, the savings base and the repurchase rule.
+- Portfolio: a broker's CSV can be dropped on the import area at the foot of the page, which opens the import with it.
+- Settings: the concentration threshold dialog lists the positions it would flag as the threshold changes, and the title shows the version and the licence.
+- Pairing a phone: the dialog walks through the three steps, where to find pairing on the phone, scanning, and comparing the code.
 - A `compose.yaml` for Docker Compose: the web answers on localhost only, the sync port is published on every interface unless `QUOIN_SYNC_IP` sets one address, and backups go to `./backups` beside it.
 - Importing a fund's composition: the date can be confirmed or picked in the preview, and a picked date counts as read from the file. A file with no date is saved under today, unconfirmed, until a day is picked. The preview says when the composition is identical to the stored one and what saving it would change.
 - Importing a Trade Republic file again fills in the tax withheld on interest stored without it, and counts those rows as Corrected. The withholding reaches the other devices through the sync.
@@ -52,6 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Negative percentages carry the minus sign (−), as amounts already did.
 - When the ECB now publishes another rate for a day already stored, the notice the import showed also appears when checking or assigning a price symbol, downloading or rebuilding a history, in the wizard's price step and in Refresh prices.
 - A revoked phone no longer appears in Settings → Devices.
+- Deleting a version of the plan asks for confirmation first, and says when the version in force is the one being deleted.
 - **The sync format is version 2**, so that an operation replaced on one device is never lost on another that cannot read it. Quoin and the mobile app are updated together; a device on an older version asks to be updated (see Upgrading).
 - Quoin asks the ECB only for rates it may have published: nothing before 16:30 Frankfurt time, at weekends or on TARGET holidays, and after an answer still missing the day's rate, nothing again for that currency for 15 minutes. A phone sync that brings a foreign currency no longer waits on the ECB every time.
 

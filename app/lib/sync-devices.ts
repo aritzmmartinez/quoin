@@ -29,6 +29,15 @@ export function deviceViews(devices: readonly PairedDevice[]): DeviceView[] {
     }));
 }
 
+export function lastPhoneSync(devices: readonly PairedDevice[]): string | null {
+  let last: Date | null = null;
+  for (const device of devices) {
+    if (device.revokedAt !== null || device.lastSyncAt === null) continue;
+    if (last === null || device.lastSyncAt > last) last = device.lastSyncAt;
+  }
+  return last?.toISOString() ?? null;
+}
+
 export interface DevicesView {
   devices: DeviceView[];
   host: string | null;

@@ -12,7 +12,7 @@ export interface RealizedRow {
   year: number;
   instrumentId: string;
   name: string;
-  thesis: Thesis;
+  thesis: Thesis | null;
   quantity: string;
   price: string | null;
   grossAmount: string;
@@ -100,7 +100,7 @@ export function toRealizedRows(
     year: fiscalYearOf(sale.ts, zone),
     instrumentId: sale.instrumentId,
     name: byId.get(sale.instrumentId)?.name ?? sale.instrumentId,
-    thesis: byId.get(sale.instrumentId)?.thesis ?? "CORE",
+    thesis: byId.get(sale.instrumentId)?.thesis ?? null,
     quantity: sale.quantity,
     price: sale.price,
     grossAmount: sale.grossAmount,

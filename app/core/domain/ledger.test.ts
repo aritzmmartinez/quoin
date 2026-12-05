@@ -83,8 +83,8 @@ describe("thesis", () => {
     expect(thesisSchema.safeParse("TRADING").success).toBe(false);
   });
 
-  it("defaults an instrument to CORE rather than leaving it unset", () => {
-    expect(instrumentSchema.parse(baseInstrument).thesis).toBe("CORE");
+  it("leaves an instrument with no thesis until one is chosen", () => {
+    expect(instrumentSchema.parse(baseInstrument).thesis).toBeNull();
   });
 
   it("refuses an instrument carrying an unknown thesis", () => {

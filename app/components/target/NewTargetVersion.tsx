@@ -9,9 +9,15 @@ import { TargetForm, TargetSubmit } from "./TargetForm";
 export function NewTargetVersion({
   defaultLines,
   today,
+  label,
+  variant = "primary",
+  size,
 }: {
   defaultLines: string;
   today: string;
+  label?: string;
+  variant?: "primary" | "default";
+  size?: "sm";
 }) {
   const t = useCopy();
   const copy = t.target.form;
@@ -20,9 +26,13 @@ export function NewTargetVersion({
 
   return (
     <>
-      <Button variant="primary" onClick={() => dialog.current?.showModal()}>
-        <Icon.add size={16} />
-        {copy.title}
+      <Button
+        variant={variant}
+        size={size}
+        onClick={() => dialog.current?.showModal()}
+      >
+        {label === undefined && <Icon.add size={16} />}
+        {label ?? copy.title}
       </Button>
       <Modal
         ref={dialog}

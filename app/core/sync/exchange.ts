@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { thesisSchema } from "../domain";
+
 import { parseHlc } from "./hlc";
 
 export const SCHEMA_VERSION = 2;
@@ -66,7 +68,7 @@ export const instrumentRowSchema = z.object({
   terHlc: mark,
   hedgedToBase: z.boolean().default(false),
   hedgedToBaseHlc: mark,
-  thesis: z.string().default("CORE"),
+  thesis: thesisSchema.nullable().default(null),
   thesisHlc: mark,
 });
 export type InstrumentRow = z.infer<typeof instrumentRowSchema>;

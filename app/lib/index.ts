@@ -18,6 +18,8 @@ export * from "./locale";
 export * from "./ipc-sync";
 export * from "./sync-devices";
 export * from "./movements";
+export * from "./movement-filters";
+export * from "./glossary";
 export * from "./opportunity-cost";
 export * from "./pagination";
 export * from "./portfolio";

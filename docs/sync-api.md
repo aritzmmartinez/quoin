@@ -12,9 +12,9 @@ A side reads exactly one `schemaVersion` and refuses any other, older or newer: 
 no fallback to an earlier format. Version 2 adds `hlc` to every ledger row, the mark of a
 replacement. A version 1 reader would drop it and still move its seen marks past it, so a
 replacement would be lost without a word: that is why it is a new version and not an
-optional field. A thesis that may be null ("no thesis") joins version 2 before it is
-published, in the same release: version 2 is not final until then, and no release
-writes it before that one.
+optional field. Version 2 also carries an instrument's `thesis` as `CORE`,
+`CONVICTION`, `TACTICAL` or `null` ("no thesis"; an omitted key is `null`), and a file
+with any other value is `invalid`.
 
 | Computer | Phone   | What happens                                                                                                                               |
 | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------ |

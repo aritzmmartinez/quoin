@@ -3,7 +3,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import Database from "better-sqlite3";
 
-import { portfolioTargetSchema } from "~/core/domain";
+import { portfolioTargetSchema, thesisSchema } from "~/core/domain";
 import {
   INSTRUMENT_FIELDS,
   TARGET_ENTITY,
@@ -299,7 +299,7 @@ class SqliteSyncTx implements SyncTx {
           terHlc: text(row.terHlc),
           hedgedToBase: flag(row.hedgedToBase),
           hedgedToBaseHlc: text(row.hedgedToBaseHlc),
-          thesis: String(row.thesis),
+          thesis: thesisSchema.nullable().parse(row.thesis),
           thesisHlc: text(row.thesisHlc),
         }),
       ),
@@ -397,7 +397,7 @@ class SqliteSyncTx implements SyncTx {
         exposureLeafId: text(current.exposureLeafId),
         ter: text(current.ter),
         hedgedToBase: flag(current.hedgedToBase),
-        thesis: String(current.thesis),
+        thesis: text(current.thesis),
         ...patch,
       });
       const columns = Object.keys(patch);

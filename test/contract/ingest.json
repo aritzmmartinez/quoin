@@ -81,7 +81,7 @@
             "name": "Test Fund",
             "type": "ETF",
             "assetClass": "FUND",
-            "thesis": "CORE"
+            "thesis": null
           }
         ],
         "events": [
@@ -136,14 +136,14 @@
             "name": "Test Fund",
             "type": "ETF",
             "assetClass": "FUND",
-            "thesis": "CORE"
+            "thesis": null
           },
           {
             "id": "XS00TEST0002",
             "name": "Test Stock",
             "type": "STOCK",
             "assetClass": "STOCK",
-            "thesis": "CORE"
+            "thesis": null
           }
         ],
         "events": [
@@ -323,7 +323,7 @@
             "name": "Test Fund",
             "type": "ETF",
             "assetClass": "FUND",
-            "thesis": "CORE"
+            "thesis": null
           }
         ],
         "events": [
@@ -528,7 +528,7 @@
             "name": "Test Fund",
             "type": "ETF",
             "assetClass": "FUND",
-            "thesis": "CORE"
+            "thesis": null
           }
         ],
         "events": [
@@ -598,7 +598,7 @@
             "name": "Test Fund",
             "type": "ETF",
             "assetClass": "FUND",
-            "thesis": "CORE"
+            "thesis": null
           }
         ],
         "events": [
@@ -668,7 +668,7 @@
             "name": "Test Fund",
             "type": "ETF",
             "assetClass": "FUND",
-            "thesis": "CORE"
+            "thesis": null
           }
         ],
         "events": [
@@ -742,7 +742,7 @@
             "name": "Test Fund",
             "type": "ETF",
             "assetClass": "FUND",
-            "thesis": "CORE"
+            "thesis": null
           }
         ],
         "events": [
@@ -856,7 +856,7 @@
             "name": "Test Fund",
             "type": "ETF",
             "assetClass": "FUND",
-            "thesis": "CORE"
+            "thesis": null
           }
         ],
         "events": [
@@ -1132,7 +1132,7 @@
             "name": "Test US Stock",
             "type": "STOCK",
             "assetClass": "STOCK",
-            "thesis": "CORE"
+            "thesis": null
           }
         ],
         "events": [
@@ -1260,7 +1260,7 @@
             "name": "Test Fund",
             "type": "ETF",
             "assetClass": "FUND",
-            "thesis": "CORE"
+            "thesis": null
           }
         ],
         "events": [
@@ -1387,7 +1387,7 @@
             "name": "TESTCOIN",
             "type": "CRYPTO",
             "assetClass": "crypto",
-            "thesis": "CORE"
+            "thesis": null
           }
         ],
         "events": [
@@ -1495,14 +1495,14 @@
             "name": "TESTCOIN",
             "type": "CRYPTO",
             "assetClass": "crypto",
-            "thesis": "CORE"
+            "thesis": null
           },
           {
             "id": "TESTTOKEN",
             "name": "TESTTOKEN",
             "type": "CRYPTO",
             "assetClass": "crypto",
-            "thesis": "CORE"
+            "thesis": null
           }
         ],
         "events": [
@@ -1633,14 +1633,14 @@
             "name": "TESTCOIN",
             "type": "CRYPTO",
             "assetClass": "crypto",
-            "thesis": "CORE"
+            "thesis": null
           },
           {
             "id": "TESTTOKEN",
             "name": "TESTTOKEN",
             "type": "CRYPTO",
             "assetClass": "crypto",
-            "thesis": "CORE"
+            "thesis": null
           }
         ],
         "events": [

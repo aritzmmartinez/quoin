@@ -23,7 +23,7 @@ export interface TopPositionRow {
   name: string;
   type: InstrumentType;
   exposureKind: ExposureKind | null;
-  thesis: Thesis;
+  thesis: Thesis | null;
   marketValue: string;
   weight: string;
   unrealizedPnLPct: string | null;
