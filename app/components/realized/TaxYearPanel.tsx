@@ -283,6 +283,9 @@ export function TaxYearPanel({
                         )}
                       </p>
                     )}
+                  {view.costUpdate?.source && (
+                    <p>{copy.summary.costUpdate(view.costUpdate.source)}</p>
+                  )}
                   <p>{copy.summary.withheldNote}</p>
                   <p>
                     {view.scale
@@ -312,6 +315,11 @@ export function TaxYearPanel({
               </span>
             }
           >
+            {view.sales.length > 0 && view.costUpdate?.source === null && (
+              <p className="text-[13px] leading-relaxed text-body">
+                {copy.summary.costUpdateMissing(view.year)}
+              </p>
+            )}
             {view.sales.length === 0 ? (
               <div className="flex flex-col gap-1.5 py-6">
                 <div className="text-[15px]">{copy.empty.title}</div>

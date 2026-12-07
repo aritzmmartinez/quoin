@@ -3,6 +3,8 @@ export const TAX_SALE_GRID =
 export const TAX_SALE_MIN_WIDTH = "min-w-[904px]";
 
 export const TAX_LOT_GRID = "grid-cols-[120px_100px_1fr]";
+
+export const TAX_LOT_COEFFICIENT_GRID = "grid-cols-[120px_100px_1fr_100px]";
 export const TAX_RECIPIENT_GRID = "grid-cols-[120px_100px_1fr]";
 export const TAX_BREAKDOWN_GRID = "grid-cols-[minmax(0,320px)_120px]";
 export const TAX_DEFERRED_GRID =

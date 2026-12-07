@@ -1231,9 +1231,12 @@ manual aliasing was abandoned — 726 confirmations is not a system.
 
 ## Fiscal
 
-Two territories, chosen by the residence: the **Bizkaia foral regime** (NF 13/2013) and
-**régimen común** (Ley 35/2006, LIRPF), which covers the peninsula, the Balearic Islands,
-Ceuta, Melilla and, in its own zone, the Canary Islands. There is no autonomous community:
+Five territories, chosen by the residence: the Basque foral regimes of **Bizkaia** (NF
+13/2013), **Gipuzkoa** (NF 3/2014) and **Álava** (NF 33/2013), the **Navarra** foral regime
+(DFLeg 4/2008) and **régimen común** (Ley 35/2006, LIRPF), which covers the peninsula, the
+Balearic Islands, Ceuta, Melilla and, in its own zone, the Canary Islands. Gipuzkoa and
+Álava are Bizkaia with their own citations; Navarra crosses its pools at 25% like común and
+has no repurchase rule for crypto, no dividend exemption and no coefficients. There is no autonomous community:
 the savings scale does not depend on one. Every rule, citation and text that differs
 between them comes from `TerritoryRules` (`citations` for what the screens and
 `tax:explain` cite) or from a `Record<Territory, …>` in the copy, never from an
@@ -1249,6 +1252,19 @@ between them comes from `TerritoryRules` (`citations` for what the screens and
   (art. 37.1.h, V0999-18). No dividend exemption. The Ceuta and Melilla deduction (art.
   68.4) is not calculated, and Settings says so.
 
+- **Updating coefficients (art. 45.2 of the Basque norms) multiply each lot's cost in
+  `walkFifo`**, gross plus fees, by the table of the sale's fiscal year at the lot's fiscal
+  year, never rounded. They apply at a loss too, to crypto, to in-kind units and to swaps,
+  and the repurchase rule reads the updated result: a deferred loss is computed once, at the
+  sale, and integrates as it was. The earliest year in a table covers the years before it,
+  and a purchase on 31 December 1994 takes 1995's. A sale year with no table is computed
+  with no coefficient and named (`CostUpdate.source` null), never with another year's table.
+  Tables are on file for sales from 2021, so only a sale before 2021 is computed without
+  one, and its loss, carried four years, no longer reaches 2025.
+  **Each December, add the next year's sales tables for `bizkaia`, `gipuzkoa` and `alava`**,
+  each with its own decree, even when they agree, before the January release and beside
+  the scales. Until a year's table is on file, a sale in that year is computed with no
+  coefficient and the tax view says so.
 - **Never cite an NF 13/2013 article number without a verifiable source for it.** Two
   were fabricated during initial development (`Art. 47.2` for the wash-sale rule,
   `Art. 71` for carryforward — both plausible chapter-adjacent numbers, both wrong; correct are
@@ -1336,8 +1352,8 @@ between them comes from `TerritoryRules` (`citations` for what the screens and
   payment on 1 January belongs to the year before. A rule of the tax calculation, by
   `source` (`TRADE_REPUBLIC_SOURCE`); the stored `ts` is never moved. The current year's
   income block says so.
-- **Dividends are exempt up to `dividendExemption.limit` a year** (1500 €, Art. 9.24 NF
-  13/2013; none in régimen común since 2015), gross in euros, before the income pool.
+- **Dividends are exempt up to `dividendExemption.limit` a year** (1500 €, Art. 9.24 of the
+  three Basque norms; none in Navarra, nor in régimen común since 2015), gross in euros, before the income pool.
   Never an ETF's (`isCollectiveInvestment`: Trade Republic stores funds as ETF), nor an
   instrument missing from the list. Their withholdings still count: they pay on account.
   **Known limitation:** the exemption does not reach shares bought in the two months

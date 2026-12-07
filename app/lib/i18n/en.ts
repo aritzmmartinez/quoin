@@ -220,6 +220,9 @@ export const en: Copy = {
         label: "Tax residence",
         options: {
           bizkaia: "Foral regime, NF 13/2013",
+          gipuzkoa: "Foral regime, NF 3/2014",
+          alava: "Foral regime, NF 33/2013",
+          navarra: "Foral regime, DFLeg 4/2008",
           comun: "Mainland, Balearic Islands, Ceuta and Melilla",
           canarias: "Canary Islands, Canary time",
         } satisfies Record<Residence, string>,
@@ -582,6 +585,15 @@ export const en: Copy = {
           "If you buy back what you sold at a loss shortly before or after the sale, that loss is deferred.",
         detail:
           "Selling at a loss and buying the same security, or a homogeneous one, within a period around the sale keeps that loss from being offset yet. It is not lost: it is deferred in proportion to what was bought back and stays on the units that acted as the repurchase, until they are sold with no new repurchase. The period and which assets it reaches depend on your territory and the kind of asset; the tax view in Realized applies the rule sale by sale and shows what is still pending.",
+        topic: "tax",
+        where: ["tax"],
+      },
+      {
+        term: "Updating coefficient",
+        short:
+          "In Bizkaia, Gipuzkoa and Álava, the cost of what you sell is updated for the year you bought it.",
+        detail:
+          "Every year each Diputación approves a table that multiplies the acquisition cost (price plus purchase costs) by a coefficient for the year of purchase. What was bought years ago costs, for tax, somewhat more than you paid, and the gain shrinks; if the sale is at a loss, the loss grows. The tax view in Realized shows, for each sale, the cost before and after the update and each lot's coefficient. If Quoin has no table for the year of the sale, the cost is not updated and it says so. Navarre and the common regime have no coefficients. It has nothing to do with the nominal and real switch.",
         topic: "tax",
         where: ["tax"],
       },
@@ -1740,7 +1752,13 @@ export const en: Copy = {
       about: "About the tax basis",
       intro: {
         bizkaia:
-          "The same sales, on a FIFO basis instead of AVCO, which is what the Bizkaia foral tax return (NF 13/2013) requires and not what the Sales tab uses. A loss with a repurchase in the two months before or after is deferred under Art. 43 (letter g for homogeneous securities and, for transmissions from 1 January 2025, letter i for crypto assets of the same type), in the proportion repurchased, and computes when the repurchased units are transmitted. Offsetting against earlier years follows Art. 66. The repurchase arithmetic follows the DGT rulings V1403-21, V1117-21 and V3282-18 on the parallel state rule, which do not bind the Hacienda Foral.",
+          "The same sales, on a FIFO basis instead of AVCO, which is what the Bizkaia foral tax return (NF 13/2013) requires and not what the Sales tab uses. Each lot's acquisition cost is updated with the coefficients of art. 45.2 for its year of purchase, also when the result is a loss. A loss with a repurchase in the two months before or after is deferred under Art. 43 (letter g for homogeneous securities and, for transmissions from 1 January 2025, letter i for crypto assets of the same type), in the proportion repurchased, and computes when the repurchased units are transmitted. Offsetting against earlier years follows Art. 66. The repurchase arithmetic follows the DGT rulings V1403-21, V1117-21 and V3282-18 on the parallel state rule, which do not bind the Hacienda Foral.",
+        gipuzkoa:
+          "The same sales, on a FIFO basis instead of AVCO, which is what the Gipuzkoa foral tax return (NF 3/2014) requires and not what the Sales tab uses. Each lot's acquisition cost is updated with the coefficients of art. 45.2 for its year of purchase, also when the result is a loss. A loss with a repurchase in the two months before or after is deferred under Art. 43 (letter g for homogeneous securities and, for transmissions from 1 January 2025, letter i for crypto assets of the same type), in the proportion repurchased, and computes when the repurchased units are transmitted. Offsetting against earlier years follows Art. 66. The repurchase arithmetic is the one Quoin applies in the other territories, taken from DGT rulings on the parallel state rule, which do not bind the Hacienda Foral.",
+        alava:
+          "The same sales, on a FIFO basis instead of AVCO, which is what the Álava foral tax return (NF 33/2013) requires and not what the Sales tab uses. Each lot's acquisition cost is updated with the coefficients of art. 45.2 for its year of purchase, also when the result is a loss. A loss with a repurchase in the two months before or after is deferred under Art. 43 (letter g for homogeneous securities and, for transmissions from 1 January 2025, letter i for crypto assets of the same type), in the proportion repurchased, and computes when the repurchased units are transmitted. Offsetting against earlier years follows Art. 66. The repurchase arithmetic is the one Quoin applies in the other territories, taken from DGT rulings on the parallel state rule, which do not bind the Hacienda Foral.",
+        navarra:
+          "The same sales, on a FIFO basis instead of AVCO, which is what Navarre's income tax requires for homogeneous securities (DFLeg 4/2008, art. 43.2) and not what the Sales tab uses. A loss on a stock or ETF with a repurchase in the two months before or after does not compute under art. 39.6.f, in the proportion repurchased, and computes when the repurchased units are transmitted. Unlisted securities have one year (art. 39.6.g), and Quoin does not know which market each security trades on. Navarre's law does not mention crypto: Quoin applies FIFO per asset, and its loss counts in full because the repurchase rule speaks only of securities. Swaps are valued at the greater of the two values (art. 43.1.h). Navarre has no updating coefficients. Offsetting between the pools and against earlier years follows art. 54. The repurchase arithmetic is the one Quoin applies in the other territories, taken from DGT rulings on the parallel state rule.",
         comun:
           "The same sales, on a FIFO basis instead of AVCO, which is what income tax (Ley 35/2006) requires and not what the Sales tab uses. For crypto, it is FIFO per asset (DGT V1604-18 and V0975-22). A loss on a stock or ETF with a repurchase in the two months before or after does not compute under art. 33.5.f, in the proportion repurchased, and computes when the repurchased units are transmitted. That is the rule for securities admitted to trading on a regulated EEA market or an equivalent one (the US included, DGT V0778-25). Those not admitted have one year (art. 33.5.g), and Quoin does not know which market each security trades on. Crypto has no repurchase rule: its loss counts in full. Swaps are valued at the greater of the two values (art. 37.1.h, DGT V0999-18). Offsetting between the pools and against earlier years follows art. 49. The repurchase arithmetic follows the DGT rulings V1403-21, V1117-21 and V3282-18.",
       } satisfies Record<Territory, string>,
@@ -1753,6 +1771,12 @@ export const en: Copy = {
         pools: {
           bizkaia:
             "Income from movable capital and capital gains and losses compensate only within their own pool (Art. 66.1): the base is the sum of the positive balances.",
+          gipuzkoa:
+            "Income from movable capital and capital gains and losses compensate only within their own pool (Art. 66): the base is the sum of the positive balances.",
+          alava:
+            "Income from movable capital and capital gains and losses compensate only within their own pool (Art. 66): the base is the sum of the positive balances.",
+          navarra:
+            "Income from movable capital and capital gains and losses are each integrated in their own pool. One pool's negative balance offsets the other's positive one up to 25% of it, and so do earlier years' pending losses its own pool does not absorb, within the same 25% for the whole year (art. 54.2 and 54.3): the base is the sum of the positive balances.",
           comun:
             "Income from movable capital and capital gains and losses are each integrated in their own pool. One pool's negative balance offsets the other's positive one up to 25% of it, and so do earlier years' pending losses its own pool does not absorb, within the same 25% for the whole year (art. 49): the base is the sum of the positive balances.",
         } satisfies Record<Territory, string>,
@@ -1777,7 +1801,13 @@ export const en: Copy = {
         howTitle: "How it is calculated",
         how: {
           bizkaia:
-            "FIFO per asset, a two-month repurchase rule (Art. 43) and two pools that never cross (Art. 66): an estimate, not your return.",
+            "FIFO per asset with updating coefficients (art. 45.2), a two-month repurchase rule (Art. 43) and two pools that never cross (Art. 66): an estimate, not your return.",
+          gipuzkoa:
+            "FIFO per asset with updating coefficients (art. 45.2), a two-month repurchase rule (Art. 43) and two pools that never cross (Art. 66): an estimate, not your return.",
+          alava:
+            "FIFO per asset with updating coefficients (art. 45.2), a two-month repurchase rule (Art. 43) and two pools that never cross (Art. 66): an estimate, not your return.",
+          navarra:
+            "FIFO per asset, a two-month repurchase rule (art. 39.6.f) and two pools that cross up to 25% (art. 54.2): an estimate, not your return.",
           comun:
             "FIFO per asset, a two-month repurchase rule (art. 33.5.f) and two pools that cross up to 25% (art. 49): an estimate, not your return.",
         } satisfies Record<Territory, string>,
@@ -1786,6 +1816,10 @@ export const en: Copy = {
           `The ${territory} scale in force since ${year} applies. If a new one is approved for this year, the tax will change.`,
         noScale:
           "No tax scale on file for this year. The tax cannot be computed.",
+        costUpdate: (source: string): string =>
+          `Acquisition cost updated with the coefficients of art. 45.2: ${source}.`,
+        costUpdateMissing: (year: number): string =>
+          `Quoin has no table of updating coefficients for sales in ${year}: the acquisition cost is not updated. If the Diputación has already published it, update Quoin.`,
       },
       net: {
         own: "Own result of the year's sales",
@@ -1816,7 +1850,11 @@ export const en: Copy = {
         acquiredAt: "Acquired",
         quantity: "Units",
         unitCost: "Unit cost",
+        coefficient: "Coefficient",
       },
+      historicalCost: "Cost not updated",
+      updatedCost: "Updated cost",
+      noCoefficient: "No table",
       washSaleReason: (
         source: string,
         repurchased: string,
@@ -1834,6 +1872,12 @@ export const en: Copy = {
       unlistedReason: {
         bizkaia: (date: string): string =>
           `Crypto sold before 2025: the repurchase rule for crypto assets (Art. 43.i) governs transmissions from 1 January 2025, so the loss counts in full. There is a new purchase on ${date}, and some doctrine would apply the one-year repurchase rule. This is unsettled and changes no figures.`,
+        gipuzkoa: (date: string): string =>
+          `Crypto sold before 2025: the repurchase rule for crypto assets (Art. 43.i) governs transmissions from 1 January 2025, so the loss counts in full. There is a new purchase on ${date}, and some doctrine would apply the one-year repurchase rule. This is unsettled and changes no figures.`,
+        alava: (date: string): string =>
+          `Crypto sold before 2025: the repurchase rule for crypto assets (Art. 43.i) governs transmissions from 1 January 2025, so the loss counts in full. There is a new purchase on ${date}, and some doctrine would apply the one-year repurchase rule. This is unsettled and changes no figures.`,
+        navarra: (date: string): string =>
+          `Crypto sold at a loss and bought again on ${date}. In Navarre the repurchase rule (art. 39.6) speaks only of securities, and no criterion for crypto assets has been published. Quoin does not defer the loss: it counts in full.`,
         comun: (date: string): string =>
           `Crypto sold at a loss and bought again on ${date}. The common regime has no specific repurchase rule for crypto assets. Art. 33.5.e (repurchase of the same asset within the following year) could apply, but the DGT has not settled it. Quoin does not defer the loss: it counts in full.`,
       } satisfies Record<Territory, (date: string) => string>,
@@ -1897,6 +1941,12 @@ export const en: Copy = {
         body: {
           bizkaia:
             "Interest and dividends paid in cash, and Trade Republic's saveback, which the broker declares as account income. Gross amounts. They compensate only among themselves, and a negative balance is carried to the following years (Art. 66.1.a).",
+          gipuzkoa:
+            "Interest and dividends paid in cash, and Trade Republic's saveback, which the broker declares as account income. Gross amounts. They compensate only among themselves, and a negative balance is carried to the following years (Art. 66).",
+          alava:
+            "Interest and dividends paid in cash, and Trade Republic's saveback, which the broker declares as account income. Gross amounts. They compensate only among themselves, and a negative balance is carried to the following years (Art. 66).",
+          navarra:
+            "Interest and dividends paid in cash, and Trade Republic's saveback, which the broker declares as account income. Gross amounts. A negative balance offsets capital gains up to 25% of their positive balance, and what is left is carried to the following years (art. 54.2 and 54.3).",
           comun:
             "Interest and dividends paid in cash, and Trade Republic's saveback, which the broker declares as account income. Gross amounts. A negative balance offsets capital gains up to 25% of their positive balance, and what is left is carried to the following years (art. 49.1.a).",
         } satisfies Record<Territory, string>,
@@ -2176,11 +2226,17 @@ export const en: Copy = {
     exposureKindFallback: "Unclassified",
     residence: {
       bizkaia: "Bizkaia",
+      gipuzkoa: "Gipuzkoa",
+      alava: "Álava",
+      navarra: "Navarre",
       comun: "Common regime",
       canarias: "Common regime · Canary Islands",
     } satisfies Record<Residence, string>,
     residenceInline: {
       bizkaia: "Bizkaia",
+      gipuzkoa: "Gipuzkoa",
+      alava: "Álava",
+      navarra: "Navarre",
       comun: "common regime",
       canarias: "common regime · Canary Islands",
     } satisfies Record<Residence, string>,

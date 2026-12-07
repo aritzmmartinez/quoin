@@ -14,6 +14,7 @@ import {
   carryforwardPools,
   computeSavingsQuota,
   computeTaxHistory,
+  costUpdateFor,
   gainsNetOf,
   getTaxScale,
   incomeYearOf,
@@ -24,6 +25,7 @@ import {
   territoryRules,
   withholdingsOf,
   type DividendExemption,
+  type CostUpdate,
   type PoolStep,
   type Withholdings,
   type RealizedGainDetail,
@@ -165,6 +167,7 @@ export interface TaxLotRow {
   acquiredAt: string;
   quantity: string;
   unitCost: string;
+  coefficient: string | null;
 }
 
 export interface TaxRecipientRow {
@@ -196,7 +199,9 @@ export interface TaxSaleRow {
   quantity: string;
   grossAmount: string;
   fees: string;
+  historicalCostBasis: string;
   costBasis: string;
+  costUpdate: CostUpdate | null;
   realizedPnL: string;
   computablePnL: string;
   nonComputable: string;
@@ -367,6 +372,8 @@ export interface TaxYearView {
   /** The year the applied scale starts in; earlier than `year` when no newer one is on file. */
   scaleYear: number | null;
   quota: string | null;
+  /** The year's coefficient table, null where the territory has none. */
+  costUpdate: CostUpdate | null;
   withholdings: Withholdings;
   inKindIncome: TaxInKindIncome;
 }
@@ -478,6 +485,7 @@ export function buildTaxYearView(
     scale: scale ? { source: scale.source, brackets: scale.brackets } : null,
     scaleYear: scale?.year ?? null,
     quota,
+    costUpdate: costUpdateFor(result.territory, year),
     withholdings: withholdingsOf(events, year, jurisdiction.zone),
     inKindIncome: inKindIncomeOf(events, year, jurisdiction.zone),
   };
@@ -507,7 +515,9 @@ function toSaleRow(
     quantity: gain.quantity,
     grossAmount: gain.grossAmount,
     fees: gain.fees,
+    historicalCostBasis: gain.historicalCostBasis,
     costBasis: gain.costBasis,
+    costUpdate: gain.costUpdate,
     realizedPnL: gain.realizedPnL,
     computablePnL: gain.computablePnL,
     nonComputable: gain.nonComputable,
@@ -540,6 +550,7 @@ function toSaleRow(
       acquiredAt: lot.acquiredAt.toISOString(),
       quantity: lot.quantity,
       unitCost: lot.unitCost,
+      coefficient: lot.coefficient,
     })),
   };
 }

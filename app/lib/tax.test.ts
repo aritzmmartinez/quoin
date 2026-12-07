@@ -503,8 +503,30 @@ describe("buildTaxYearView", () => {
       },
     ]);
     expect(view.integratedSum).toBe("-300.00");
-    expect(view.computableNet).toBe("-250");
+    expect(view.computableNet).toBe("-265"); // +35 on a cost of 750 × 1.020, then the -300 as it was computed
     expect(view.pending).toEqual([]);
+  });
+
+  it("shows each sale's cost before and after the coefficients, and the year's table", () => {
+    const events = [
+      trade("BUY", "X", "10", "750", { ts: "2025-07-01" }),
+      trade("SELL", "X", "10", "800", { ts: "2026-06-01" }),
+    ];
+    const at = (year: number) =>
+      buildTaxYearView(
+        events,
+        instruments,
+        year,
+        BIZKAIA,
+        today(MADRID, new Date()),
+      );
+
+    const sale = at(2026).sales[0]!;
+    expect(sale.historicalCostBasis).toBe("750");
+    expect(sale.costBasis).toBe("765");
+    expect(sale.lots.map((l) => l.coefficient)).toEqual(["1.020"]);
+    expect(at(2026).costUpdate?.source).toMatch(/^DF 115\/2025 de Bizkaia/);
+    expect(at(2027).costUpdate).toEqual({ saleYear: 2027, source: null });
   });
 
   it("keeps crypto sold before 2025 outside the rule, from Instrument.type, with a notice", () => {
