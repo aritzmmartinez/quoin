@@ -26,7 +26,8 @@ An open-source portfolio tracker: allocation analysis, true look-through exposur
 
 Quoin tracks a buy-and-hold portfolio (broad-index ETFs plus a few single
 names): allocation analysis, true look-through exposure, and support for
-Spanish income tax, the Bizkaia foral regime and régimen común, that
+Spanish income tax, the foral regimes of Bizkaia, Gipuzkoa, Álava and Navarre and
+régimen común, that
 off-the-shelf trackers ignore. It's not built for trading. It's built to understand a portfolio, and it doubles as a
 learning project.
 
@@ -37,15 +38,16 @@ learning project.
 > canonical identity, not by name, so a holding counts once whether you bought
 > it directly or it arrived inside an index. Returns are time-weighted and
 > money-weighted, adjustable to today's purchasing power. Realised gains follow
-> the tax residence's rules, Bizkaia _foral_ or régimen común (FIFO, wash-sale rule, loss
-> carryforward, the savings base and its quota), as a separate projection from the
+> the tax residence's rules, _foral_ (Bizkaia, Gipuzkoa, Álava, Navarre) or régimen común
+> (FIFO, updating coefficients, wash-sale rule, loss carryforward, the savings base and its quota), as a separate projection from the
 > portfolio's average-cost view.
 
 ## Why
 
 Existing trackers do charts and dividends well, but none of them:
 
-- model **Spanish IRPF, foral (Bizkaia) and común** — FIFO by lot, the short-term
+- model **Spanish IRPF, foral (Bizkaia, Gipuzkoa, Álava, Navarre) and común** — FIFO by lot,
+  the Basque updating coefficients, the short-term
   repurchase exclusion, four-year loss carryforward, the savings base with its two pools —
   as a projection kept separate from the portfolio's average-cost view;
 - compute **true look-through exposure** — your real single-name weight counting holdings
@@ -112,8 +114,8 @@ A `.env` file beside `compose.yaml` changes what it sets up without editing it:
   needed in Docker: the image listens on every interface inside the container, and the
   published ports decide what reaches it.
 - **Choose your tax residence** in **Settings → Tax** before you import, if it is not
-  Bizkaia: Bizkaia, Régimen común (mainland, Balearic Islands, Ceuta and Melilla) or
-  Canarias. It decides the tax rules and the zone every day and fiscal year is read in, and
+  Bizkaia: Bizkaia, Gipuzkoa, Álava, Navarra, Régimen común (mainland, Balearic Islands,
+  Ceuta and Melilla) or Canarias. It decides the tax rules and the zone every day and fiscal year is read in, and
   changing it later recalculates nothing already stored.
 
 Everything else runs from the app's screens. Apart from `db-backup`, the CLI commands

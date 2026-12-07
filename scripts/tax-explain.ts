@@ -10,6 +10,7 @@ import {
 import { dayOf, toIsoDate, today } from "~/core/calendar";
 import {
   computeTaxHistory,
+  costUpdateFor,
   taxYearOf,
   territoryRules,
   type Jurisdiction,
@@ -58,6 +59,11 @@ function printSale(gain: RealizedGainDetail, names: Map<string, string>): void {
       `  gross ${eur(gain.grossAmount)}  fees ${eur(gain.fees)}  cost ${eur(gain.costBasis)}` +
       `  pnl ${eur(gain.realizedPnL)}  ${name}${flag}`,
   );
+  if (gain.costUpdate?.source) {
+    console.log(
+      `      cost before coefficients ${eur(gain.historicalCostBasis)}  updated ${eur(gain.costBasis)}`,
+    );
+  }
 
   const openUntil = windowOpenUntil(gain, TODAY);
   if (openUntil) {
@@ -98,7 +104,8 @@ function printSale(gain: RealizedGainDetail, names: Map<string, string>): void {
   for (const lot of gain.lots) {
     console.log(
       `      lot ${lot.buyEventId.padEnd(14)} acquired ${day(lot.acquiredAt)}` +
-        `  qty ${lot.quantity.padStart(12)}  unit cost ${new Decimal(lot.unitCost).toFixed(4).padStart(10)}`,
+        `  qty ${lot.quantity.padStart(12)}  unit cost ${new Decimal(lot.unitCost).toFixed(4).padStart(10)}` +
+        (lot.coefficient === null ? "" : `  coefficient ${lot.coefficient}`),
     );
   }
 }
@@ -143,6 +150,15 @@ async function main(): Promise<void> {
   const result = taxYearOf(history, YEAR);
 
   console.log(`Fiscal year ${result.year} — territory: ${result.territory}\n`);
+
+  const costUpdate = costUpdateFor(result.territory, YEAR);
+  if (costUpdate) {
+    console.log(
+      costUpdate.source
+        ? `Updating coefficients: ${costUpdate.source}\n`
+        : `! No table of updating coefficients for sales in ${YEAR}: costs are not updated. Update Quoin.\n`,
+    );
+  }
 
   if (result.gains.length === 0) {
     console.log("No sales fell in this fiscal year.");

@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Update the mobile app and every computer that syncs with this one together.** The sync format moves to version 2: a device on another version does not sync and asks for the side that is behind to be updated, so nothing is half read.
 - On its first start after the update, Quoin takes a new identity for the sync, once. Paired phones follow on their next sync, with nothing to pair again.
+- In Bizkaia the tax figures change: the cost of what was bought in earlier years is now updated with the coefficients, so the gain on those purchases falls and a loss on them grows.
+- Choose Gipuzkoa, Álava or Navarra as the residence only once the phone and every computer that syncs are on this version: an earlier one keeps the residence it receives but cannot read it, and asks to be updated.
 - Two migrations: one adds a column to the ledger, the other lets an instrument have no thesis. The Docker image and `pnpm run db:deploy` back the ledger up before applying them. Instruments keep the thesis they have.
 
 ### Redesign
@@ -43,6 +45,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Three more tax residences: Gipuzkoa and Álava, with the rules of Bizkaia and their own norms, and Navarra, whose two savings pools cross up to 25%, with no repurchase rule for crypto and no dividend exemption. Each brings its savings scale and citations.
+- Realized, tax view: in Bizkaia, Gipuzkoa and Álava each lot's acquisition cost is updated with the coefficients approved for the year of the sale, by its year of purchase, for sales from 2021 on. A sale shows its cost before and after the update and each lot's coefficient; a year with no table on file is computed without it, and the screen says so. The glossary explains the updating coefficient.
 - An instrument can have no thesis. A new one arrives without one instead of as Core, the editor offers «Sin tesis», and Instruments filters by it. It is not counted as pending, and it travels through the sync.
 - Summary: the subtitle says when the phone last synced, and a pill says whether prices are up to date or of which day. Settings → Devices says how long ago each phone synced.
 - Movements: grouped by month with each month's net, filtered by type, broker and year, with the year's contributions, withdrawals, dividends and interest, and fees on top. Export downloads what is shown as a CSV file with English headers, amounts in euros and a decimal point, so any spreadsheet reads it the same way. An instrument's «Ver todos» opens Movements filtered to it.
@@ -63,6 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Bizkaia's tax figures change: a lot bought in an earlier year now has its cost updated, so its gain is smaller, or its loss larger, than before.
 - The Docker image is smaller: about 563 MiB, down from 624 MiB in 0.17.0.
 - Negative percentages carry the minus sign (−), as amounts already did.
 - When the ECB now publishes another rate for a day already stored, the notice the import showed also appears when checking or assigning a price symbol, downloading or rebuilding a history, in the wizard's price step and in Refresh prices.

@@ -21,6 +21,7 @@ import {
 import { DeferredAmount } from "./DeferredAmount";
 import {
   TAX_BREAKDOWN_GRID,
+  TAX_LOT_COEFFICIENT_GRID,
   TAX_LOT_GRID,
   TAX_RECIPIENT_GRID,
   TAX_SALE_GRID,
@@ -49,6 +50,8 @@ export function TaxSaleItem({
   const copy = t.realized.fiscal;
   const washSale = sale.washSale;
   const material = washSale !== null && !sale.deferralMinor;
+  const updates = sale.costUpdate !== null;
+  const lotGrid = updates ? TAX_LOT_COEFFICIENT_GRID : TAX_LOT_GRID;
 
   return (
     <li className={TABLE_DIVIDER}>
@@ -138,18 +141,40 @@ export function TaxSaleItem({
         <div className="mb-3 rounded-[18px] bg-surface-2 px-gutter py-4">
           {washSale && <WashSaleBreakdown sale={sale} washSale={washSale} />}
 
+          {updates && (
+            <div className="mb-4">
+              {(
+                [
+                  [copy.historicalCost, sale.historicalCostBasis],
+                  [copy.updatedCost, sale.costBasis],
+                ] as const
+              ).map(([label, value]) => (
+                <div
+                  key={label}
+                  className={`grid ${TAX_BREAKDOWN_GRID} gap-2 py-0.5 text-[12px]`}
+                >
+                  <span className="text-muted">{label}</span>
+                  <span className={`${TABLE_NUM}`}>{formatMoney(value)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
           <div className="mb-2 text-[12px] text-muted">{copy.lotsTitle}</div>
-          <div
-            className={`grid ${TAX_LOT_GRID} gap-2 pb-1 text-[12px] text-muted`}
-          >
+          <div className={`grid ${lotGrid} gap-2 pb-1 text-[12px] text-muted`}>
             <span>{copy.lotsColumns.acquiredAt}</span>
             <span className={`${TABLE_NUM}`}>{copy.lotsColumns.quantity}</span>
             <span className={`${TABLE_NUM}`}>{copy.lotsColumns.unitCost}</span>
+            {updates && (
+              <span className={`${TABLE_NUM}`}>
+                {copy.lotsColumns.coefficient}
+              </span>
+            )}
           </div>
           {sale.lots.map((lot) => (
             <div
               key={lot.buyEventId}
-              className={`grid ${TAX_LOT_GRID} gap-2 py-1 font-mono text-[12px]`}
+              className={`grid ${lotGrid} gap-2 py-1 font-mono text-[12px]`}
             >
               <span>{formatInstant(lot.acquiredAt)}</span>
               <span className={`${TABLE_NUM}`}>
@@ -158,6 +183,11 @@ export function TaxSaleItem({
               <span className={`${TABLE_NUM}`}>
                 {formatPrice(lot.unitCost)}
               </span>
+              {updates && (
+                <span className={`${TABLE_NUM}`}>
+                  {lot.coefficient ?? copy.noCoefficient}
+                </span>
+              )}
             </div>
           ))}
         </div>

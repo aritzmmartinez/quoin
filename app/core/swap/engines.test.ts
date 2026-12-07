@@ -155,7 +155,7 @@ describe("a swap and Art. 43.i", () => {
       taxOptions,
     );
     const gain = history.gains.find((g) => g.eventId === sale.id)!;
-    expect(gain.realizedPnL).toBe("-500");
+    expect(gain.realizedPnL).toBe("-550"); // cost 2500 × 1.020
     expect(gain.washSale?.repurchaseBefore).toBe("0.0099");
     expect(gain.washSale?.recipients.map((r) => r.buyEventId)).toContain(
       GAIN.buy.id,

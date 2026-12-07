@@ -1,6 +1,13 @@
 import { z } from "zod";
 
-export const RESIDENCES = ["bizkaia", "comun", "canarias"] as const;
+export const RESIDENCES = [
+  "bizkaia",
+  "gipuzkoa",
+  "alava",
+  "navarra",
+  "comun",
+  "canarias",
+] as const;
 export const residenceSchema = z.enum(RESIDENCES);
 export type Residence = z.infer<typeof residenceSchema>;
 

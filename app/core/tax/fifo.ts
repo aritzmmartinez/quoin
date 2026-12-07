@@ -1,5 +1,6 @@
 import Decimal from "decimal.js";
 
+import { fiscalYearOf } from "../calendar";
 import {
   Money,
   compareTrades,
@@ -10,7 +11,12 @@ import {
 import { bookable } from "../fx";
 import { tradeAmounts } from "../swap";
 
-import type { Jurisdiction } from "./config";
+import {
+  acquisitionCoefficient,
+  costUpdateFor,
+  type CostUpdate,
+  type Jurisdiction,
+} from "./config";
 
 export interface FifoLot {
   id: string;
@@ -25,6 +31,7 @@ export interface FifoLotConsumption {
   acquiredAt: Date;
   quantity: Decimal;
   unitCost: Money;
+  coefficient: string | null;
   costRemoved: Money;
 }
 
@@ -39,8 +46,10 @@ export interface FifoSale {
   quantity: Decimal;
   gross: Money;
   fees: Money;
+  historicalCost: Money;
   costRemoved: Money;
   realizedPnL: Money;
+  costUpdate: CostUpdate | null;
   lots: FifoLotConsumption[];
   lotsAfter: FifoLotBalance[];
 }
@@ -99,20 +108,30 @@ export function walkFifo(
 
     let remaining = quantity;
     const consumed: FifoLotConsumption[] = [];
+    let historicalCost = Money.zero();
     let costRemoved = Money.zero();
 
     while (remaining.gt(0) && queue.length > 0) {
       const lot = queue[0]!;
       const take = Decimal.min(remaining, lot.quantity);
-      const takenCost = lot.unitCost.scaleBy(take);
+      const historical = lot.unitCost.scaleBy(take);
+      const coefficient = acquisitionCoefficient(
+        jurisdiction,
+        trade.ts,
+        lot.acquiredAt,
+      );
+      const takenCost =
+        coefficient === null ? historical : historical.scaleBy(coefficient);
 
       consumed.push({
         lotId: lot.id,
         acquiredAt: lot.acquiredAt,
         quantity: take,
         unitCost: lot.unitCost,
+        coefficient,
         costRemoved: takenCost,
       });
+      historicalCost = historicalCost.add(historical);
       costRemoved = costRemoved.add(takenCost);
 
       lot.quantity = lot.quantity.minus(take);
@@ -128,8 +147,13 @@ export function walkFifo(
       quantity,
       gross,
       fees,
+      historicalCost,
       costRemoved,
       realizedPnL,
+      costUpdate: costUpdateFor(
+        jurisdiction.territory,
+        fiscalYearOf(trade.ts, jurisdiction.zone),
+      ),
       lots: consumed,
       lotsAfter: queue.map((lot) => ({
         lotId: lot.id,

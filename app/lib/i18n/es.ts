@@ -249,6 +249,9 @@ export const es = {
         label: "Residencia fiscal",
         options: {
           bizkaia: "Régimen foral, NF 13/2013",
+          gipuzkoa: "Régimen foral, NF 3/2014",
+          alava: "Régimen foral, NF 33/2013",
+          navarra: "Régimen foral, DFLeg 4/2008",
           comun: "Península, Baleares, Ceuta y Melilla",
           canarias: "Islas Canarias, hora canaria",
         } satisfies Record<Residence, string>,
@@ -614,6 +617,15 @@ export const es = {
           "Si vuelves a comprar lo que vendiste con pérdida poco antes o poco después, esa pérdida se aplaza.",
         detail:
           "Vender con pérdida y comprar el mismo valor, u otro homogéneo, dentro de un plazo alrededor de la venta impide compensar esa pérdida todavía. No se pierde: se aplaza en proporción a lo recomprado y queda sobre las participaciones que hicieron de recompra, hasta que se venden sin una nueva recompra. El plazo y a qué activos alcanza dependen de tu territorio y del tipo de activo; la vista fiscal de Realizado aplica la regla venta a venta y muestra lo que queda pendiente.",
+        topic: "tax",
+        where: ["tax"],
+      },
+      {
+        term: "Coeficiente de actualización",
+        short:
+          "En Bizkaia, Gipuzkoa y Álava, el coste de lo que vendes se actualiza según el año en que lo compraste.",
+        detail:
+          "Cada Diputación aprueba cada año una tabla que multiplica el coste de adquisición (precio más gastos de compra) por un coeficiente según el año de compra. Lo comprado hace años cuesta, a efectos fiscales, algo más de lo que pagaste, y la ganancia baja; si la venta es con pérdida, la pérdida sube. La vista fiscal de Realizado enseña en cada venta el coste sin actualizar, el actualizado y el coeficiente de cada lote. Si Quoin no tiene la tabla del año de la venta, el coste va sin actualizar y lo avisa. Navarra y el régimen común no tienen coeficientes. No tiene que ver con el interruptor nominal y real.",
         topic: "tax",
         where: ["tax"],
       },
@@ -1763,7 +1775,13 @@ export const es = {
       about: "Sobre el criterio fiscal",
       intro: {
         bizkaia:
-          "Mismas ventas, con criterio FIFO en vez de AVCO, que es el que exige la declaración foral de Bizkaia (NF 13/2013) y no el de la pestaña de Ventas. Las pérdidas con recompra en los dos meses anteriores o posteriores se difieren según el Art. 43 (letra g para valores homogéneos y, en las transmisiones desde el 1 de enero de 2025, letra i para criptoactivos del mismo tipo), en la proporción recomprada, y se integran cuando se transmiten los recomprados. La compensación con años anteriores sigue el Art. 66. La aritmética de la recompra sigue las consultas de la DGT V1403-21, V1117-21 y V3282-18 sobre la norma estatal paralela, que no vinculan a la Hacienda Foral.",
+          "Mismas ventas, con criterio FIFO en vez de AVCO, que es el que exige la declaración foral de Bizkaia (NF 13/2013) y no el de la pestaña de Ventas. El coste de adquisición de cada lote se actualiza con los coeficientes del art. 45.2 según su año de compra, también cuando el resultado es pérdida. Las pérdidas con recompra en los dos meses anteriores o posteriores se difieren según el Art. 43 (letra g para valores homogéneos y, en las transmisiones desde el 1 de enero de 2025, letra i para criptoactivos del mismo tipo), en la proporción recomprada, y se integran cuando se transmiten los recomprados. La compensación con años anteriores sigue el Art. 66. La aritmética de la recompra sigue las consultas de la DGT V1403-21, V1117-21 y V3282-18 sobre la norma estatal paralela, que no vinculan a la Hacienda Foral.",
+        gipuzkoa:
+          "Mismas ventas, con criterio FIFO en vez de AVCO, que es el que exige la declaración foral de Gipuzkoa (NF 3/2014) y no el de la pestaña de Ventas. El coste de adquisición de cada lote se actualiza con los coeficientes del art. 45.2 según su año de compra, también cuando el resultado es pérdida. Las pérdidas con recompra en los dos meses anteriores o posteriores se difieren según el Art. 43 (letra g para valores homogéneos y, en las transmisiones desde el 1 de enero de 2025, letra i para criptoactivos del mismo tipo), en la proporción recomprada, y se integran cuando se transmiten los recomprados. La compensación con años anteriores sigue el Art. 66. La aritmética de la recompra es la misma que Quoin aplica en los demás territorios, tomada de consultas de la DGT sobre la norma estatal paralela, que no vinculan a la Hacienda Foral.",
+        alava:
+          "Mismas ventas, con criterio FIFO en vez de AVCO, que es el que exige la declaración foral de Álava (NF 33/2013) y no el de la pestaña de Ventas. El coste de adquisición de cada lote se actualiza con los coeficientes del art. 45.2 según su año de compra, también cuando el resultado es pérdida. Las pérdidas con recompra en los dos meses anteriores o posteriores se difieren según el Art. 43 (letra g para valores homogéneos y, en las transmisiones desde el 1 de enero de 2025, letra i para criptoactivos del mismo tipo), en la proporción recomprada, y se integran cuando se transmiten los recomprados. La compensación con años anteriores sigue el Art. 66. La aritmética de la recompra es la misma que Quoin aplica en los demás territorios, tomada de consultas de la DGT sobre la norma estatal paralela, que no vinculan a la Hacienda Foral.",
+        navarra:
+          "Mismas ventas, con criterio FIFO en vez de AVCO, que es el que exige el IRPF de Navarra para valores homogéneos (DFLeg 4/2008, art. 43.2) y no el de la pestaña de Ventas. Las pérdidas de acciones y ETF con recompra en los dos meses anteriores o posteriores no computan según el art. 39.6.f, en la proporción recomprada, y se integran cuando se transmiten los recomprados. Los valores no cotizados tienen un año (art. 39.6.g), y Quoin no sabe en qué mercado cotiza cada valor. La norma navarra no menciona las criptomonedas: Quoin aplica FIFO por activo, y su pérdida computa entera porque la regla de recompra solo habla de valores o participaciones. Las permutas se valoran por el mayor de los dos valores (art. 43.1.h). Navarra no tiene coeficientes de actualización. La compensación entre bolsas y con años anteriores sigue el art. 54. La aritmética de la recompra es la misma que Quoin aplica en los demás territorios, tomada de consultas de la DGT sobre la norma estatal paralela.",
         comun:
           "Mismas ventas, con criterio FIFO en vez de AVCO, que es el que exige el IRPF (Ley 35/2006) y no el de la pestaña de Ventas. En criptomonedas, es FIFO por activo (DGT V1604-18 y V0975-22). Las pérdidas de acciones y ETF con recompra en los dos meses anteriores o posteriores no computan según el art. 33.5.f, en la proporción recomprada, y se integran cuando se transmiten los recomprados. Esa es la regla de los valores admitidos a negociación en un mercado regulado del EEE o equivalente (EE. UU. incluido, DGT V0778-25). Los no admitidos tienen un año (art. 33.5.g), y Quoin no sabe en qué mercado cotiza cada valor. Las criptomonedas no tienen regla de recompra: su pérdida computa entera. Las permutas se valoran por el mayor de los dos valores (art. 37.1.h, DGT V0999-18). La compensación entre bolsas y con años anteriores sigue el art. 49. La aritmética de la recompra sigue las consultas de la DGT V1403-21, V1117-21 y V3282-18.",
       } satisfies Record<Territory, string>,
@@ -1777,6 +1795,12 @@ export const es = {
         pools: {
           bizkaia:
             "Los rendimientos del capital mobiliario y las ganancias y pérdidas se compensan solo dentro de su propia bolsa (Art. 66.1): la base es la suma de los saldos positivos.",
+          gipuzkoa:
+            "Los rendimientos del capital mobiliario y las ganancias y pérdidas se compensan solo dentro de su propia bolsa (Art. 66): la base es la suma de los saldos positivos.",
+          alava:
+            "Los rendimientos del capital mobiliario y las ganancias y pérdidas se compensan solo dentro de su propia bolsa (Art. 66): la base es la suma de los saldos positivos.",
+          navarra:
+            "Los rendimientos del capital mobiliario y las ganancias y pérdidas se integran cada uno en su bolsa. El saldo negativo de una compensa el positivo de la otra hasta el 25 % de ese positivo, y lo pendiente de años anteriores que su propia bolsa no absorba también, con el mismo límite del 25 % para todo el año (art. 54.2 y 54.3): la base es la suma de los saldos positivos.",
           comun:
             "Los rendimientos del capital mobiliario y las ganancias y pérdidas se integran cada uno en su bolsa. El saldo negativo de una compensa el positivo de la otra hasta el 25 % de ese positivo, y lo pendiente de años anteriores que su propia bolsa no absorba también, con el mismo límite del 25 % para todo el año (art. 49): la base es la suma de los saldos positivos.",
         } satisfies Record<Territory, string>,
@@ -1801,7 +1825,13 @@ export const es = {
         howTitle: "Cómo se calcula",
         how: {
           bizkaia:
-            "FIFO por activo, recompra de dos meses (Art. 43) y dos bolsas que no se cruzan (Art. 66): es una estimación, no tu declaración.",
+            "FIFO por activo con coeficientes de actualización (art. 45.2), recompra de dos meses (Art. 43) y dos bolsas que no se cruzan (Art. 66): es una estimación, no tu declaración.",
+          gipuzkoa:
+            "FIFO por activo con coeficientes de actualización (art. 45.2), recompra de dos meses (Art. 43) y dos bolsas que no se cruzan (Art. 66): es una estimación, no tu declaración.",
+          alava:
+            "FIFO por activo con coeficientes de actualización (art. 45.2), recompra de dos meses (Art. 43) y dos bolsas que no se cruzan (Art. 66): es una estimación, no tu declaración.",
+          navarra:
+            "FIFO por activo, recompra de dos meses (art. 39.6.f) y dos bolsas que se cruzan hasta el 25 % (art. 54.2): es una estimación, no tu declaración.",
           comun:
             "FIFO por activo, recompra de dos meses (art. 33.5.f) y dos bolsas que se cruzan hasta el 25 % (art. 49): es una estimación, no tu declaración.",
         } satisfies Record<Territory, string>,
@@ -1810,6 +1840,10 @@ export const es = {
           `Se aplica la escala vigente desde ${year} en ${territory}. Si se aprueba una nueva para este año, la cuota cambiará.`,
         noScale:
           "Sin escala fiscal cargada para este año. No se puede calcular la cuota.",
+        costUpdate: (source: string): string =>
+          `Coste de adquisición actualizado con los coeficientes del art. 45.2: ${source}.`,
+        costUpdateMissing: (year: number): string =>
+          `Quoin no tiene la tabla de coeficientes de actualización de las ventas de ${year}: el coste de adquisición va sin actualizar. Si la Diputación ya la ha publicado, actualiza Quoin.`,
       },
       net: {
         own: "Resultado propio de las ventas del año",
@@ -1840,7 +1874,11 @@ export const es = {
         acquiredAt: "Adquirido",
         quantity: "Uds",
         unitCost: "Coste unitario",
+        coefficient: "Coeficiente",
       },
+      historicalCost: "Coste sin actualizar",
+      updatedCost: "Coste actualizado",
+      noCoefficient: "Sin tabla",
       washSaleReason: (
         source: string,
         repurchased: string,
@@ -1858,6 +1896,12 @@ export const es = {
       unlistedReason: {
         bizkaia: (date: string): string =>
           `Criptomoneda vendida antes de 2025: la regla de recompra de criptoactivos (Art. 43.i) rige para las transmisiones desde el 1 de enero de 2025, así que la pérdida computa entera. Hay una nueva compra el ${date}, y parte de la doctrina aplicaría la regla de recompra en el año siguiente. No está resuelto y no cambia ninguna cifra.`,
+        gipuzkoa: (date: string): string =>
+          `Criptomoneda vendida antes de 2025: la regla de recompra de criptoactivos (Art. 43.i) rige para las transmisiones desde el 1 de enero de 2025, así que la pérdida computa entera. Hay una nueva compra el ${date}, y parte de la doctrina aplicaría la regla de recompra en el año siguiente. No está resuelto y no cambia ninguna cifra.`,
+        alava: (date: string): string =>
+          `Criptomoneda vendida antes de 2025: la regla de recompra de criptoactivos (Art. 43.i) rige para las transmisiones desde el 1 de enero de 2025, así que la pérdida computa entera. Hay una nueva compra el ${date}, y parte de la doctrina aplicaría la regla de recompra en el año siguiente. No está resuelto y no cambia ninguna cifra.`,
+        navarra: (date: string): string =>
+          `Criptomoneda vendida con pérdida y comprada de nuevo el ${date}. En Navarra la regla de recompra (art. 39.6) solo habla de valores o participaciones, y no hay un criterio publicado para criptoactivos. Quoin no difiere la pérdida: computa entera.`,
         comun: (date: string): string =>
           `Criptomoneda vendida con pérdida y comprada de nuevo el ${date}. En régimen común no hay regla de recompra específica para criptoactivos. Podría aplicarse el art. 33.5.e (recompra del mismo activo en el año siguiente), pero la DGT no lo ha resuelto. Quoin no difiere la pérdida: computa entera.`,
       } satisfies Record<Territory, (date: string) => string>,
@@ -1922,6 +1966,12 @@ export const es = {
         body: {
           bizkaia:
             "Intereses y dividendos cobrados en efectivo, y el saveback de Trade Republic, que el bróker declara como rendimiento de cuenta. Importes en bruto. Se compensan solo entre sí, y un saldo negativo se arrastra a los años siguientes (Art. 66.1.a).",
+          gipuzkoa:
+            "Intereses y dividendos cobrados en efectivo, y el saveback de Trade Republic, que el bróker declara como rendimiento de cuenta. Importes en bruto. Se compensan solo entre sí, y un saldo negativo se arrastra a los años siguientes (Art. 66).",
+          alava:
+            "Intereses y dividendos cobrados en efectivo, y el saveback de Trade Republic, que el bróker declara como rendimiento de cuenta. Importes en bruto. Se compensan solo entre sí, y un saldo negativo se arrastra a los años siguientes (Art. 66).",
+          navarra:
+            "Intereses y dividendos cobrados en efectivo, y el saveback de Trade Republic, que el bróker declara como rendimiento de cuenta. Importes en bruto. Un saldo negativo compensa las ganancias patrimoniales hasta el 25 % de su saldo positivo, y lo que quede se arrastra a los años siguientes (art. 54.2 y 54.3).",
           comun:
             "Intereses y dividendos cobrados en efectivo, y el saveback de Trade Republic, que el bróker declara como rendimiento de cuenta. Importes en bruto. Un saldo negativo compensa las ganancias patrimoniales hasta el 25 % de su saldo positivo, y lo que quede se arrastra a los años siguientes (art. 49.1.a).",
         } satisfies Record<Territory, string>,
@@ -2196,11 +2246,17 @@ export const es = {
     exposureKindFallback: "Sin clasificar",
     residence: {
       bizkaia: "Bizkaia",
+      gipuzkoa: "Gipuzkoa",
+      alava: "Álava",
+      navarra: "Navarra",
       comun: "Régimen común",
       canarias: "Régimen común · Canarias",
     } satisfies Record<Residence, string>,
     residenceInline: {
       bizkaia: "Bizkaia",
+      gipuzkoa: "Gipuzkoa",
+      alava: "Álava",
+      navarra: "Navarra",
       comun: "régimen común",
       canarias: "régimen común · Canarias",
     } satisfies Record<Residence, string>,
