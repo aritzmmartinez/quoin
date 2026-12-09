@@ -536,7 +536,7 @@ on with decimal.js; data and secrets are never committed.
 - [x] Sync-ready: one calendar zone everywhere, and a merge engine between installations (0.15.0)
 - [x] Sync server: pair a phone by QR and sync over the local network (0.16.0)
 - [x] Régimen común and Canarias, savings income in the tax base, crypto prices from Kraken (0.17.0)
-- [ ] Mobile app
+- [x] Mobile app (0.18.0)
 
 ## License
 

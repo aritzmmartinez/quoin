@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-09
+
 ### Upgrading
 
 - **Update the mobile app and every computer that syncs with this one together.** The sync format moves to version 2: a device on another version does not sync and asks for the side that is behind to be updated, so nothing is half read.
@@ -14,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Bizkaia the tax figures change: the cost of what was bought in earlier years is now updated with the coefficients, so the gain on those purchases falls and a loss on them grows.
 - Choose Gipuzkoa, Álava or Navarra as the residence only once the phone and every computer that syncs are on this version: an earlier one keeps the residence it receives but cannot read it, and asks to be updated.
 - Two migrations: one adds a column to the ledger, the other lets an instrument have no thesis. The Docker image and `pnpm run db:deploy` back the ledger up before applying them. Instruments keep the thesis they have.
+- **Going back to 0.17.0 means restoring the backup taken before the update.** The older image cannot read the migrated ledger nor sync with a phone on version 2: see Restoring a backup in the README.
 
 ### Redesign
 
@@ -67,7 +70,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Bizkaia's tax figures change: a lot bought in an earlier year now has its cost updated, so its gain is smaller, or its loss larger, than before.
 - The Docker image is smaller: about 563 MiB, down from 624 MiB in 0.17.0.
 - Negative percentages carry the minus sign (−), as amounts already did.
 - When the ECB now publishes another rate for a day already stored, the notice the import showed also appears when checking or assigning a price symbol, downloading or rebuilding a history, in the wizard's price step and in Refresh prices.
@@ -735,7 +737,8 @@ fund holdings must be supplied as CSV rather than the Excel most issuers publish
 Design rationale lives beside the code it explains, in `docs/ARCHITECTURE.md` and in the
 commit history — not here.
 
-[Unreleased]: https://github.com/aritzmmartinez/quoin/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/aritzmmartinez/quoin/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/aritzmmartinez/quoin/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/aritzmmartinez/quoin/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/aritzmmartinez/quoin/compare/v0.15.2...v0.16.0
 [0.15.2]: https://github.com/aritzmmartinez/quoin/compare/v0.15.1...v0.15.2
