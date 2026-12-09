@@ -3,7 +3,7 @@ import Decimal from "decimal.js";
 import { fiscalYearOf } from "../calendar";
 import { Money, type LedgerEvent, type Revalue } from "../domain";
 
-import type { RepurchaseAssetClass, Territory } from "./config";
+import type { CostUpdate, RepurchaseAssetClass, Territory } from "./config";
 import {
   walkDeferredLosses,
   type DeferredLossPiece,
@@ -25,6 +25,7 @@ export interface TaxLotConsumptionDetail {
   acquiredAt: Date;
   quantity: string;
   unitCost: string;
+  coefficient: string | null;
 }
 
 export interface DeferredLossAmount {
@@ -65,7 +66,9 @@ export interface RealizedGainDetail {
   quantity: string;
   grossAmount: string;
   fees: string;
+  historicalCostBasis: string;
   costBasis: string;
+  costUpdate: CostUpdate | null;
   realizedPnL: string;
   lots: TaxLotConsumptionDetail[];
   computablePnL: string;
@@ -230,13 +233,16 @@ function saleFigures(
     quantity: sale.quantity.toFixed(),
     grossAmount: sale.gross.toString(),
     fees: sale.fees.toString(),
+    historicalCostBasis: sale.historicalCost.toString(),
     costBasis: sale.costRemoved.toString(),
+    costUpdate: sale.costUpdate,
     realizedPnL: sale.realizedPnL.toString(),
     lots: sale.lots.map((lot) => ({
       buyEventId: lot.lotId,
       acquiredAt: lot.acquiredAt,
       quantity: lot.quantity.toFixed(),
       unitCost: lot.unitCost.toString(),
+      coefficient: lot.coefficient,
     })),
   };
 }

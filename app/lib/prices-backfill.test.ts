@@ -141,8 +141,48 @@ describe("backfillInstruments", () => {
     );
 
     expect(asked).toEqual([["USD", "2026-01-05"]]);
-    expect(report).toMatchObject({ written: 2, noRateSeries: null });
+    expect(report).toMatchObject({
+      written: 2,
+      noRateSeries: null,
+      rateConflicts: [],
+    });
     expect(saved.map((s) => s.currency)).toEqual(["USD", "USD"]);
+  });
+
+  it("carries a rate conflict to the report, as the import does", async () => {
+    const { provider } = fakeProvider({
+      AAA: [{ ...quote("2026-01-05", "10"), symbol: "AAA", currency: "USD" }],
+    });
+    const { prices } = fakeRepository();
+    const conflict = {
+      currency: "USD",
+      day: "2026-04-02",
+      stored: "1.2002",
+      incoming: "1.2003",
+    };
+
+    const [report] = await backfillInstruments(
+      provider,
+      prices,
+      [{ id: "XS00TEST0001", quoteSymbol: "AAA" }],
+      "5y",
+      async () => ({
+        book: rateBookFrom([
+          {
+            source: "ECB",
+            base: "EUR",
+            quote: "USD",
+            day: "2026-01-05",
+            rate: "1.1",
+          },
+        ]),
+        unavailable: [],
+        conflicts: [conflict],
+      }),
+      MADRID,
+    );
+
+    expect(report).toMatchObject({ written: 1, rateConflicts: [conflict] });
   });
 
   it("stores nothing when the ECB cannot be reached, and names the ECB, not Yahoo", async () => {

@@ -41,6 +41,16 @@ async function main(): Promise<void> {
         );
         break;
       }
+      case "current":
+        console.log(
+          `${outcome.quote}: up to date, nothing newer is published yet (latest ${outcome.lastDay})`,
+        );
+        break;
+      case "held":
+        console.log(
+          `${outcome.quote}: not asked — the ECB did not have the expected day a few minutes ago`,
+        );
+        break;
       case "conflict":
         console.log(
           `${outcome.quote}: not written — rates already stored were revised:`,

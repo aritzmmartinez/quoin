@@ -179,7 +179,7 @@ describe("computeTaxLots", () => {
   });
 
   it("V1117-21: only the share repurchased is deferred", () => {
-    const sell = trade("SELL", "X", "3008", "24064", { ts: "2025-03-01" }); // -6016
+    const sell = trade("SELL", "X", "3008", "24064", { ts: "2025-03-01" }); // -6557.44: cost 30080 × 1.018
     const events = [
       trade("BUY", "X", "3008", "30080", { ts: "2024-01-15" }),
       sell,
@@ -187,15 +187,15 @@ describe("computeTaxLots", () => {
     ];
 
     const gain = year(events, 2025).gains[0]!;
-    expect(gain.nonComputable).toBe("-4000");
-    expect(gain.computablePnL).toBe("-2016"); // the loss on 1,008 units
-    expect(year(events, 2025).computableNet).toBe("-2016");
+    expect(gain.nonComputable).toBe("-4360");
+    expect(gain.computablePnL).toBe("-2197.44"); // the loss on 1,008 units
+    expect(year(events, 2025).computableNet).toBe("-2197.44");
   });
 
   it("a sale at a gain with no repurchase integrates the deferred loss its units carry, in its own year", () => {
     const sell = trade("SELL", "X", "10", "700", { ts: "2025-06-01" }); // -300
     const rebuy = trade("BUY", "X", "10", "750", { ts: "2025-07-01" });
-    const final = trade("SELL", "X", "10", "800", { ts: "2026-06-01" }); // +50
+    const final = trade("SELL", "X", "10", "800", { ts: "2026-06-01" }); // +35: cost 750 × 1.020
     const events = [
       trade("BUY", "X", "10", "1000", { ts: "2025-01-01" }),
       sell,
@@ -204,7 +204,7 @@ describe("computeTaxLots", () => {
     ];
 
     const y2026 = year(events, 2026);
-    expect(y2026.gains[0]!.computablePnL).toBe("50");
+    expect(y2026.gains[0]!.computablePnL).toBe("35");
     expect(y2026.integrations).toEqual([
       {
         originEventId: sell.id,
@@ -215,14 +215,14 @@ describe("computeTaxLots", () => {
         amount: "-300",
       },
     ]);
-    expect(y2026.computableNet).toBe("-250");
+    expect(y2026.computableNet).toBe("-265");
     expect(y2026.pending).toEqual([]);
   });
 
   it("V1403-21: a sale at a gain with a repurchase moves the deferred loss on, and its own gain stays whole", () => {
     const loss = trade("SELL", "X", "10", "700", { ts: "2025-06-01" }); // -300
     const rebuy1 = trade("BUY", "X", "10", "750", { ts: "2025-07-01" });
-    const gainSale = trade("SELL", "X", "10", "900", { ts: "2026-06-01" }); // +150
+    const gainSale = trade("SELL", "X", "10", "900", { ts: "2026-06-01" }); // +135: cost 750 × 1.020
     const rebuy2 = trade("BUY", "X", "10", "880", { ts: "2026-06-20" });
     const events = [
       trade("BUY", "X", "10", "1000", { ts: "2025-01-01" }),
@@ -234,7 +234,7 @@ describe("computeTaxLots", () => {
 
     const y2026 = year(events, 2026);
     const gain = y2026.gains[0]!;
-    expect(gain.computablePnL).toBe("150");
+    expect(gain.computablePnL).toBe("135");
     expect(gain.nonComputable).toBe("0");
     expect(gain.carriedOver).toBe("-300");
     expect(gain.washSale?.recipients).toEqual([
@@ -246,7 +246,7 @@ describe("computeTaxLots", () => {
       },
     ]);
     expect(y2026.integrations).toEqual([]);
-    expect(y2026.computableNet).toBe("150");
+    expect(y2026.computableNet).toBe("135");
     expect(y2026.pending).toEqual([
       {
         buyEventId: rebuy2.id,
@@ -260,7 +260,7 @@ describe("computeTaxLots", () => {
   it("a sale at a gain partly repurchased integrates only the share not repurchased", () => {
     const loss = trade("SELL", "X", "10", "700", { ts: "2025-06-01" }); // -300
     const rebuy1 = trade("BUY", "X", "10", "750", { ts: "2025-07-01" });
-    const gainSale = trade("SELL", "X", "10", "900", { ts: "2026-06-01" }); // +150
+    const gainSale = trade("SELL", "X", "10", "900", { ts: "2026-06-01" }); // +135: cost 750 × 1.020
     const rebuy2 = trade("BUY", "X", "4", "352", { ts: "2026-06-20" });
     const events = [
       trade("BUY", "X", "10", "1000", { ts: "2025-01-01" }),
@@ -272,21 +272,21 @@ describe("computeTaxLots", () => {
 
     const y2026 = year(events, 2026);
     const gain = y2026.gains[0]!;
-    expect(gain.computablePnL).toBe("150");
+    expect(gain.computablePnL).toBe("135");
     expect(gain.carriedOver).toBe("-120");
     expect(y2026.integrations.map((i) => [i.originEventId, i.amount])).toEqual([
       [loss.id, "-180"],
     ]);
-    expect(y2026.computableNet).toBe("-30");
+    expect(y2026.computableNet).toBe("-45");
     expect(y2026.pending[0]?.pieces).toEqual([
       { originEventId: loss.id, amount: "-120" },
     ]);
   });
 
   it("a sale at a gain carrying nothing claims no units a later loss could use", () => {
-    const gainSale = trade("SELL", "X", "5", "700", { ts: "2025-03-01" }); // +200
+    const gainSale = trade("SELL", "X", "5", "700", { ts: "2025-03-01" }); // +191: cost 500 × 1.018
     const buy = trade("BUY", "X", "5", "550", { ts: "2025-03-15" });
-    const lossSale = trade("SELL", "X", "5", "400", { ts: "2025-04-01" }); // -100
+    const lossSale = trade("SELL", "X", "5", "400", { ts: "2025-04-01" }); // -109
     const events = [
       trade("BUY", "X", "10", "1000", { ts: "2024-01-01" }),
       gainSale,
@@ -297,7 +297,7 @@ describe("computeTaxLots", () => {
     const result = year(events, 2025);
     expect(result.gains[0]!.washSale).toBeNull();
     const loss = result.gains[1]!;
-    expect(loss.nonComputable).toBe("-100");
+    expect(loss.nonComputable).toBe("-109");
     expect(loss.washSale?.recipients.map((r) => r.buyEventId)).toEqual([
       buy.id,
     ]);
@@ -306,9 +306,9 @@ describe("computeTaxLots", () => {
   it("chains the deferral when the sale of the repurchased units trips the rule again", () => {
     const first = trade("SELL", "X", "10", "700", { ts: "2025-06-01" }); // -300
     const rebuy1 = trade("BUY", "X", "10", "750", { ts: "2025-07-01" });
-    const second = trade("SELL", "X", "10", "700", { ts: "2026-06-01" }); // -50
+    const second = trade("SELL", "X", "10", "700", { ts: "2026-06-01" }); // -65: cost 750 × 1.020
     const rebuy2 = trade("BUY", "X", "10", "720", { ts: "2026-06-20" });
-    const third = trade("SELL", "X", "10", "900", { ts: "2027-06-01" }); // +180
+    const third = trade("SELL", "X", "10", "900", { ts: "2027-06-01" }); // +180: no 2027 table
     const events = [
       trade("BUY", "X", "10", "1000", { ts: "2025-01-01" }),
       first,
@@ -320,28 +320,28 @@ describe("computeTaxLots", () => {
 
     const y2026 = year(events, 2026);
     const gain = y2026.gains[0]!;
-    expect(gain.nonComputable).toBe("-50");
+    expect(gain.nonComputable).toBe("-65");
     expect(gain.carriedOver).toBe("-300");
-    expect(gain.washSale?.recipients[0]?.deferredLoss).toBe("-350");
+    expect(gain.washSale?.recipients[0]?.deferredLoss).toBe("-365");
     expect(y2026.integrations).toEqual([]);
     expect(y2026.computableNet).toBe("0");
     expect(y2026.pending[0]?.pieces).toEqual([
       { originEventId: first.id, amount: "-300" },
-      { originEventId: second.id, amount: "-50" },
+      { originEventId: second.id, amount: "-65" },
     ]);
 
     const y2027 = year(events, 2027);
     expect(y2027.integrations.map((i) => [i.originEventId, i.amount])).toEqual([
       [first.id, "-300"],
-      [second.id, "-50"],
+      [second.id, "-65"],
     ]);
-    expect(y2027.computableNet).toBe("-170");
+    expect(y2027.computableNet).toBe("-185");
   });
 
   it("a partial re-trigger defers again only the share repurchased", () => {
     const first = trade("SELL", "X", "10", "700", { ts: "2025-06-01" }); // -300
     const rebuy1 = trade("BUY", "X", "10", "750", { ts: "2025-07-01" });
-    const second = trade("SELL", "X", "10", "700", { ts: "2026-06-01" }); // -50
+    const second = trade("SELL", "X", "10", "700", { ts: "2026-06-01" }); // -65: cost 750 × 1.020
     const rebuy2 = trade("BUY", "X", "4", "280", { ts: "2026-06-20" });
     const events = [
       trade("BUY", "X", "10", "1000", { ts: "2025-01-01" }),
@@ -353,11 +353,11 @@ describe("computeTaxLots", () => {
 
     const y2026 = year(events, 2026);
     const gain = y2026.gains[0]!;
-    expect(gain.nonComputable).toBe("-20");
-    expect(gain.computablePnL).toBe("-30");
+    expect(gain.nonComputable).toBe("-26");
+    expect(gain.computablePnL).toBe("-39");
     expect(gain.carriedOver).toBe("-120");
     expect(y2026.integrations.map((i) => i.amount)).toEqual(["-180"]);
-    expect(y2026.computableNet).toBe("-210");
+    expect(y2026.computableNet).toBe("-219");
   });
 
   it("spreads a lot's deferral pro rata over the units of that lot", () => {
@@ -468,9 +468,9 @@ describe("computeTaxLots", () => {
     expect(sale2025.computableNet).toBe("-6000");
 
     const sale2026 = year(events, 2026, ["BTC"]);
-    expect(sale2026.gains[0]!.computablePnL).toBe("1200");
+    expect(sale2026.gains[0]!.computablePnL).toBe("784"); // cost 20800 × 1.020
     expect(sale2026.integrations.map((i) => i.amount)).toEqual(["-4000"]);
-    expect(sale2026.computableNet).toBe("-2800");
+    expect(sale2026.computableNet).toBe("-3216");
     expect(sale2026.pending).toEqual([]);
   });
 

@@ -5,6 +5,9 @@ import Database from "better-sqlite3";
 import {
   databasePath,
   DEFAULT_SYNC_PORT,
+  installFile,
+  installIdPath,
+  raiseHighWater,
   readStoredPrices,
   recordDeviceSync,
   recordEffectFailures,
@@ -22,6 +25,7 @@ import { listen } from "~/adapters/sync-server/listener";
 import { today } from "~/core/calendar";
 
 import { describeFailure } from "./describe-failure";
+import { deviceClaimed } from "./device-claim.server";
 import { backupZoneOf } from "./residence";
 import { describeListener, isPortInUse } from "./sync-notice";
 import type { RunEffect } from "./sync";
@@ -64,6 +68,7 @@ export async function startSyncServer(
   );
   const store = new SqliteSyncStore(databaseFile);
   const devices = new SqlitePairedDevices(databaseFile);
+  const installPath = installIdPath(databaseFile);
   const effects = new EffectQueue({
     run: options.runEffect,
     record: (deviceId, failures) =>
@@ -82,6 +87,9 @@ export async function startSyncServer(
           {
             serverName: () => devices.serverName() ?? defaultServerName(),
             store,
+            exported: (mark) => {
+              raiseHighWater(installFile(installPath), mark, installPath);
+            },
             devices,
             saveDevice: savePairedDevice,
             recordSync: recordDeviceSync,
@@ -155,6 +163,7 @@ export function ensureListener(): Promise<RunningSyncServer> {
   const next = state.server
     .catch(() => null)
     .then(async (current) => {
+      await deviceClaimed();
       const port = inDocker()
         ? DEFAULT_SYNC_PORT
         : new SqlitePairedDevices(file).port();
@@ -193,6 +202,7 @@ function noDatabaseYet(error: unknown): boolean {
 
 export async function startListenerIfPaired(): Promise<void> {
   try {
+    await deviceClaimed();
     if (new SqlitePairedDevices(databasePath()).hasActive()) {
       await ensureListener();
     }

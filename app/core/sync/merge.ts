@@ -1,4 +1,9 @@
-import { compareCodeUnits } from "../domain";
+import {
+  compareCodeUnits,
+  operationKeyOf,
+  reconcileLedgerRows,
+  type LedgerPatch,
+} from "../domain";
 
 import {
   ledgerKey,
@@ -43,8 +48,11 @@ export type Conflict =
 export interface LedgerConflict {
   kind: "ledger";
   key: string;
+  operation: string;
   fields: string[];
 }
+
+export const ledgerConflictKey = (operation: string) => `ledger:${operation}`;
 
 export type Resolution = "keep" | "take";
 export type Resolutions = ReadonlyMap<string, Resolution>;
@@ -59,7 +67,8 @@ export type Restamp =
   | { kind: "settings" }
   | { kind: "holdings"; instrumentId: string }
   | { kind: "tombstone"; key: string }
-  | { kind: "reissue"; target: TargetRow };
+  | { kind: "reissue"; target: TargetRow }
+  | { kind: "ledger"; operation: string; keys: string[] };
 
 export type Effect =
   | { kind: "prices"; instrumentId: string; symbol: string }
@@ -67,7 +76,11 @@ export type Effect =
 
 export interface MergePlan {
   apply: {
-    ledger: { insert: LedgerRow[]; markInKind: string[] };
+    ledger: {
+      insert: LedgerRow[];
+      rewrite: { key: string; patch: LedgerPatch }[];
+      replace: LedgerRow[];
+    };
     instruments: {
       insert: InstrumentRow[];
       update: { id: string; patch: Partial<InstrumentRow> }[];
@@ -88,7 +101,7 @@ export interface MergePlan {
 export class SameDeviceError extends Error {
   constructor(deviceId: string) {
     super(
-      `The file was exported by this same database (${deviceId}). A copied database file keeps its device id; it cannot sync with its own copy.`,
+      `The file was exported by this same installation (${deviceId}): import one exported on another device. If this data folder was copied whole from another computer, both share one identity; see «Restoring a backup» in the README.`,
     );
     this.name = "SameDeviceError";
   }
@@ -128,13 +141,16 @@ export function restampKey(restamp: Restamp): string {
       return `tombstone:${restamp.key}`;
     case "reissue":
       return `reissue:${restamp.target.id}`;
+    case "ledger":
+      return ledgerConflictKey(restamp.operation);
   }
 }
 
 export function changesData({ apply }: MergePlan): boolean {
   return (
     apply.ledger.insert.length > 0 ||
-    apply.ledger.markInKind.length > 0 ||
+    apply.ledger.rewrite.length > 0 ||
+    apply.ledger.replace.length > 0 ||
     apply.instruments.insert.length > 0 ||
     apply.instruments.update.length > 0 ||
     apply.targets.insert.length > 0 ||
@@ -195,6 +211,13 @@ class Conflicts {
     return resolution;
   }
 
+  resolveOptional(key: string): Resolution | null {
+    const resolution = this.resolutions.get(key);
+    if (resolution === undefined) return null;
+    this.used.add(key);
+    return resolution;
+  }
+
   assertAllUsed(): void {
     const unused = [...this.resolutions.keys()]
       .filter((key) => !this.used.has(key))
@@ -236,6 +259,10 @@ export function merge(
   const { ledger, setAside } = mergeLedger(
     local.ledger,
     incoming.ledger,
+    me,
+    them,
+    conflicts,
+    restamp,
     effects,
   );
   const instruments = mergeInstruments(
@@ -328,50 +355,151 @@ const LEDGER_COMPARED = [
   "valuationSource",
   "linkId",
   "linkKind",
+  "funding",
   "account",
   "note",
 ] as const;
 
+type Reconciled = ReturnType<typeof reconcileLedgerRows>;
+
+function ledgerDifference(
+  mine: LedgerRow,
+  theirs: LedgerRow,
+): { same: boolean; reconciled: Reconciled } {
+  const tsDiffers = Date.parse(mine.ts) !== Date.parse(theirs.ts);
+  const same =
+    !tsDiffers &&
+    LEDGER_COMPARED.every((field) => mine[field] === theirs[field]);
+  const reconciled = reconcileLedgerRows(mine, theirs, LEDGER_COMPARED);
+  if (!tsDiffers) return { same, reconciled };
+  return {
+    same,
+    reconciled: {
+      kind: "set-aside",
+      fields: [
+        "ts",
+        ...(reconciled.kind === "set-aside" ? reconciled.fields : []),
+      ],
+    },
+  };
+}
+
+const newestMark = (rows: readonly LedgerRow[]): string | null =>
+  rows.reduce<string | null>(
+    (newest, row) =>
+      row.hlc !== null && (newest === null || row.hlc > newest)
+        ? row.hlc
+        : newest,
+    null,
+  );
+
 /**
- * A ledger row has no mark, so a difference cannot be resolved by a newer
- * change: the row is set aside, each side keeps its own version, and the rest
- * applies. Leaving it out loses nothing — a conflict needs the row on both
- * sides — and `seen` may still advance, because no mark covers the ledger.
- * A linked operation is set aside whole, by the link on either side.
- *
- * A Kraken reward is two unlinked rows (`refid` and `refid:income`) carrying one
- * value: a revaluation differs in both, and both are already stored, so both
- * are set aside without a link to join them.
+ * A stored ledger row changes only along the rewrite registry or by a
+ * replacement: an operation's rows carried whole under one mark. Marks decide
+ * first, per operation. When none decides, the registry joins what it covers;
+ * anything else sets the operation's rows aside unless `ledger:<operation>` was
+ * resolved, and either resolution marks the chosen rows afresh so the choice
+ * travels.
  */
 function mergeLedger(
   local: readonly LedgerRow[],
   incoming: readonly LedgerRow[],
+  me: Side,
+  them: Side,
+  conflicts: Conflicts,
+  restamp: Restamp[],
   effects: Effect[],
 ): { ledger: MergePlan["apply"]["ledger"]; setAside: LedgerConflict[] } {
   const stored = byKey(local, ledgerKey);
   const insert: LedgerRow[] = [];
-  const markInKind: string[] = [];
+  const rewrite: { key: string; patch: LedgerPatch }[] = [];
+  const replace: LedgerRow[] = [];
   const setAside: LedgerConflict[] = [];
   const blockedLinks = new Set<string>();
 
-  for (const row of incoming) {
-    const key = ledgerKey(row);
-    const mine = stored.get(key);
+  const localByOperation = new Map<string, LedgerRow[]>();
+  for (const row of local) {
+    const operation = operationKeyOf(row);
+    localByOperation.set(operation, [
+      ...(localByOperation.get(operation) ?? []),
+      row,
+    ]);
+  }
+
+  const paired = new Map<string, { mine: LedgerRow; theirs: LedgerRow }[]>();
+  for (const theirs of incoming) {
+    const mine = stored.get(ledgerKey(theirs));
     if (!mine) continue;
-    const fields: string[] = LEDGER_COMPARED.filter((f) => mine[f] !== row[f]);
-    if (Date.parse(mine.ts) !== Date.parse(row.ts)) fields.unshift("ts");
-    if (fields.length > 0) {
-      setAside.push({ kind: "ledger", key, fields });
-      for (const side of [row, mine]) {
+    const operation = operationKeyOf(mine);
+    paired.set(operation, [...(paired.get(operation) ?? []), { mine, theirs }]);
+  }
+
+  for (const operation of [...paired.keys()].sort(compareCodeUnits)) {
+    const pairs = paired.get(operation) ?? [];
+    const diffs = pairs
+      .map((pair) => ({ ...pair, ...ledgerDifference(pair.mine, pair.theirs) }))
+      .filter((pair) => !pair.same);
+    if (diffs.length === 0) continue;
+
+    const mineRows = localByOperation.get(operation) ?? [];
+    const decision = decide(
+      me,
+      them,
+      newestMark(mineRows),
+      newestMark(pairs.map((pair) => pair.theirs)),
+    );
+    if (decision === "keep") continue;
+    if (decision === "take") {
+      replace.push(...diffs.map((pair) => pair.theirs));
+      continue;
+    }
+
+    if (diffs.every((pair) => pair.reconciled.kind === "join")) {
+      for (const { mine, reconciled } of diffs) {
+        if (
+          reconciled.kind === "join" &&
+          Object.keys(reconciled.patch).length > 0
+        ) {
+          rewrite.push({ key: ledgerKey(mine), patch: reconciled.patch });
+        }
+      }
+      continue;
+    }
+
+    const resolution = conflicts.resolveOptional(ledgerConflictKey(operation));
+    if (resolution !== null) {
+      if (resolution === "take") {
+        replace.push(...diffs.map((pair) => pair.theirs));
+      }
+      restamp.push({
+        kind: "ledger",
+        operation,
+        keys: mineRows.map(ledgerKey).sort(compareCodeUnits),
+      });
+      continue;
+    }
+    for (const { mine, theirs, reconciled } of diffs) {
+      setAside.push({
+        kind: "ledger",
+        key: ledgerKey(mine),
+        operation,
+        fields: reconciled.kind === "set-aside" ? reconciled.fields : [],
+      });
+      for (const side of [theirs, mine]) {
         if (side.linkId != null)
           blockedLinks.add(`${side.source}::${side.linkId}`);
       }
-    } else if (mine.funding === "CASH" && row.funding === "IN_KIND") {
-      markInKind.push(key);
     }
   }
 
   const since = new Map<string, string>();
+  const needRates = (row: LedgerRow) => {
+    if (row.currency === BASE_CURRENCY) return;
+    const first = since.get(row.currency);
+    if (!first || Date.parse(row.ts) < Date.parse(first)) {
+      since.set(row.currency, row.ts);
+    }
+  };
   for (const row of incoming) {
     if (stored.has(ledgerKey(row))) continue;
     if (
@@ -381,23 +509,20 @@ function mergeLedger(
       continue;
     }
     insert.push(row);
-    if (row.currency !== BASE_CURRENCY) {
-      const first = since.get(row.currency);
-      if (!first || Date.parse(row.ts) < Date.parse(first)) {
-        since.set(row.currency, row.ts);
-      }
-    }
+    needRates(row);
   }
+  for (const row of replace) needRates(row);
   for (const [currency, ts] of since) {
     effects.push({ kind: "rates", currency, since: ts });
   }
 
+  const sortRows = (rows: LedgerRow[]) =>
+    rows.sort((a, b) => compareCodeUnits(ledgerKey(a), ledgerKey(b)));
   return {
     ledger: {
-      insert: insert.sort((a, b) =>
-        compareCodeUnits(ledgerKey(a), ledgerKey(b)),
-      ),
-      markInKind: markInKind.sort(compareCodeUnits),
+      insert: sortRows(insert),
+      rewrite: rewrite.sort((a, b) => compareCodeUnits(a.key, b.key)),
+      replace: sortRows(replace),
     },
     setAside: setAside.sort((a, b) => compareCodeUnits(a.key, b.key)),
   };

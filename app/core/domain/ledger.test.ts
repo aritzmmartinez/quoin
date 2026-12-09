@@ -11,7 +11,7 @@ const baseTrade = {
   id: "e1",
   ts: new Date("2025-01-01"),
   type: "BUY" as const,
-  instrumentId: "IE00BK5BQT80",
+  instrumentId: "IE00TEST0101",
   quantity: "1.5",
   price: "100",
   grossAmount: "150",
@@ -72,8 +72,8 @@ describe("ledger schemas", () => {
 
 describe("thesis", () => {
   const baseInstrument = {
-    id: "IE00BK5BQT80",
-    name: "FTSE All-World",
+    id: "IE00TEST0101",
+    name: "Synthetic World",
     type: "ETF" as const,
   };
 
@@ -83,8 +83,8 @@ describe("thesis", () => {
     expect(thesisSchema.safeParse("TRADING").success).toBe(false);
   });
 
-  it("defaults an instrument to CORE rather than leaving it unset", () => {
-    expect(instrumentSchema.parse(baseInstrument).thesis).toBe("CORE");
+  it("leaves an instrument with no thesis until one is chosen", () => {
+    expect(instrumentSchema.parse(baseInstrument).thesis).toBeNull();
   });
 
   it("refuses an instrument carrying an unknown thesis", () => {

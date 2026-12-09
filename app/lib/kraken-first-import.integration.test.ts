@@ -279,10 +279,7 @@ describe("first Kraken import into an empty database (integration)", () => {
 
 describe("wizard path with BTC left unmapped (integration)", () => {
   it("does not re-import, keeps the rewards unpriced with their help, and writes nothing half-way", async () => {
-    const committed = await server.commitIngest(
-      copyFor("es"),
-      BUYS_AND_REWARDS,
-    );
+    const committed = await server.commitIngest("es", BUYS_AND_REWARDS);
 
     expect(committed.summary.imported).toBe(2);
     expect(unpricedEntries(committed.summary)).toBe(3);

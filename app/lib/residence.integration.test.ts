@@ -19,7 +19,7 @@ const dbPath = `${tmpDir}/it-${Date.now()}.sqlite`;
 const T = Date.UTC(2030, 0, 1);
 
 const fromAnotherVersion = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   deviceId: "dev-phone",
   deviceName: "phone",
   exportHlc: formatHlc({ ms: T, counter: 1, deviceId: "dev-phone" }),

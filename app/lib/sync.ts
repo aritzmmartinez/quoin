@@ -3,6 +3,7 @@ import type {
   SyncStore,
   SyncTx,
 } from "~/adapters/persistence/sync-repository";
+import { operationKeyOf } from "~/core/domain";
 import {
   changesData,
   exportDevice,
@@ -23,8 +24,7 @@ import { haltsSync } from "./prices-sync";
 export type { SyncStore, SyncTx } from "~/adapters/persistence/sync-repository";
 
 export type EffectOutcome = { effect: Effect } & (
-  | { ok: true }
-  | { ok: false; reason: string }
+  { ok: true } | { ok: false; reason: string }
 );
 
 export type RunEffect = (effect: Effect) => Promise<EffectOutcome>;
@@ -140,6 +140,8 @@ export async function importState(
 export interface PlanCounts {
   ledger: number;
   inKind: number;
+  corrected: number;
+  replaced: number;
   setAside: number;
   newInstruments: number;
   changedInstruments: number;
@@ -165,7 +167,16 @@ export function planCounts(plan: MergePlan, local: SyncState): PlanCounts {
   ).length;
   return {
     ledger: apply.ledger.insert.length,
-    inKind: apply.ledger.markInKind.length,
+    inKind: apply.ledger.rewrite.filter(({ patch }) => "funding" in patch)
+      .length,
+    corrected: apply.ledger.rewrite.filter(({ patch }) => !("funding" in patch))
+      .length,
+    replaced: new Set([
+      ...apply.ledger.replace.map(operationKeyOf),
+      ...apply.restamp.flatMap((r) =>
+        r.kind === "ledger" ? [r.operation] : [],
+      ),
+    ]).size,
     setAside: plan.setAside.length,
     newInstruments: apply.instruments.insert.length,
     changedInstruments: apply.instruments.update.length,

@@ -18,8 +18,8 @@ const tmpDir = "./.tmp";
 const dbPath = `${tmpDir}/it-${Date.now()}.sqlite`;
 
 const instrument: Instrument = {
-  id: "IE00BK5BQT80",
-  name: "Vanguard FTSE All-World UCITS ETF",
+  id: "IE00TEST0101",
+  name: "Synthetic World UCITS Fund",
   type: "ETF",
   assetClass: "FUND",
   thesis: "CORE",
@@ -256,7 +256,7 @@ describe("PrismaLedgerRepository (integration)", () => {
     });
   });
 
-  it("markInKind changes funding and nothing else, once, and never back", async () => {
+  it("an import moves funding to in kind and nothing else, once, and never back", async () => {
     const { prisma } = await import("./index");
     await ledgerRepo.append([event("m-1"), event("m-2")]);
     const before = await prisma.ledgerEntry.findMany({
@@ -265,9 +265,11 @@ describe("PrismaLedgerRepository (integration)", () => {
     });
 
     const inKind = { ...event("m-1"), grossAmount: "999", funding: "IN_KIND" };
-    expect(await ledgerRepo.markInKind([inKind as LedgerEvent])).toBe(1);
-    expect(await ledgerRepo.markInKind([inKind as LedgerEvent])).toBe(0);
-    expect(await ledgerRepo.markInKind([event("m-1")])).toBe(0);
+    await ledgerRepo.importBatch({
+      instruments: [],
+      events: [inKind as LedgerEvent],
+    });
+    await ledgerRepo.importBatch({ instruments: [], events: [event("m-1")] });
 
     const after = await prisma.ledgerEntry.findMany({
       where: { externalId: { in: ["m-1", "m-2"] } },
@@ -277,6 +279,88 @@ describe("PrismaLedgerRepository (integration)", () => {
     expect(after.map(({ funding: _f, ...rest }) => rest)).toEqual(
       before.map(({ funding: _f, ...rest }) => rest),
     );
+  });
+
+  it("an import writes Trade Republic interest's withholding over a 0 and nothing else, and never lowers it", async () => {
+    const { prisma } = await import("./index");
+    const interest = (taxWithheld: string, grossAmount = "4.20") =>
+      ({
+        id: crypto.randomUUID(),
+        ts: new Date("2025-02-01"),
+        type: "INTEREST",
+        grossAmount,
+        taxWithheld,
+        currency: "EUR",
+        account: "trade-republic",
+        source: "TR_CSV",
+        externalId: "int-1",
+        note: null,
+      }) as LedgerEvent;
+    await ledgerRepo.append([interest("0")]);
+    const read = () =>
+      prisma.ledgerEntry.findFirstOrThrow({ where: { externalId: "int-1" } });
+    const before = await read();
+
+    const stored = await ledgerRepo.importBatch({
+      instruments: [],
+      events: [interest("0.80", "4.25")],
+    });
+    expect(stored.get("TR_CSV::int-1")).toMatchObject({ taxWithheld: "0" });
+    await ledgerRepo.importBatch({ instruments: [], events: [interest("0")] });
+
+    const after = await read();
+    expect(after.taxWithheld).toBe("0.80");
+    expect({ ...after, taxWithheld: before.taxWithheld }).toEqual(before);
+  });
+
+  it("writes an import's instruments and entries together or not at all", async () => {
+    const { prisma } = await import("./index");
+    const fresh: Instrument = {
+      ...instrument,
+      id: "XS00TEST0901",
+      name: "Synthetic Fund",
+    };
+    const broken = { ...event("t-broken"), currency: "USD" } as LedgerEvent;
+
+    await expect(
+      ledgerRepo.importBatch({
+        instruments: [fresh],
+        events: [event("t-ok"), broken],
+      }),
+    ).rejects.toThrow();
+
+    expect(
+      await prisma.instrument.findUnique({ where: { id: fresh.id } }),
+    ).toBeNull();
+    expect(
+      await prisma.ledgerEntry.count({
+        where: { externalId: { in: ["t-ok", "t-broken"] } },
+      }),
+    ).toBe(0);
+  });
+
+  it("reads and writes an import larger than one lookup of stored rows", async () => {
+    const events = Array.from({ length: 1_200 }, (_, i) => event(`big-${i}`));
+    await ledgerRepo.importBatch({
+      instruments: [],
+      events: events.slice(0, 700),
+    });
+
+    const stored = await ledgerRepo.importBatch({ instruments: [], events });
+
+    expect(stored.size).toBe(700);
+    expect((await ledgerRepo.stored(events)).size).toBe(1_200);
+  });
+
+  it("writes a row repeated in one import once", async () => {
+    const { prisma } = await import("./index");
+    await ledgerRepo.importBatch({
+      instruments: [],
+      events: [event("r-1"), event("r-1")],
+    });
+    expect(
+      await prisma.ledgerEntry.count({ where: { externalId: "r-1" } }),
+    ).toBe(1);
   });
 
   it("round-trips an in-kind acquisition", async () => {

@@ -11,6 +11,8 @@
  * from the standard library rather than from a list that rots.
  */
 
+import { fromExchangeCode } from "~/adapters/identity/openfigi/venues";
+
 const LOCALES = ["en", "es", "de", "fr", "it", "nl", "pt"] as const;
 
 const ISO2 = /^[A-Z]{2}$/;
@@ -68,6 +70,33 @@ function canonicalCode(code: string): string {
   return regions.named.has(code) ? canonicalRegion(code) : code;
 }
 
+// Named by the runtime but not countries of ISO 3166-1: exceptionally
+// reserved codes and the user-assigned ranges.
+const NOT_ISO = new Set([
+  "AC",
+  "CP",
+  "CQ",
+  "DG",
+  "EA",
+  "EU",
+  "EZ",
+  "IC",
+  "TA",
+  "UN",
+]);
+const USER_ASSIGNED = /^(AA|Q[M-Z]|X[A-Z]|ZZ)$/;
+
+export function isIso3166(code: string): boolean {
+  regions ??= buildRegions();
+  return (
+    ISO2.test(code) &&
+    regions.named.has(code) &&
+    canonicalRegion(code) === code &&
+    !NOT_ISO.has(code) &&
+    !USER_ASSIGNED.test(code)
+  );
+}
+
 export function isObsoleteRegion(code: string): boolean {
   return ISO2.test(code) && canonicalCode(code) !== code;
 }
@@ -100,6 +129,47 @@ export function toCountryCode(raw: string): string | null {
 /** Normalised when we can, verbatim when we cannot. Never empty. */
 export function normaliseVenue(raw: string): string {
   return toCountryCode(raw) ?? raw.trim();
+}
+
+/** Marks a two-letter code kept as written: it is read as no country. */
+export const LITERAL_VENUE = "~";
+
+/** An identity as a person reads it: a literal venue without its mark. */
+export function shownIdentity(identity: string): string {
+  return identity.replace(`.${LITERAL_VENUE}`, ".");
+}
+
+const MARKET_HEADER = /exchange|bolsa|venue|plaza/i;
+const PLACE_HEADER = /region|country|pa[ií]s|location/i;
+
+/**
+ * How one qualifier column is read. A column named for a place goes through
+ * `normaliseVenue`. A column named for a market may carry Bloomberg exchange
+ * codes, which share the two-letter space with ISO (`CH` is China there,
+ * Switzerland here): it is Bloomberg's when it holds a code of the table that is
+ * no ISO country (`LN`, `FP`), and then each code of the table becomes its
+ * country. Any other two-letter code in it is kept literal, so it never merges
+ * with a country's key and yields no currency. Full names read as before.
+ */
+export function venueReader(
+  column: string,
+  values: readonly string[],
+): (raw: string) => string {
+  if (!MARKET_HEADER.test(column) || PLACE_HEADER.test(column)) {
+    return normaliseVenue;
+  }
+  const bloomberg = values.some((value) => {
+    const code = value.trim();
+    return (
+      ISO2.test(code) && fromExchangeCode(code) !== null && !isIso3166(code)
+    );
+  });
+  return (raw) => {
+    const code = raw.trim();
+    if (!ISO2.test(code)) return normaliseVenue(raw);
+    const country = bloomberg ? fromExchangeCode(code) : null;
+    return country ?? `${LITERAL_VENUE}${code}`;
+  };
 }
 
 /** Share of a column's values that name a country, used to rank qualifiers. */

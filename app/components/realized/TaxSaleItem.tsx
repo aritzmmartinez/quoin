@@ -11,17 +11,23 @@ import {
 
 import { SignedMoney } from "../SignedMoney";
 import { ThesisChip } from "../ui/ThesisChip";
-import { TABLE_CELLS, TABLE_DIVIDER, TABLE_NUM } from "../ui/table";
+import {
+  TABLE_CELLS,
+  TABLE_DIVIDER,
+  TABLE_HOVER,
+  TABLE_MONO,
+  TABLE_NUM,
+} from "../ui/table";
 import { DeferredAmount } from "./DeferredAmount";
 import {
   TAX_BREAKDOWN_GRID,
+  TAX_LOT_COEFFICIENT_GRID,
   TAX_LOT_GRID,
   TAX_RECIPIENT_GRID,
   TAX_SALE_GRID,
 } from "./tax-columns";
 
-const BADGE =
-  "shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide";
+const BADGE = "shrink-0 rounded-full border px-2 py-0.5 text-[11px]";
 
 export function TaxSaleItem({
   sale,
@@ -44,6 +50,8 @@ export function TaxSaleItem({
   const copy = t.realized.fiscal;
   const washSale = sale.washSale;
   const material = washSale !== null && !sale.deferralMinor;
+  const updates = sale.costUpdate !== null;
+  const lotGrid = updates ? TAX_LOT_COEFFICIENT_GRID : TAX_LOT_GRID;
 
   return (
     <li className={TABLE_DIVIDER}>
@@ -52,19 +60,17 @@ export function TaxSaleItem({
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label={open ? copy.collapse : copy.expand}
-        className={`${TABLE_CELLS} ${TAX_SALE_GRID} min-h-11 w-full text-left hover:bg-surface-2 ${
-          material ? "border-l-2 border-negative bg-negative/4" : ""
+        className={`${TABLE_CELLS} ${TABLE_HOVER} ${TAX_SALE_GRID} w-full text-left ${
+          material ? "bg-negative/4" : ""
         }`}
       >
-        <span className={`${TABLE_NUM} font-normal text-muted`}>
+        <span className={`${TABLE_MONO} text-muted`}>
           {formatInstant(sale.t)}
         </span>
 
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="truncate text-[13px] font-semibold">
-              {sale.name}
-            </span>
+            <span className="truncate text-text">{sale.name}</span>
             <ThesisChip thesis={sale.thesis} />
             {material && (
               <span
@@ -80,7 +86,7 @@ export function TaxSaleItem({
             )}
           </div>
           {washSale && !material && (
-            <div className="mt-0.5 text-[11.5px] leading-snug text-muted">
+            <div className="mt-0.5 text-[12px] leading-snug text-muted">
               {copy.minorDeferralReason(
                 formatPercent(washSale.fraction, 1, { floorNonZero: true }),
                 formatMoney("0.01"),
@@ -88,7 +94,7 @@ export function TaxSaleItem({
             </div>
           )}
           {washSale && material && (
-            <div className="mt-0.5 text-[11.5px] leading-snug text-negative">
+            <div className="mt-0.5 text-[12px] leading-snug text-negative">
               {copy.washSaleReason(
                 washSale.source,
                 formatQuantity(washSale.repurchased),
@@ -104,12 +110,12 @@ export function TaxSaleItem({
             </div>
           )}
           {sale.windowOpenUntil && (
-            <div className="mt-0.5 text-[11.5px] leading-snug text-muted">
+            <div className="mt-0.5 text-[12px] leading-snug text-muted">
               {copy.windowOpenReason(formatCalendarDate(sale.windowOpenUntil))}
             </div>
           )}
           {sale.unlistedRepurchaseAt && (
-            <div className="mt-0.5 text-[11.5px] leading-snug text-muted">
+            <div className="mt-0.5 text-[12px] leading-snug text-muted">
               {copy.unlistedReason[territory](
                 formatInstant(sale.unlistedRepurchaseAt),
               )}
@@ -117,19 +123,13 @@ export function TaxSaleItem({
           )}
         </div>
 
-        <span className={`${TABLE_NUM} text-right`}>
-          {formatQuantity(sale.quantity)}
-        </span>
-        <span className={`${TABLE_NUM} text-right`}>
-          {formatMoney(sale.grossAmount)}
-        </span>
-        <span className={`${TABLE_NUM} text-right font-normal text-muted`}>
+        <span className={`${TABLE_NUM}`}>{formatQuantity(sale.quantity)}</span>
+        <span className={`${TABLE_NUM}`}>{formatMoney(sale.grossAmount)}</span>
+        <span className={`${TABLE_NUM} font-normal text-muted`}>
           {Number(sale.fees) === 0 ? DASH : formatMoney(sale.fees)}
         </span>
-        <span className={`${TABLE_NUM} text-right`}>
-          {formatMoney(sale.costBasis)}
-        </span>
-        <span className={`${TABLE_NUM} text-right`}>
+        <span className={`${TABLE_NUM}`}>{formatMoney(sale.costBasis)}</span>
+        <span className={`${TABLE_NUM}`}>
           <SignedMoney value={sale.realizedPnL} />
         </span>
         <span aria-hidden="true" className="justify-self-end text-muted">
@@ -138,35 +138,56 @@ export function TaxSaleItem({
       </button>
 
       {open && (
-        <div className="border-t border-border-subtle bg-surface-2 px-gutter py-3">
+        <div className="mb-3 rounded-[18px] bg-surface-2 px-gutter py-4">
           {washSale && <WashSaleBreakdown sale={sale} washSale={washSale} />}
 
-          <div className="mb-2 text-[11px] uppercase tracking-[0.08em] text-muted">
-            {copy.lotsTitle}
-          </div>
-          <div
-            className={`grid ${TAX_LOT_GRID} gap-2 pb-1 text-[11px] font-medium text-muted`}
-          >
+          {updates && (
+            <div className="mb-4">
+              {(
+                [
+                  [copy.historicalCost, sale.historicalCostBasis],
+                  [copy.updatedCost, sale.costBasis],
+                ] as const
+              ).map(([label, value]) => (
+                <div
+                  key={label}
+                  className={`grid ${TAX_BREAKDOWN_GRID} gap-2 py-0.5 text-[12px]`}
+                >
+                  <span className="text-muted">{label}</span>
+                  <span className={`${TABLE_NUM}`}>{formatMoney(value)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="mb-2 text-[12px] text-muted">{copy.lotsTitle}</div>
+          <div className={`grid ${lotGrid} gap-2 pb-1 text-[12px] text-muted`}>
             <span>{copy.lotsColumns.acquiredAt}</span>
-            <span className={`${TABLE_NUM} text-right`}>
-              {copy.lotsColumns.quantity}
-            </span>
-            <span className={`${TABLE_NUM} text-right`}>
-              {copy.lotsColumns.unitCost}
-            </span>
+            <span className={`${TABLE_NUM}`}>{copy.lotsColumns.quantity}</span>
+            <span className={`${TABLE_NUM}`}>{copy.lotsColumns.unitCost}</span>
+            {updates && (
+              <span className={`${TABLE_NUM}`}>
+                {copy.lotsColumns.coefficient}
+              </span>
+            )}
           </div>
           {sale.lots.map((lot) => (
             <div
               key={lot.buyEventId}
-              className={`grid ${TAX_LOT_GRID} gap-2 py-1 font-mono text-[12px]`}
+              className={`grid ${lotGrid} gap-2 py-1 font-mono text-[12px]`}
             >
               <span>{formatInstant(lot.acquiredAt)}</span>
-              <span className={`${TABLE_NUM} text-right`}>
+              <span className={`${TABLE_NUM}`}>
                 {formatQuantity(lot.quantity)}
               </span>
-              <span className={`${TABLE_NUM} text-right`}>
+              <span className={`${TABLE_NUM}`}>
                 {formatPrice(lot.unitCost)}
               </span>
+              {updates && (
+                <span className={`${TABLE_NUM}`}>
+                  {lot.coefficient ?? copy.noCoefficient}
+                </span>
+              )}
             </div>
           ))}
         </div>
@@ -206,7 +227,7 @@ function WashSaleBreakdown({
 
   return (
     <div className="mb-4">
-      <div className="mb-2 text-[11px] uppercase tracking-[0.08em] text-muted">
+      <div className="mb-2 text-[12px] text-muted">
         {copy.title[washSale.assetClass]}
       </div>
       {rows.map(([label, value]) => (
@@ -215,21 +236,21 @@ function WashSaleBreakdown({
           className={`grid ${TAX_BREAKDOWN_GRID} gap-2 py-0.5 text-[12px]`}
         >
           <span className="text-muted">{label}</span>
-          <span className={`${TABLE_NUM} text-right`}>{value}</span>
+          <span className={`${TABLE_NUM}`}>{value}</span>
         </div>
       ))}
 
-      <div className="mt-3 mb-2 text-[11px] uppercase tracking-[0.08em] text-muted">
+      <div className="mt-3 mb-2 text-[12px] text-muted">
         {copy.recipientsTitle}
       </div>
       <div
-        className={`grid ${TAX_RECIPIENT_GRID} gap-2 pb-1 text-[11px] font-medium text-muted`}
+        className={`grid ${TAX_RECIPIENT_GRID} gap-2 pb-1 text-[12px] text-muted`}
       >
         <span>{copy.recipientsColumns.acquiredAt}</span>
-        <span className={`${TABLE_NUM} text-right`}>
+        <span className={`${TABLE_NUM}`}>
           {copy.recipientsColumns.quantity}
         </span>
-        <span className={`${TABLE_NUM} text-right`}>
+        <span className={`${TABLE_NUM}`}>
           {copy.recipientsColumns.deferredLoss}
         </span>
       </div>
@@ -239,10 +260,8 @@ function WashSaleBreakdown({
           className={`grid ${TAX_RECIPIENT_GRID} gap-2 py-1 font-mono text-[12px]`}
         >
           <span>{formatInstant(r.acquiredAt)}</span>
-          <span className={`${TABLE_NUM} text-right`}>
-            {formatQuantity(r.quantity)}
-          </span>
-          <span className={`${TABLE_NUM} text-right`}>
+          <span className={`${TABLE_NUM}`}>{formatQuantity(r.quantity)}</span>
+          <span className={`${TABLE_NUM}`}>
             <DeferredAmount value={r.deferredLoss} />
           </span>
         </div>

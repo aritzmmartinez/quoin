@@ -7,7 +7,7 @@ export interface InstrumentRepository {
   setQuoteSymbol(id: string, symbol: string | null): Promise<void>;
   setTer(id: string, ter: string | null): Promise<void>;
   setHedgedToBase(id: string, hedged: boolean): Promise<void>;
-  setThesis(id: string, thesis: Thesis): Promise<void>;
+  setThesis(id: string, thesis: Thesis | null): Promise<void>;
   setExposure(
     id: string,
     kind: ExposureKind | null,

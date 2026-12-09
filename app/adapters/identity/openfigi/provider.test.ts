@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { IdentityResolutionUnavailableError, type RawIdentity } from "~/core/ports";
+import {
+  IdentityResolutionUnavailableError,
+  type RawIdentity,
+} from "~/core/ports";
 
 import { OPENFIGI_TIMEOUT_MS, OpenFigiIdentityResolver } from "./provider";
 
@@ -109,9 +112,11 @@ describe("OpenFigiIdentityResolver", () => {
         ok: false,
         status,
       })) as unknown as typeof fetch;
-      const { resolutions, unavailable } = await new OpenFigiIdentityResolver(
-        { minIntervalMs: 0, fetchImpl: impl, apiKey: "k" },
-      ).resolve([ticker("A.US"), ticker("B.US")]);
+      const { resolutions, unavailable } = await new OpenFigiIdentityResolver({
+        minIntervalMs: 0,
+        fetchImpl: impl,
+        apiKey: "k",
+      }).resolve([ticker("A.US"), ticker("B.US")]);
 
       expect(resolutions.size).toBe(0);
       expect(unavailable).toBeInstanceOf(IdentityResolutionUnavailableError);

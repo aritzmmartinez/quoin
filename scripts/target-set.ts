@@ -25,7 +25,7 @@ import {
 } from "~/core/domain";
 import { loadResidence } from "~/lib/residence.server";
 
-import { announceDatabase } from "./lib/db-target";
+import { openDatabase } from "./lib/open-database";
 
 const USAGE = `Usage:
   pnpm target:set                      show the target in force today
@@ -80,7 +80,7 @@ function describe(
 }
 
 async function main(): Promise<void> {
-  announceDatabase();
+  await openDatabase();
   const [file] = argv.slice(2);
 
   const instruments = await new PrismaInstrumentRepository().list();

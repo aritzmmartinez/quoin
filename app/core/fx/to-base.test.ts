@@ -95,10 +95,7 @@ describe("toBase", () => {
   });
 
   it.each([
-    [
-      "an old row in another currency booked as it stands",
-      { currency: "USD" },
-    ],
+    ["an old row in another currency booked as it stands", { currency: "USD" }],
     [
       "a converted row with no rate",
       { ...ecb("1.1", "QUOTE_PER_BASE"), fxRate: null },

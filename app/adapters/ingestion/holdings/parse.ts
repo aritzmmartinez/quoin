@@ -12,7 +12,7 @@ import {
   type IdentityKind,
 } from "./detect";
 import { looksLikeCashRow, looksLikeIsin, parseLooseNumber } from "./numbers";
-import { normaliseVenue } from "./venue";
+import { venueReader } from "./venue";
 
 export interface ParsedHolding {
   identity: string;
@@ -75,6 +75,13 @@ export function parseHoldingsCsv(
         ])
       : null;
 
+  const readVenue = qualifier
+    ? venueReader(
+        qualifier,
+        table.rows.map((row) => row[qualifier] ?? ""),
+      )
+    : null;
+
   const byIdentity = new Map<string, ParsedHolding>();
   let covered = new Decimal(0);
   let total = new Decimal(0);
@@ -102,7 +109,7 @@ export function parseHoldingsCsv(
 
     covered = covered.plus(weight);
 
-    const venue = qualifier ? normaliseVenue(row[qualifier] ?? "") : "";
+    const venue = qualifier && readVenue ? readVenue(row[qualifier] ?? "") : "";
     const key =
       columns.identityKind === "ISIN"
         ? identity.toUpperCase()

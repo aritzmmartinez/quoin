@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { en } from "./i18n/en";
 import {
+  deviceViews,
+  lastPhoneSync,
   formatCountdown,
   pairingPayload,
   parseHost,
@@ -155,6 +157,8 @@ describe("summarizeLastSync", () => {
         JSON.stringify({
           ledger: 2,
           inKind: 1,
+          corrected: 1,
+          replaced: 2,
           newInstruments: 1,
           changedInstruments: 1,
           newTargets: 1,
@@ -168,7 +172,8 @@ describe("summarizeLastSync", () => {
         copy,
       ).changes,
     ).toEqual([
-      "3 transactions",
+      "4 transactions",
+      "2 operations replaced",
       "2 instruments",
       "1 plan",
       "3 compositions",
@@ -194,4 +199,66 @@ describe("summarizeLastSync", () => {
       });
     },
   );
+});
+
+describe("deviceViews", () => {
+  const device = (deviceId: string, revokedAt: Date | null) => ({
+    deviceId,
+    name: deviceId,
+    tokenHash: "secret-hash",
+    pairedAt: new Date("2026-11-01T10:00:00Z"),
+    lastSyncAt: null,
+    lastAddress: null,
+    lastCounts: null,
+    revokedAt,
+  });
+
+  it("leaves revoked devices out and never carries the token's hash", () => {
+    const views = deviceViews([
+      device("kept", null),
+      device("gone", new Date("2026-11-02T10:00:00Z")),
+    ]);
+    expect(views).toEqual([
+      {
+        deviceId: "kept",
+        name: "kept",
+        pairedAt: "2026-11-01T10:00:00.000Z",
+        lastSyncAt: null,
+        lastAddress: null,
+        lastCounts: null,
+      },
+    ]);
+  });
+});
+
+describe("lastPhoneSync", () => {
+  const device = (
+    deviceId: string,
+    lastSyncAt: string | null,
+    revokedAt: string | null = null,
+  ) => ({
+    deviceId,
+    name: deviceId,
+    tokenHash: "secret-hash",
+    pairedAt: new Date("2026-11-01T10:00:00Z"),
+    lastSyncAt: lastSyncAt === null ? null : new Date(lastSyncAt),
+    lastAddress: null,
+    lastCounts: null,
+    revokedAt: revokedAt === null ? null : new Date(revokedAt),
+  });
+
+  it("is the newest sync of a device still paired", () => {
+    expect(
+      lastPhoneSync([
+        device("old", "2026-11-03T10:00:00Z"),
+        device("never", null),
+        device("new", "2026-11-04T10:00:00Z"),
+        device("revoked", "2026-11-05T10:00:00Z", "2026-11-06T10:00:00Z"),
+      ]),
+    ).toBe("2026-11-04T10:00:00.000Z");
+  });
+
+  it("is null when no paired device has synced", () => {
+    expect(lastPhoneSync([device("never", null)])).toBeNull();
+  });
 });

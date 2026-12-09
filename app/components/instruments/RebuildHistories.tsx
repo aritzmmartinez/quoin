@@ -1,12 +1,19 @@
-import { RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useRevalidator } from "react-router";
 import { toast } from "sonner";
 
-import { inTurn, rangeSince, useCopy } from "~/lib";
+import {
+  inTurn,
+  rangeSince,
+  type RateConflict,
+  uniqueConflicts,
+  useCopy,
+} from "~/lib";
 import { postIngest } from "../ingest/api";
+import { RateConflicts } from "../RateConflicts";
 import { Button } from "../ui/Button";
-import { Modal } from "../ui/Modal";
+import { Icon } from "../ui/icons";
+import { Modal, ModalActions } from "../ui/Modal";
 
 export interface RebuildTarget {
   id: string;
@@ -15,7 +22,11 @@ export interface RebuildTarget {
   historyStart: string | null;
 }
 
-type Step = { name: string; error: string | null };
+type Step = {
+  name: string;
+  error: string | null;
+  rateConflicts: RateConflict[];
+};
 
 export function RebuildHistories({
   targets,
@@ -65,37 +76,51 @@ export function RebuildHistories({
         return {
           name: target.name,
           error: response.ok ? null : response.error,
+          rateConflicts:
+            response.ok && response.step === "replace"
+              ? response.rateConflicts
+              : [],
         };
       },
       {
         onError: (_error, target) => ({
           name: target.name,
           error: copy.failed,
+          rateConflicts: [],
         }),
         stopped: () => !mounted.current,
       },
     );
 
     const failed = steps.filter((step) => step.error !== null);
+    const conflicts = uniqueConflicts(steps.map((step) => step.rateConflicts));
     const summary = copy.rebuilt(steps.length - failed.length, total);
 
-    if (failed.length === 0) {
+    if (failed.length === 0 && conflicts.length === 0) {
       toast.success(summary, { id, description: undefined });
     } else {
-      toast.error(summary, {
+      (failed.length > 0 ? toast.error : toast.warning)(summary, {
         id,
         duration: Infinity,
         closeButton: true,
         description: (
           <>
-            <p>{copy.rebuildFailed}</p>
-            <ul className="mt-1 list-disc pl-4">
-              {failed.map((step) => (
-                <li key={step.name}>
-                  {step.name}: {step.error}
-                </li>
-              ))}
-            </ul>
+            {failed.length > 0 && (
+              <>
+                <p>{copy.rebuildFailed}</p>
+                <ul className="mt-1 list-disc pl-4">
+                  {failed.map((step) => (
+                    <li key={step.name}>
+                      {step.name}: {step.error}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <RateConflicts
+              conflicts={conflicts}
+              className={failed.length > 0 ? "mt-2" : ""}
+            />
           </>
         ),
       });
@@ -108,36 +133,34 @@ export function RebuildHistories({
 
   return (
     <>
-      <Button
-        size="sm"
-        onClick={() => dialog.current?.showModal()}
-        disabled={busy}
-      >
-        <RefreshCw
-          size={13}
-          strokeWidth={1.75}
-          aria-hidden
-          className={busy ? "animate-spin" : undefined}
-        />
+      <Button onClick={() => dialog.current?.showModal()} disabled={busy}>
+        <Icon.sync size={16} className={busy ? "animate-spin" : undefined} />
         {copy.rebuild}
       </Button>
 
-      <Modal ref={dialog} title={copy.rebuild}>
-        <div className="py-4 text-[13px]">
-          <p className="text-body">{copy.rebuildConfirm(targets.length)}</p>
-          <div className="mt-4 flex justify-end gap-2">
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => dialog.current?.close()}
-            >
+      <Modal
+        ref={dialog}
+        title={copy.rebuild}
+        width="sm"
+        icon={
+          <span className="flex size-13 items-center justify-center rounded-full bg-negative/12 text-negative">
+            <Icon.sync size={24} />
+          </span>
+        }
+        footer={
+          <ModalActions>
+            <Button variant="ghost" onClick={() => dialog.current?.close()}>
               {copy.cancel}
             </Button>
-            <Button size="sm" variant="primary" onClick={() => void run()}>
+            <Button variant="danger" onClick={() => void run()}>
               {copy.confirm}
             </Button>
-          </div>
-        </div>
+          </ModalActions>
+        }
+      >
+        <p className="text-[14px] leading-relaxed text-body">
+          {copy.rebuildConfirm(targets.length)}
+        </p>
       </Modal>
     </>
   );

@@ -1,4 +1,9 @@
-import { useState, type ReactNode } from "react";
+import {
+  useState,
+  type FocusEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 
 export function CollapsedTip({
@@ -18,33 +23,32 @@ export function CollapsedTip({
     setAt(null);
   }
 
+  function show(
+    event: MouseEvent<HTMLSpanElement> | FocusEvent<HTMLSpanElement>,
+  ) {
+    if (!enabled) return;
+    const box = event.currentTarget.firstElementChild?.getBoundingClientRect();
+    if (box) setAt({ left: box.right + 16, top: box.top + box.height / 2 });
+  }
+
   return (
     <span
       className="contents"
-      onMouseEnter={(event) => {
-        if (!enabled) return;
-        const box =
-          event.currentTarget.firstElementChild?.getBoundingClientRect();
-        if (box) setAt({ left: box.right + 8, top: box.top + box.height / 2 });
-      }}
+      onMouseEnter={show}
       onMouseLeave={() => setAt(null)}
+      onFocus={show}
+      onBlur={() => setAt(null)}
     >
       {children}
       {enabled &&
         at &&
         createPortal(
           <span
-            role="tooltip"
-            className="pointer-events-none fixed z-50 flex -translate-y-1/2 items-center"
+            aria-hidden
+            className="pointer-events-none fixed z-50 -translate-y-1/2 whitespace-nowrap rounded-full bg-accent px-3 py-2 text-[13px] font-medium leading-none text-on-accent"
             style={{ left: at.left, top: at.top }}
           >
-            <span
-              aria-hidden
-              className="size-0 border-y-[5px] border-r-[5px] border-y-transparent border-r-border"
-            />
-            <span className="-ml-px whitespace-nowrap rounded-md border border-border bg-surface-2 px-2.5 py-1.5 text-[12px] font-medium text-text shadow-lg">
-              {label}
-            </span>
+            {label}
           </span>,
           document.body,
         )}

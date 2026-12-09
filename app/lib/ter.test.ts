@@ -86,5 +86,10 @@ describe("toTerRows", () => {
     expect(rows[0]?.annualCost).toBe("50.00");
     expect(rows[1]?.annualCost).toBe("10.00");
     expect(rows[2]?.annualCost).toBeNull();
+    expect(rows.map((r) => r.costShare)).toEqual([
+      "0.833333",
+      "0.166667",
+      null,
+    ]);
   });
 });

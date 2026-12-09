@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Quoin · Ajustes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0a0a0b}
+a{color:#c9c9cf;text-decoration:none}a:hover{color:#ffffff}
+.mono{font-family:'Geist Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.muted{color:#8b8b93}.pos{color:#00d68f}.neg{color:#ff4757}.r{text-align:right}
+.card{border-top:1px solid #1f1f24;padding:22px 0 0;box-sizing:border-box;min-width:0;display:flex;flex-direction:column;gap:18px}
+.h2{margin:0;font-size:18px;font-weight:500}
+.pill{height:36px;padding:0 16px;border-radius:999px;border:1px solid #26262a;background:transparent;color:#c9c9cf;font:inherit;font-size:13px;display:inline-flex;align-items:center;gap:8px;box-sizing:border-box}
+.pill-on{background:#f2f2f4;color:#0a0a0b;border-color:#f2f2f4;font-weight:500}
+.seg{display:inline-flex;padding:4px;border-radius:999px;background:#0a0a0b;border:1px solid #1f1f24}
+.seg button{height:30px;padding:0 13px;border-radius:999px;border:none;background:transparent;color:#8b8b93;font:inherit;font-size:13px}
+.seg .on{background:#f2f2f4;color:#0a0a0b;font-weight:500}
+.hatch{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 1px,transparent 1px 8px)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{font-weight:400;font-size:12px;color:#8b8b93;text-align:left;padding:8px 14px 8px 0}
+.tbl td{border-top:1px solid #1f1f24;padding:13px 14px 13px 0}
+.av{width:36px;height:36px;border-radius:999px;background:#1a1a1e;border:1px solid #26262a;display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:#c9c9cf;flex:none}
+.lbl{font-size:12px;color:#8b8b93}
+.tile{border-radius:12px}
+.cols{display:flex;flex-wrap:wrap;gap:44px 48px}.cols>*{flex:1 1 300px;min-width:0}.cols>.s2{flex:2 1 620px}.cols>.s3{flex:1 1 100%}
+.cols4{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:32px 40px}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0a0a0b; color: #ffffff; font-family: 'Geist', ui-sans-serif, system-ui, sans-serif; display: flex; flex-wrap: wrap">
+<dc-import name="Sidebar" active="ajustes" hint-size="264px,900px"></dc-import>
+<main style="flex: 999 1 560px; min-width: 0; padding: 28px 40px 48px 32px; box-sizing: border-box">
+<div style="max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 44px">
+<header style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 400; letter-spacing: -0.01em">Ajustes</h1><span class="muted" style="font-size: 13px">Quoin v0.17.0 · AGPL-3.0</span>
+</header>
+<section class="card" aria-label="Apariencia" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 28px; "><div style="display: flex; flex-direction: column; gap: 6px"><h2 class="h2">Apariencia</h2><p class="muted" style="margin: 0; font-size: 13px; line-height: 1.5">Cómo se muestra Quoin en este dispositivo.</p></div><div style="display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid #1f1f24"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px">Tema</span><span class="lbl">Oscuro es el tema principal de Quoin</span></span><div class="seg"><button class="on" aria-pressed="true">Oscuro</button><button>Claro</button><button>Sistema</button></div></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid #1f1f24"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px">Idioma</span><span class="lbl"></span></span><div class="seg"><button class="on" aria-pressed="true">Español</button><button>English</button></div></div>
+</div></section>
+<section class="card" aria-label="Fiscalidad" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 28px; "><div style="display: flex; flex-direction: column; gap: 6px"><h2 class="h2">Fiscalidad</h2><p class="muted" style="margin: 0; font-size: 13px; line-height: 1.5">Qué reglas del IRPF aplica la vista fiscal de Realizado.</p></div><div style="display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid #1f1f24"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px">Residencia fiscal</span><span class="lbl">Decide la escala, la compensación y la zona horaria del calendario</span></span><button class="pill">Bizkaia <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 9.00005C18 9.00005 13.5811 15 12 15C10.4188 15 6 9 6 9"/></svg></button></div>
+</div></section>
+<section class="card" aria-label="Cartera" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 28px; "><div style="display: flex; flex-direction: column; gap: 6px"><h2 class="h2">Cartera</h2><p class="muted" style="margin: 0; font-size: 13px; line-height: 1.5">Parámetros que usan Asignación y Coste de oportunidad.</p></div><div style="display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid #1f1f24"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px">Umbral de concentración</span><span class="lbl">Por encima, una posición se marca en Asignación</span></span><span class="pill mono">5 %</span></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid #1f1f24"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px">Índice de comparación</span><span class="lbl">Para el coste de oportunidad</span></span><button class="pill">MSCI World <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 9.00005C18 9.00005 13.5811 15 12 15C10.4188 15 6 9 6 9"/></svg></button></div>
+</div></section>
+<section class="card" aria-label="Datos externos" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 28px; "><div style="display: flex; flex-direction: column; gap: 6px"><h2 class="h2">Datos externos</h2><p class="muted" style="margin: 0; font-size: 13px; line-height: 1.5">Lo que Quoin descarga de fuera. Cada fuente se actualiza por separado.</p></div><div style="display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid #1f1f24"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px">Precios</span><span class="lbl">Yahoo · hace 12 min</span></span><button class="pill">Actualizar ahora</button></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid #1f1f24"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px">Precios de cripto</span><span class="lbl">Market Data: Kraken · hace 12 min</span></span><button class="pill">Actualizar ahora</button></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid #1f1f24"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px">IPC</span><span class="lbl">INE: nacional y Bizkaia · octubre 2026</span></span><button class="pill">Actualizar ahora</button></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid #1f1f24"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px">Tipos de cambio</span><span class="lbl">BCE · 26 nov 2026</span></span><button class="pill">Actualizar ahora</button></div>
+</div></section>
+<section class="card" aria-label="Dispositivos" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 28px; "><div style="display: flex; flex-direction: column; gap: 6px"><h2 class="h2">Dispositivos</h2><p class="muted" style="margin: 0; font-size: 13px; line-height: 1.5">Los móviles vinculados sincronizan con este equipo por la red local.</p></div><div style="display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid #1f1f24"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px">Este equipo</span><span class="lbl">Quoin · puerto 3443</span></span><button class="pill">Cambiar nombre</button></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid #1f1f24"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px">Mi móvil</span><span class="lbl">Vinculado el 10 nov · última sincronización hace 2 min · 3 cambios</span></span><span style="display: flex; gap: 8px"><span class="pill pos" style="border-color: rgba(0,214,143,.35)">● En línea</span><button class="pill">Revocar</button></span></div>
+<div style="padding-top: 16px; border-top: 1px solid #1f1f24"><button class="pill pill-on">Vincular un móvil</button></div>
+</div></section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

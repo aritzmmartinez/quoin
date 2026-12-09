@@ -2,7 +2,10 @@ import Decimal from "decimal.js";
 
 import {
   deriveTargetWeights,
+  monthlyTotal,
+  type ExposureKind,
   type Instrument,
+  type InstrumentType,
   type PortfolioTarget,
 } from "~/core/domain";
 import {
@@ -60,7 +63,13 @@ export function parseContribution(params: URLSearchParams): string | null {
   return parsed.toFixed(2);
 }
 
-export interface RebalanceRow {
+/** What it takes to draw an instrument's mark beside its name. */
+export interface RowInstrument {
+  type: InstrumentType | null;
+  exposureKind: ExposureKind | null;
+}
+
+export interface RebalanceRow extends RowInstrument {
   instrumentId: string;
   name: string;
   amount: string;
@@ -71,7 +80,7 @@ export interface RebalanceRow {
   driftAfter: string;
 }
 
-export interface OffPlanRow {
+export interface OffPlanRow extends RowInstrument {
   instrumentId: string;
   name: string;
   value: string;
@@ -87,6 +96,20 @@ export interface RebalancePlan {
   offPlan: OffPlanRow[];
 }
 
+export interface RebalanceBaseLine extends RowInstrument {
+  instrumentId: string;
+  name: string;
+  currentValue: string;
+  targetWeight: string;
+}
+
+export interface RebalanceBase {
+  defaultContribution: string;
+  lines: RebalanceBaseLine[];
+  unpriced: string[];
+  offPlan: OffPlanRow[];
+}
+
 export function buildRebalancePlan(
   target: PortfolioTarget,
   positions: readonly Position[],
@@ -95,8 +118,25 @@ export function buildRebalancePlan(
   contribution: string,
   driftThreshold: string = DEFAULT_DRIFT_THRESHOLD,
 ): RebalancePlan {
+  return applyRebalance(
+    buildRebalanceBase(target, positions, marketValues, instruments),
+    contribution,
+    driftThreshold,
+  );
+}
+
+export function buildRebalanceBase(
+  target: PortfolioTarget,
+  positions: readonly Position[],
+  marketValues: ReadonlyMap<string, MarketValue>,
+  instruments: readonly Instrument[],
+): RebalanceBase {
   const byId = new Map(instruments.map((i) => [i.id, i]));
   const nameOf = (id: string): string => byId.get(id)?.name ?? id;
+  const kindOf = (id: string): RowInstrument => ({
+    type: byId.get(id)?.type ?? null,
+    exposureKind: byId.get(id)?.exposureKind ?? null,
+  });
 
   const held = heldValuesByInstrument(positions, marketValues);
 
@@ -104,7 +144,7 @@ export function buildRebalancePlan(
   const planned = new Set(weights.map((w) => w.instrumentId));
 
   const unpriced: string[] = [];
-  const lines: RebalanceLine[] = [];
+  const lines: RebalanceBaseLine[] = [];
   for (const weight of weights) {
     const entry = held.get(weight.instrumentId);
     if (entry?.unpriced) {
@@ -114,6 +154,8 @@ export function buildRebalancePlan(
     if (!new Decimal(weight.weight).gt(0)) continue;
     lines.push({
       instrumentId: weight.instrumentId,
+      name: nameOf(weight.instrumentId),
+      ...kindOf(weight.instrumentId),
       currentValue: (entry?.value ?? new Decimal(0)).toFixed(2),
       targetWeight: weight.weight,
     });
@@ -125,18 +167,42 @@ export function buildRebalancePlan(
     offPlan.push({
       instrumentId,
       name: nameOf(instrumentId),
+      ...kindOf(instrumentId),
       value: entry.value.toFixed(2),
     });
   }
   offPlan.sort((a, b) => new Decimal(b.value).comparedTo(a.value));
 
+  return {
+    defaultContribution: monthlyTotal(target),
+    lines,
+    unpriced,
+    offPlan,
+  };
+}
+
+export function applyRebalance(
+  base: RebalanceBase,
+  contribution: string,
+  driftThreshold: string = DEFAULT_DRIFT_THRESHOLD,
+): RebalancePlan {
+  const lines: RebalanceLine[] = base.lines.map((line) => ({
+    instrumentId: line.instrumentId,
+    currentValue: line.currentValue,
+    targetWeight: line.targetWeight,
+  }));
   const result = computeRebalance({ contribution, lines });
-  const byInstrument = new Map(lines.map((l) => [l.instrumentId, l]));
+  const byInstrument = new Map(base.lines.map((l) => [l.instrumentId, l]));
   const total = new Decimal(contribution);
 
   const rows: RebalanceRow[] = result.allocations.map((allocation) => ({
     instrumentId: allocation.instrumentId,
-    name: nameOf(allocation.instrumentId),
+    name:
+      byInstrument.get(allocation.instrumentId)?.name ??
+      allocation.instrumentId,
+    type: byInstrument.get(allocation.instrumentId)?.type ?? null,
+    exposureKind:
+      byInstrument.get(allocation.instrumentId)?.exposureKind ?? null,
     amount: allocation.amount,
     share: total.isZero()
       ? "0"
@@ -156,7 +222,7 @@ export function buildRebalancePlan(
     totalDriftBefore: result.totalDriftBefore,
     totalDriftAfter: result.totalDriftAfter,
     isOverThreshold: new Decimal(result.totalDriftBefore).gt(driftThreshold),
-    unpriced,
-    offPlan,
+    unpriced: base.unpriced,
+    offPlan: base.offPlan,
   };
 }

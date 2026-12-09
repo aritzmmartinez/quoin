@@ -4,9 +4,12 @@ import { parseHoldingsCsv } from "./parse";
 import {
   canonicalRegion,
   countryShare,
+  isIso3166,
   isObsoleteRegion,
   normaliseVenue,
+  shownIdentity,
   toCountryCode,
+  venueReader,
 } from "./venue";
 
 const ALL_CODES = Array.from({ length: 26 * 26 }, (_, i) =>
@@ -179,5 +182,71 @@ describe("countryShare", () => {
   it("is zero for nothing", () => {
     expect(countryShare([])).toBe(0);
     expect(countryShare(["", " "])).toBe(0);
+  });
+});
+
+describe("isIso3166", () => {
+  it("takes current country codes and refuses retired, reserved and Bloomberg-only ones", () => {
+    for (const code of ["US", "CH", "GR", "ES"])
+      expect(isIso3166(code)).toBe(true);
+    for (const code of [
+      "FX",
+      "UK",
+      "BU",
+      "UN",
+      "EU",
+      "CP",
+      "XK",
+      "LN",
+      "FP",
+      "SW",
+    ]) {
+      expect(isIso3166(code)).toBe(false);
+    }
+  });
+});
+
+describe("venueReader", () => {
+  const read = (column: string, values: string[]) =>
+    values.map(venueReader(column, values));
+
+  it("reads a country column as ISO, as before", () => {
+    expect(read("Country", ["US", "CH", "FX", "United States"])).toEqual([
+      "US",
+      "CH",
+      "FR",
+      "US",
+    ]);
+  });
+
+  it("reads a market column with a Bloomberg-only code as Bloomberg's", () => {
+    expect(read("Exchange", ["LN", "CH", "IT", "ID", "SM", "UN"])).toEqual([
+      "GB",
+      "CN",
+      "IL",
+      "IE",
+      "ES",
+      "~UN",
+    ]);
+  });
+
+  it("keeps a market column of codes valid both ways literal: no country, no merge", () => {
+    expect(read("Bolsa", ["US", "CH", "GR"])).toEqual(["~US", "~CH", "~GR"]);
+  });
+
+  it("reads full names in a market column as before", () => {
+    expect(read("Exchange", ["Nasdaq", "United States", "LN"])).toEqual([
+      "Nasdaq",
+      "US",
+      "GB",
+    ]);
+  });
+});
+
+describe("shownIdentity", () => {
+  it("shows a literal venue without its mark and leaves the rest alone", () => {
+    expect(shownIdentity("ABC.~CH")).toBe("ABC.CH");
+    expect(shownIdentity("SAN.ES")).toBe("SAN.ES");
+    expect(shownIdentity("US0000000001")).toBe("US0000000001");
   });
 });

@@ -3,15 +3,17 @@
 Business logic, agnostic to the framework, the database and HTTP.
 
 Rule (enforced by lint, not by convention):
+
 - `core` MUST NOT import from `adapters` or `app` (routes, components).
 - If `core` needs the outside world, it declares it as an interface in `core/ports`
   and an adapter implements it.
 
 Contents:
-- `domain/`      value objects (Money as string + decimal.js), ledger event types (Zod schemas), exposure leaves, and the three steps that turn a position into leaves: `resolveIntrinsic`, `resolveWithHoldings`, `canonicaliseLeaves`
-- `ports/`       interfaces: `LedgerRepository`, `InstrumentRepository`, `MarketDataProvider`, `PriceRepository`, `HoldingsRepository`, `SecurityIdentityResolver`, `SecurityIdentityRepository`, `InflationRepository`, `TargetRepository` (planned: `FxProvider`)
+
+- `domain/` value objects (Money as string + decimal.js), ledger event types (Zod schemas), exposure leaves, and the three steps that turn a position into leaves: `resolveIntrinsic`, `resolveWithHoldings`, `canonicaliseLeaves`
+- `ports/` interfaces: `LedgerRepository`, `InstrumentRepository`, `MarketDataProvider`, `PriceRepository`, `HoldingsRepository`, `SecurityIdentityResolver`, `SecurityIdentityRepository`, `InflationRepository`, `TargetRepository` (planned: `FxProvider`)
 - `projections/` pure functions: `computePositions` (average cost), `computeTradeMeta`, `computeReturns` (TWR + XIRR), `computeAllocation`, `computeExposures` (look-through), `computeCurrencyExposure`, `computeFundOverlap`, `computeProjection`
-- `tax/`         Bizkaia *foral* capital-gains projection (`walkFifo`, `computeTaxHistory` / `computeTaxLots`, the Art. 43 repurchase rule with its deferred losses, loss carryforward, per-year bracket scale) — FIFO, separate from the AVCO portfolio view, nothing persisted. `Territory` is `"bizkaia"` only, not a multi-country abstraction.
+- `tax/` Bizkaia _foral_ capital-gains projection (`walkFifo`, `computeTaxHistory` / `computeTaxLots`, the Art. 43 repurchase rule with its deferred losses, loss carryforward, per-year bracket scale) — FIFO, separate from the AVCO portfolio view, nothing persisted. `Territory` is `"bizkaia"` only, not a multi-country abstraction.
 
 ## Exposure: a leaf is not necessarily a company
 
@@ -41,7 +43,7 @@ which is why a fund going from one leaf to nine hundred changed nothing in the p
   directly and 1.5% inside the index funds" is, because only the first part can be acted
   on — the rest is the cost of owning the market. The provenance is lost in a fold, so the
   fold keeps it (`weightInParent: null` means a direct holding).
-- **Exposure kind is never inferred from a name.** An ETF of gold *miners* has "Gold" in
+- **Exposure kind is never inferred from a name.** An ETF of gold _miners_ has "Gold" in
   its name and resolves to companies. Brokers do not report the difference either — Trade
   Republic labels an equity ETF and a physical-gold ETC identically — so a human classifies
   it once, and the type system keeps ingestion from overwriting that.

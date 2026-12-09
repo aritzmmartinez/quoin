@@ -4,9 +4,44 @@ import {
   PAGE_SIZE,
   pageCount,
   pageHref,
+  pageSizeHref,
   paginate,
   parsePage,
+  parsePageSize,
 } from "./pagination";
+
+describe("parsePageSize", () => {
+  it("accepts only the offered sizes", () => {
+    const of = (q: string) => parsePageSize(new URLSearchParams(q));
+    expect(of("size=25")).toBe(25);
+    expect(of("size=100")).toBe(100);
+    expect(of("")).toBe(PAGE_SIZE);
+    expect(PAGE_SIZE).toBe(10);
+    expect(of("size=10000")).toBe(PAGE_SIZE);
+    expect(of("size=abc")).toBe(PAGE_SIZE);
+  });
+
+  it("reads the URL first, then the cookie, then the default", () => {
+    const cookie = "quoin-theme=dark; quoin-page-size=50";
+    expect(parsePageSize(new URLSearchParams("size=25"), cookie)).toBe(25);
+    expect(parsePageSize(new URLSearchParams(""), cookie)).toBe(50);
+    expect(parsePageSize(new URLSearchParams("size=7"), cookie)).toBe(50);
+    expect(parsePageSize(new URLSearchParams(""), "quoin-page-size=13")).toBe(
+      PAGE_SIZE,
+    );
+    expect(parsePageSize(new URLSearchParams(""), null)).toBe(PAGE_SIZE);
+  });
+});
+
+describe("pageSizeHref", () => {
+  it("drops the page and keeps every other param", () => {
+    const params = new URLSearchParams("page=4&sort=date");
+    expect(pageSizeHref(params, 100)).toBe("?sort=date&size=100");
+    expect(pageSizeHref(new URLSearchParams("size=25&page=2"), PAGE_SIZE)).toBe(
+      "?size=10",
+    );
+  });
+});
 
 const range = (n: number): number[] =>
   Array.from({ length: n }, (_, i) => i + 1);
@@ -55,7 +90,14 @@ describe("paginate", () => {
   it("returns the first page by default", () => {
     const { items, info } = paginate(range(25), 1, 10);
     expect(items).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    expect(info).toEqual({ page: 1, pageCount: 3, from: 1, to: 10, total: 25 });
+    expect(info).toEqual({
+      page: 1,
+      pageCount: 3,
+      from: 1,
+      to: 10,
+      total: 25,
+      size: 10,
+    });
   });
 
   it("slices a middle page", () => {
@@ -84,7 +126,14 @@ describe("paginate", () => {
   it("handles an empty list without inventing rows", () => {
     const { items, info } = paginate([], 1, 10);
     expect(items).toEqual([]);
-    expect(info).toEqual({ page: 1, pageCount: 1, from: 0, to: 0, total: 0 });
+    expect(info).toEqual({
+      page: 1,
+      pageCount: 1,
+      from: 0,
+      to: 0,
+      total: 0,
+      size: 10,
+    });
   });
 
   it("handles a list that exactly fills its pages", () => {

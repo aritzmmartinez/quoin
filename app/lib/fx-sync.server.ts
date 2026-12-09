@@ -4,6 +4,7 @@ import {
   PrismaLedgerRepository,
   PrismaPriceRepository,
 } from "~/adapters/persistence";
+import { EcbHold } from "~/core/fx";
 
 import {
   ensureRates,
@@ -13,6 +14,8 @@ import {
   type FxSyncResult,
 } from "./fx-sync";
 import { loadResidence } from "./residence.server";
+
+const ecbHold = new EcbHold();
 
 export async function firstUses(): Promise<Map<string, string>> {
   const prices = new PrismaPriceRepository();
@@ -65,6 +68,7 @@ export async function ensureRatesNow(
       repository: new PrismaFxRepository(),
       provider: new EcbFxRateProvider(),
       zone: calendarZone,
+      hold: ecbHold,
     },
     needs,
   );

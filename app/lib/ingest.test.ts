@@ -33,6 +33,7 @@ const summary = (over: Partial<ImportSummary> = {}): ImportSummary => ({
   total: 6,
   imported: 2,
   completed: 0,
+  corrected: 0,
   duplicates: 0,
   discarded: {},
   failed: 0,
@@ -181,6 +182,7 @@ describe("retryAfterFill", () => {
     ratesUnavailable: null,
     weekly: false,
     unavailable: null,
+    rateConflicts: [],
   });
   const fill = (backfilled: ReturnType<typeof report>[]) => ({
     backfilled,
@@ -191,6 +193,7 @@ describe("retryAfterFill", () => {
     noRateSeries: 0,
     ratesUnavailable: [],
     unavailable: [],
+    rateConflicts: [],
   });
 
   it("retries only once the reward's instrument got candles", () => {
@@ -333,9 +336,7 @@ describe("the hint when a symbol has no price", () => {
     expect(message).toContain("DOGE/EUR");
     expect(message).toContain("DOGE/USD");
     expect(message).not.toContain(".MI");
-    expect(noDailyHistoryMessage(copyFor("en"), "DOGE")).toContain(
-      "DOGE/USD",
-    );
+    expect(noDailyHistoryMessage(copyFor("en"), "DOGE")).toContain("DOGE/USD");
   });
 
   it("knows a crypto asset by its type, by its code", () => {

@@ -73,7 +73,11 @@ export interface ProjectionView {
   result: ProjectionResult | null;
   problem: "no-target" | "no-history" | "no-window" | "thin-window" | null;
   windowMonths: number;
+  windowFrom: string | null;
+  windowTo: string | null;
   limitingName: string;
+  startYear: number;
+  offPlan: NamedValue[];
   excluded: ExcludedLine[];
   coverage: string;
   unsimulated: NamedValue[];

@@ -48,6 +48,7 @@ const INSTRUMENTS: readonly DemoInstrument[] = [
     assetClass: "FUND",
     quoteSymbol: "DEMOW.DE",
     exposureKind: "EQUITY_FUND",
+    thesis: "CORE",
     exposureLeafId: null,
     ter: "0.0022",
     seedPrice: 98.4,

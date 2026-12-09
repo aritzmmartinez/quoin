@@ -49,6 +49,13 @@ export const KINDS_NEEDING_LEAF: readonly ExposureKind[] = [
   "CRYPTO",
 ];
 
+export function storedExposure(
+  kind: ExposureKind | null,
+  leafId: string,
+): { kind: ExposureKind | null; leafId: string | null } {
+  return { kind, leafId: kind === null || leafId === "" ? null : leafId };
+}
+
 export type ExposureSource = "user" | "derived" | "none";
 
 export interface EffectiveExposure {

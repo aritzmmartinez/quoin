@@ -59,7 +59,7 @@ function fakeRepository(state: Record<string, unknown> & { deviceId: string }) {
 
 const fund = { id: "IE00TEST0001", name: "Test Fund", type: "ETF" };
 const file = (extra: Record<string, unknown> = {}) => ({
-  schemaVersion: 1,
+  schemaVersion: 2,
   deviceId: "dev-b",
   deviceName: "phone",
   exportHlc: markOf("dev-b", T),
@@ -80,7 +80,7 @@ describe("exportState", () => {
     });
     const exchange = await exportState(repository, new Date(T));
     expect(exchange).toMatchObject({
-      schemaVersion: 1,
+      schemaVersion: 2,
       deviceId: "dev-a",
       exportHlc: markOf("dev-a", T),
       instruments: [expect.objectContaining({ id: fund.id })],
@@ -349,6 +349,57 @@ describe("importState", () => {
     ]);
   });
 
+  it("counts an operation replaced, by a mark or by a resolution, and a withholding corrected", async () => {
+    const row = {
+      source: "TR_CSV",
+      externalId: "t-1",
+      ts: "2026-01-05T09:00:00.000Z",
+      type: "BUY",
+      instrumentId: fund.id,
+      quantity: "1",
+      price: "100",
+      grossAmount: "100",
+      currency: "EUR",
+      account: "trade-republic",
+    };
+    const interest = {
+      source: "TR_CSV",
+      externalId: "i-1",
+      ts: "2026-02-01T09:00:00.000Z",
+      type: "INTEREST",
+      grossAmount: "4.20",
+      taxWithheld: "0",
+      currency: "EUR",
+      account: "trade-republic",
+    };
+    const { repository } = fakeRepository({
+      deviceId: "dev-a",
+      instruments: [fund],
+      ledger: [row, interest],
+    });
+    const result = await importState(
+      { store: repository, runEffect: ok, now: new Date(T) },
+      file({
+        instruments: [fund],
+        ledger: [
+          { ...row, grossAmount: "101" },
+          { ...interest, taxWithheld: "0.80" },
+        ],
+      }),
+      {
+        dryRun: false,
+        resolutions: new Map([["ledger:TR_CSV::t-1", "take"]]),
+      },
+    );
+    expect(result.status).toBe("applied");
+    expect(result.counts).toMatchObject({
+      replaced: 1,
+      corrected: 1,
+      inKind: 0,
+      setAside: 0,
+    });
+  });
+
   it("reports ledger rows set aside even when nothing else changes", async () => {
     const row = {
       source: "TR_CSV",
@@ -374,7 +425,12 @@ describe("importState", () => {
     );
     expect(result.status).toBe("up-to-date");
     expect(result.plan.setAside).toEqual([
-      { kind: "ledger", key: "TR_CSV::t-1", fields: ["grossAmount"] },
+      {
+        kind: "ledger",
+        key: "TR_CSV::t-1",
+        operation: "TR_CSV::t-1",
+        fields: ["grossAmount"],
+      },
     ]);
     expect(applied).toEqual([]);
   });

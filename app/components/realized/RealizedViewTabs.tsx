@@ -8,7 +8,7 @@ import {
   useCopy,
 } from "~/lib";
 
-import { PillLinks } from "../ui/Segmented";
+import { SegmentedLinks } from "../ui/Segmented";
 
 export function RealizedViewTabs({
   value,
@@ -22,15 +22,13 @@ export function RealizedViewTabs({
   const copy = t.realized.views;
 
   return (
-    <PillLinks
+    <SegmentedLinks
       label={copy.label}
       value={value}
       segments={REALIZED_VIEWS.map((view) => ({
         key: view,
         label:
-          view === "tax"
-            ? copy.tax(t.realized.fiscal.residenceName[residence])
-            : copy[view],
+          view === "tax" ? copy.tax(t.labels.residence[residence]) : copy[view],
         href: realizedViewHref(params, view),
       }))}
     />

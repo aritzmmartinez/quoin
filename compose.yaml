@@ -1,0 +1,18 @@
+name: quoin
+
+services:
+  quoin:
+    image: aritzmmartinez/quoin:latest
+    ports:
+      - "127.0.0.1:${QUOIN_WEB_PORT:-3000}:3000"
+      - "${QUOIN_SYNC_IP:+${QUOIN_SYNC_IP}:}${QUOIN_SYNC_PORT:-3443}:3443"
+    volumes:
+      - data:/app/data
+      - ./backups:/app/data/backups
+    environment:
+      - OPENFIGI_API_KEY
+    restart: unless-stopped
+
+volumes:
+  data:
+    name: ${QUOIN_DATA_VOLUME:-quoin_quoin-data}

@@ -1,6 +1,9 @@
+import { useState } from "react";
+
 import type { PendingMapping } from "~/lib/ingest";
 
-import { useCopy, useFormat } from "~/lib";
+import { type RateConflict, useCopy, useFormat } from "~/lib";
+import { RateConflicts } from "../RateConflicts";
 import { postIngest } from "./api";
 import { SymbolMapper } from "./SymbolMapper";
 
@@ -55,15 +58,20 @@ function MappingRow({
   const { formatQuantity } = useFormat();
   const t = useCopy();
   const copy = t.ingest.map;
+  const [conflicts, setConflicts] = useState<RateConflict[]>([]);
 
   async function save(symbol: string): Promise<string | null> {
+    setConflicts([]);
     const response = await postIngest(t, {
       intent: "map",
       instrumentId: item.instrumentId,
       symbol,
     });
     if (!response.ok) return response.error;
-    if (response.step === "map") onMapped(item.instrumentId, symbol);
+    if (response.step === "map") {
+      setConflicts(response.rateConflicts);
+      onMapped(item.instrumentId, symbol);
+    }
     return null;
   }
 
@@ -85,6 +93,7 @@ function MappingRow({
         saveLabel={copy.save}
         onSave={save}
       />
+      <RateConflicts conflicts={conflicts} />
     </li>
   );
 }

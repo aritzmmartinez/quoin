@@ -112,9 +112,10 @@ describe("a write while another transaction is open (integration)", () => {
     await ledger.append([event("reward-1")]);
 
     const settledWhileOpen = await whileARollbackIsPending(async () => {
-      await instruments.upsert([instrument("XS00TEST0002")]);
-      await ledger.append([event("buy-1"), event("buy-2")]);
-      await ledger.markInKind([event("reward-1", "IN_KIND")]);
+      await ledger.importBatch({
+        instruments: [instrument("XS00TEST0002")],
+        events: [event("buy-1"), event("buy-2"), event("reward-1", "IN_KIND")],
+      });
     });
 
     expect(await instruments.get("XS00TEST0002")).not.toBeNull();

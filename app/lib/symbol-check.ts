@@ -21,7 +21,12 @@ import { computePositions } from "~/core/projections";
 import { atOrBefore } from "~/core/series";
 import type { Jurisdiction } from "~/core/tax";
 
-import { rateSeriesOf, type EnsureRates, type RateSeries } from "./fx-sync";
+import {
+  rateSeriesOf,
+  type EnsureRates,
+  type RateConflict,
+  type RateSeries,
+} from "./fx-sync";
 
 export const TRADE_CHECKS = 3;
 export const TRADE_DEVIATION_LIMIT = "0.1";
@@ -58,6 +63,7 @@ export interface SymbolCheck {
   trades: TradeComparison[];
   tradesAsked: number;
   tradesOff: boolean;
+  rateConflicts: RateConflict[];
 }
 
 export function checkSymbol(
@@ -70,6 +76,7 @@ export function checkSymbol(
   rateSeries: RateSeries = quote.currency === BASE_CURRENCY
     ? "base"
     : "published",
+  rateConflicts: RateConflict[] = [],
 ): SymbolCheck {
   const held = new Decimal(quantity);
 
@@ -88,6 +95,7 @@ export function checkSymbol(
     trades,
     tradesAsked,
     tradesOff: tradesDisagree(trades),
+    rateConflicts,
   };
 }
 
@@ -221,8 +229,7 @@ export async function checkQuoteAgainstLedger(
   );
   const rateSeries = rateSeriesOf(ensured, quote.currency);
   const valued = rateSeries === "base" || rateSeries === "published";
-  const candles =
-    span && valued ? await provider.getHistory(symbol, span) : [];
+  const candles = span && valued ? await provider.getHistory(symbol, span) : [];
   const dailyHistory =
     candles.length > 0 || (await hasDailyHistory(provider, symbol));
 
@@ -234,6 +241,7 @@ export async function checkQuoteAgainstLedger(
     marks.length,
     dailyHistory,
     rateSeries,
+    ensured.conflicts ?? [],
   );
 }
 

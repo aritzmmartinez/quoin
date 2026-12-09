@@ -1,9 +1,11 @@
 import Decimal from "decimal.js";
 
 import {
+  type ExposureKind,
   isInKind,
   isSwapLeg,
   type Instrument,
+  type InstrumentType,
   type LedgerEvent,
   type LedgerEventType,
 } from "~/core/domain";
@@ -18,11 +20,14 @@ export interface MovementRow {
   swapRoute: string | null;
   instrumentId: string | null;
   instrumentName: string | null;
+  instrumentType: InstrumentType | null;
+  exposureKind: ExposureKind | null;
   quantity: string | null;
   price: string | null;
   costs: string | null;
   amount: string | null;
   currency: string;
+  source: string;
   noRate: boolean;
 }
 
@@ -122,6 +127,12 @@ export function toMovementRows(
         instrumentName: instrumentId
           ? (byId.get(instrumentId)?.name ?? instrumentId)
           : null,
+        instrumentType: instrumentId
+          ? (byId.get(instrumentId)?.type ?? null)
+          : null,
+        exposureKind: instrumentId
+          ? (byId.get(instrumentId)?.exposureKind ?? null)
+          : null,
         quantity,
         price,
         costs: rated ? costs.toFixed(2) : null,
@@ -131,6 +142,7 @@ export function toMovementRows(
             ? inBase(event, "grossAmount").toFixed(2)
             : signedAmount(event, costs).toFixed(2),
         currency: event.currency,
+        source: event.source,
         noRate: !rated,
       };
     });

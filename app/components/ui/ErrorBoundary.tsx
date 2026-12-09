@@ -1,9 +1,9 @@
-import { RotateCw, TriangleAlert } from "lucide-react";
 import { Link } from "react-router";
 
 import { isUnsupportedResidence, useCopy, useFormat } from "~/lib";
 import { Button, buttonClass } from "./Button";
 import { ErrorState } from "./ErrorState";
+import { Icon } from "./icons";
 
 export function ErrorBoundary({ error }: { error: unknown }) {
   const { formatClock } = useFormat();
@@ -13,7 +13,7 @@ export function ErrorBoundary({ error }: { error: unknown }) {
   if (isUnsupportedResidence(error)) {
     return (
       <ErrorState
-        icon={TriangleAlert}
+        icon={Icon.alert}
         title={t.unsupportedResidence.title}
         body={t.unsupportedResidence.body}
       />
@@ -22,13 +22,13 @@ export function ErrorBoundary({ error }: { error: unknown }) {
 
   return (
     <ErrorState
-      icon={TriangleAlert}
+      icon={Icon.alert}
       title={copy.title}
       body={copy.body}
       footnote={copy.lastAttempt(formatClock())}
     >
       <Button variant="primary" onClick={() => window.location.reload()}>
-        <RotateCw size={14} strokeWidth={1.7} aria-hidden />
+        <Icon.sync size={16} />
         {copy.retry}
       </Button>
       <Link to="/instruments" className={buttonClass()}>

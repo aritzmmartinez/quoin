@@ -1,7 +1,7 @@
 {
   "contract": "ingest",
   "version": 1,
-  "description": "What a broker CSV becomes before anything is written: the broker detected, then instruments, ledger events, discards with their detail, notices, named row errors, the currencies whose ECB rates are missing, and how many operations are new (imported: none of its events is stored), completed (some are stored and some are not, as a saveback purchase stored before its saveback row was read) and duplicates (all are) against the keys already stored — or the whole file refused with a named reason. Shared with the mobile client: both implementations must reproduce every case. Input: the csv text is encoded as `encoding` and decoded as strict UTF-8 (a BOM is dropped); `rates` is the ECB rate book, a row booked at the rate of its own day in `zone`; `prices` is the price history Kraken rewards and swaps fall back to; `stored.names` are instrument names already stored (they win over the file's), `stored.rewardRefids` are Kraken refids an earlier import booked as rewards, and `stored.existing` are ledger keys `source::externalId`. Output: events omit `id`, which is random; ts is ISO; operationOf gives each event's operation; a row error names the row by externalId, date and type as written, and by its 1-based position among the file's non-empty records only when it has no id. Every figure counts operations, not rows: total is the operations in the file, discarded counts each operation set aside once, under the reason of its main row, and failed counts the operations that could not be read and equals the number of errors; imported + completed + duplicates + the discarded counts + failed = total. A Trade Republic saveback and the purchase it paid for are one operation; a Kraken refid is one. The main row of an operation is chosen by role, never by its place in the file: of a saveback pair, the purchase. Its other rows are nested in that discard detail or row error as rows, in the order of their role (the saveback after its purchase). A row the parser cannot read is an operation of its own: it is never paired, so if it was the purchase of a saveback, the saveback is discarded as saveback-unpaired. Detection splits the first non-empty line on , ; tab or |; parsing reads commas only. expect is written by running the TypeScript adapters.",
+  "description": "What a broker CSV becomes before anything is written: the broker detected, then instruments, ledger events, discards with their detail, notices, named row errors, the currencies whose ECB rates are missing, and how many operations are new (imported: none of its events is stored), completed (some are stored and some are not, as a saveback purchase stored before its saveback row was read), corrected (all are stored and at least one moves forward along a rule of ledger-rewrites.json, compared as an import: funding CASH to IN_KIND, or a Trade Republic INTEREST withholding from zero to a positive amount) and duplicates (all are stored and none moves) against the rows already stored — or the whole file refused with a named reason. Shared with the mobile client: both implementations must reproduce every case. Input: the csv text is encoded as `encoding` and decoded as strict UTF-8 (a BOM is dropped); `rates` is the ECB rate book, a row booked at the rate of its own day in `zone`; `prices` is the price history Kraken rewards and swaps fall back to; `stored.names` are instrument names already stored (they win over the file's), `stored.rewardRefids` are Kraken refids an earlier import booked as rewards, `stored.existing` are ledger keys `source::externalId`, and `stored.fields`, where a case has it, gives the funding or taxWithheld a stored row holds when it differs from the file's (any other stored field reads as the file's). Output: events omit `id`, which is random; ts is ISO; operationOf gives each event's operation; a row error names the row by externalId and type as written, by `at`, the instant its date was read as (ISO in UTC; Kraken's time carries no offset and is UTC), and by `date`, its date as written, only when it could not be read (`at` null); and by its 1-based position among the file's non-empty records only when it has no id. A Kraken balance mismatch is named the same way. Trade Republic rows sharing a transaction_id are read once when they are identical; when any differs, none is read and they are one row error, duplicate-id, the first in the file leading and the others nested under it. Every figure counts operations, not rows: total is the operations in the file, discarded counts each operation set aside once, under the reason of its main row, and failed counts the operations that could not be read and equals the number of errors; imported + completed + corrected + duplicates + the discarded counts + failed = total. A Trade Republic saveback and the purchase it paid for are one operation; a Kraken refid is one. The main row of an operation is chosen by role, never by its place in the file: of a saveback pair, the purchase. Its other rows are nested in that discard detail or row error as rows, in the order of their role (the saveback after its purchase). A row the parser cannot read is an operation of its own: it is never paired, so if it was the purchase of a saveback, the saveback is discarded as saveback-unpaired. Detection splits the first non-empty line on , ; tab or |; parsing reads commas only. expect is written by running the TypeScript adapters.",
   "cases": [
     {
       "name": "Neither broker's signature column: unknown broker",
@@ -81,7 +81,7 @@
             "name": "Test Fund",
             "type": "ETF",
             "assetClass": "FUND",
-            "thesis": "CORE"
+            "thesis": null
           }
         ],
         "events": [
@@ -111,6 +111,7 @@
         "failed": 0,
         "imported": 1,
         "completed": 0,
+        "corrected": 0,
         "duplicates": 0
       }
     },
@@ -135,14 +136,14 @@
             "name": "Test Fund",
             "type": "ETF",
             "assetClass": "FUND",
-            "thesis": "CORE"
+            "thesis": null
           },
           {
             "id": "XS00TEST0002",
             "name": "Test Stock",
             "type": "STOCK",
             "assetClass": "STOCK",
-            "thesis": "CORE"
+            "thesis": null
           }
         ],
         "events": [
@@ -251,6 +252,7 @@
         "failed": 0,
         "imported": 7,
         "completed": 0,
+        "corrected": 0,
         "duplicates": 0
       }
     },
@@ -294,6 +296,7 @@
         "failed": 0,
         "imported": 1,
         "completed": 0,
+        "corrected": 0,
         "duplicates": 0
       }
     },
@@ -320,7 +323,7 @@
             "name": "Test Fund",
             "type": "ETF",
             "assetClass": "FUND",
-            "thesis": "CORE"
+            "thesis": null
           }
         ],
         "events": [
@@ -365,7 +368,357 @@
         "failed": 0,
         "imported": 1,
         "completed": 0,
+        "corrected": 0,
         "duplicates": 1
+      }
+    },
+    {
+      "name": "Trade Republic interest stored before its withholding was kept: re-imported, the operation is corrected",
+      "zone": "Europe/Madrid",
+      "encoding": "utf-8",
+      "csv": "datetime,category,type,asset_class,name,symbol,shares,price,amount,fee,tax,currency,transaction_id\n2026-02-01T09:00:00Z,CASH,INTEREST_PAYMENT,,,,,,10,,-1.9,EUR,i1\n2026-03-01T09:00:00Z,CASH,INTEREST_PAYMENT,,,,,,11,,-2.09,EUR,i2\n2026-04-01T09:00:00Z,CASH,INTEREST_PAYMENT,,,,,,12,,-2.28,EUR,i3",
+      "rates": [],
+      "prices": [],
+      "stored": {
+        "names": {},
+        "rewardRefids": [],
+        "existing": [
+          "TR_CSV::i1",
+          "TR_CSV::i2"
+        ],
+        "fields": {
+          "TR_CSV::i1": {
+            "taxWithheld": "0"
+          }
+        }
+      },
+      "expect": {
+        "broker": "trade-republic",
+        "total": 3,
+        "instruments": [],
+        "events": [
+          {
+            "ts": "2026-02-01T09:00:00.000Z",
+            "currency": "EUR",
+            "account": "trade-republic",
+            "source": "TR_CSV",
+            "externalId": "i1",
+            "note": null,
+            "type": "INTEREST",
+            "grossAmount": "10",
+            "taxWithheld": "1.9"
+          },
+          {
+            "ts": "2026-03-01T09:00:00.000Z",
+            "currency": "EUR",
+            "account": "trade-republic",
+            "source": "TR_CSV",
+            "externalId": "i2",
+            "note": null,
+            "type": "INTEREST",
+            "grossAmount": "11",
+            "taxWithheld": "2.09"
+          },
+          {
+            "ts": "2026-04-01T09:00:00.000Z",
+            "currency": "EUR",
+            "account": "trade-republic",
+            "source": "TR_CSV",
+            "externalId": "i3",
+            "note": null,
+            "type": "INTEREST",
+            "grossAmount": "12",
+            "taxWithheld": "2.28"
+          }
+        ],
+        "operationOf": [
+          0,
+          1,
+          2
+        ],
+        "discarded": {},
+        "discardedDetails": {},
+        "noticed": {},
+        "errors": [],
+        "ratesNeeded": {},
+        "failed": 0,
+        "imported": 1,
+        "completed": 0,
+        "corrected": 1,
+        "duplicates": 1
+      }
+    },
+    {
+      "name": "Trade Republic interest whose stored withholding differs: a duplicate, never rewritten",
+      "zone": "Europe/Madrid",
+      "encoding": "utf-8",
+      "csv": "datetime,category,type,asset_class,name,symbol,shares,price,amount,fee,tax,currency,transaction_id\n2026-02-01T09:00:00Z,CASH,INTEREST_PAYMENT,,,,,,10,,-1.9,EUR,i1",
+      "rates": [],
+      "prices": [],
+      "stored": {
+        "names": {},
+        "rewardRefids": [],
+        "existing": [
+          "TR_CSV::i1"
+        ],
+        "fields": {
+          "TR_CSV::i1": {
+            "taxWithheld": "1.80"
+          }
+        }
+      },
+      "expect": {
+        "broker": "trade-republic",
+        "total": 1,
+        "instruments": [],
+        "events": [
+          {
+            "ts": "2026-02-01T09:00:00.000Z",
+            "currency": "EUR",
+            "account": "trade-republic",
+            "source": "TR_CSV",
+            "externalId": "i1",
+            "note": null,
+            "type": "INTEREST",
+            "grossAmount": "10",
+            "taxWithheld": "1.9"
+          }
+        ],
+        "operationOf": [
+          0
+        ],
+        "discarded": {},
+        "discardedDetails": {},
+        "noticed": {},
+        "errors": [],
+        "ratesNeeded": {},
+        "failed": 0,
+        "imported": 0,
+        "completed": 0,
+        "corrected": 0,
+        "duplicates": 1
+      }
+    },
+    {
+      "name": "Trade Republic purchase stored as cash, found in kind by a later file: corrected",
+      "zone": "Europe/Madrid",
+      "encoding": "utf-8",
+      "csv": "datetime,category,type,asset_class,name,symbol,shares,price,amount,fee,tax,currency,transaction_id\n2025-10-01T08:00:00Z,CASH,BENEFITS_SAVEBACK,,Test Fund,XS00TEST0001,,,15,,,EUR,s1\n2025-10-03T09:00:00Z,TRADING,BUY,FUND,Test Fund,XS00TEST0001,0.15,100,-15,,-2.85,EUR,b1",
+      "rates": [],
+      "prices": [],
+      "stored": {
+        "names": {},
+        "rewardRefids": [],
+        "existing": [
+          "TR_CSV::b1",
+          "TR_CSV::s1"
+        ],
+        "fields": {
+          "TR_CSV::b1": {
+            "funding": "CASH"
+          }
+        }
+      },
+      "expect": {
+        "broker": "trade-republic",
+        "total": 1,
+        "instruments": [
+          {
+            "id": "XS00TEST0001",
+            "name": "Test Fund",
+            "type": "ETF",
+            "assetClass": "FUND",
+            "thesis": null
+          }
+        ],
+        "events": [
+          {
+            "ts": "2025-10-03T09:00:00.000Z",
+            "currency": "EUR",
+            "account": "trade-republic",
+            "source": "TR_CSV",
+            "externalId": "b1",
+            "note": null,
+            "type": "BUY",
+            "instrumentId": "XS00TEST0001",
+            "quantity": "0.15",
+            "price": "100",
+            "grossAmount": "15",
+            "fees": "0",
+            "funding": "IN_KIND"
+          },
+          {
+            "ts": "2025-10-01T08:00:00.000Z",
+            "currency": "EUR",
+            "account": "trade-republic",
+            "source": "TR_CSV",
+            "externalId": "s1",
+            "note": null,
+            "type": "DIVIDEND",
+            "instrumentId": "XS00TEST0001",
+            "grossAmount": "15",
+            "taxWithheld": "2.85",
+            "funding": "IN_KIND"
+          }
+        ],
+        "operationOf": [
+          0,
+          0
+        ],
+        "discarded": {},
+        "discardedDetails": {},
+        "noticed": {},
+        "errors": [],
+        "ratesNeeded": {},
+        "failed": 0,
+        "imported": 0,
+        "completed": 0,
+        "corrected": 1,
+        "duplicates": 0
+      }
+    },
+    {
+      "name": "Trade Republic row repeated with the same transaction id: read once",
+      "zone": "Europe/Madrid",
+      "encoding": "utf-8",
+      "csv": "datetime,category,type,asset_class,name,symbol,shares,price,amount,fee,tax,currency,transaction_id\n2025-01-10T09:00:00Z,TRADING,BUY,FUND,Test Fund,XS00TEST0001,1,100,-100,,,EUR,t1\n2025-01-10T09:00:00Z,TRADING,BUY,FUND,Test Fund,XS00TEST0001,1,100,-100,,,EUR,t1\n2025-01-11T09:00:00Z,TRADING,BUY,FUND,Test Fund,XS00TEST0001,1,101,-101,,,EUR,t2",
+      "rates": [],
+      "prices": [],
+      "stored": {
+        "names": {},
+        "rewardRefids": [],
+        "existing": []
+      },
+      "expect": {
+        "broker": "trade-republic",
+        "total": 2,
+        "instruments": [
+          {
+            "id": "XS00TEST0001",
+            "name": "Test Fund",
+            "type": "ETF",
+            "assetClass": "FUND",
+            "thesis": null
+          }
+        ],
+        "events": [
+          {
+            "ts": "2025-01-10T09:00:00.000Z",
+            "currency": "EUR",
+            "account": "trade-republic",
+            "source": "TR_CSV",
+            "externalId": "t1",
+            "note": null,
+            "type": "BUY",
+            "instrumentId": "XS00TEST0001",
+            "quantity": "1",
+            "price": "100",
+            "grossAmount": "100",
+            "fees": "0"
+          },
+          {
+            "ts": "2025-01-11T09:00:00.000Z",
+            "currency": "EUR",
+            "account": "trade-republic",
+            "source": "TR_CSV",
+            "externalId": "t2",
+            "note": null,
+            "type": "BUY",
+            "instrumentId": "XS00TEST0001",
+            "quantity": "1",
+            "price": "101",
+            "grossAmount": "101",
+            "fees": "0"
+          }
+        ],
+        "operationOf": [
+          0,
+          1
+        ],
+        "discarded": {},
+        "discardedDetails": {},
+        "noticed": {},
+        "errors": [],
+        "ratesNeeded": {},
+        "failed": 0,
+        "imported": 2,
+        "completed": 0,
+        "corrected": 0,
+        "duplicates": 0
+      }
+    },
+    {
+      "name": "Trade Republic transaction id repeated with different content: both rows named, neither imported",
+      "zone": "Europe/Madrid",
+      "encoding": "utf-8",
+      "csv": "datetime,category,type,asset_class,name,symbol,shares,price,amount,fee,tax,currency,transaction_id\n2025-01-10T09:00:00Z,TRADING,BUY,FUND,Test Fund,XS00TEST0001,1,100,-100,,,EUR,t1\n2025-01-11T09:00:00Z,TRADING,BUY,FUND,Test Fund,XS00TEST0001,1,101,-101,,,EUR,t2\n2025-01-10T09:00:00Z,TRADING,BUY,FUND,Test Fund,XS00TEST0001,2,100,-200,,,EUR,t1",
+      "rates": [],
+      "prices": [],
+      "stored": {
+        "names": {},
+        "rewardRefids": [],
+        "existing": []
+      },
+      "expect": {
+        "broker": "trade-republic",
+        "total": 2,
+        "instruments": [
+          {
+            "id": "XS00TEST0001",
+            "name": "Test Fund",
+            "type": "ETF",
+            "assetClass": "FUND",
+            "thesis": null
+          }
+        ],
+        "events": [
+          {
+            "ts": "2025-01-11T09:00:00.000Z",
+            "currency": "EUR",
+            "account": "trade-republic",
+            "source": "TR_CSV",
+            "externalId": "t2",
+            "note": null,
+            "type": "BUY",
+            "instrumentId": "XS00TEST0001",
+            "quantity": "1",
+            "price": "101",
+            "grossAmount": "101",
+            "fees": "0"
+          }
+        ],
+        "operationOf": [
+          1
+        ],
+        "discarded": {},
+        "discardedDetails": {},
+        "noticed": {},
+        "errors": [
+          {
+            "externalId": "t1",
+            "position": null,
+            "at": "2025-01-10T09:00:00.000Z",
+            "date": null,
+            "type": "BUY",
+            "reason": "duplicate-id",
+            "rows": [
+              {
+                "externalId": "t1",
+                "position": null,
+                "at": "2025-01-10T09:00:00.000Z",
+                "date": null,
+                "type": "BUY",
+                "reason": "duplicate-id"
+              }
+            ]
+          }
+        ],
+        "ratesNeeded": {},
+        "failed": 1,
+        "imported": 1,
+        "completed": 0,
+        "corrected": 0,
+        "duplicates": 0
       }
     },
     {
@@ -389,7 +742,7 @@
             "name": "Test Fund",
             "type": "ETF",
             "assetClass": "FUND",
-            "thesis": "CORE"
+            "thesis": null
           }
         ],
         "events": [
@@ -475,6 +828,7 @@
         "failed": 0,
         "imported": 2,
         "completed": 0,
+        "corrected": 0,
         "duplicates": 0
       }
     },
@@ -502,7 +856,7 @@
             "name": "Test Fund",
             "type": "ETF",
             "assetClass": "FUND",
-            "thesis": "CORE"
+            "thesis": null
           }
         ],
         "events": [
@@ -577,6 +931,7 @@
         "failed": 0,
         "imported": 1,
         "completed": 1,
+        "corrected": 0,
         "duplicates": 1
       }
     },
@@ -626,6 +981,7 @@
         "failed": 0,
         "imported": 0,
         "completed": 0,
+        "corrected": 0,
         "duplicates": 0
       }
     },
@@ -654,14 +1010,16 @@
           {
             "externalId": "b2",
             "position": null,
-            "date": "2025-12-02T09:00:00Z",
+            "at": "2025-12-02T09:00:00.000Z",
+            "date": null,
             "type": "BUY",
             "reason": "missing-instrument",
             "rows": [
               {
                 "externalId": "s2",
                 "position": null,
-                "date": "2025-12-01T08:00:00Z",
+                "at": "2025-12-01T08:00:00.000Z",
+                "date": null,
                 "type": "BENEFITS_SAVEBACK",
                 "reason": "missing-instrument"
               }
@@ -672,6 +1030,7 @@
         "failed": 1,
         "imported": 0,
         "completed": 0,
+        "corrected": 0,
         "duplicates": 0
       }
     },
@@ -720,14 +1079,16 @@
           {
             "externalId": "b2",
             "position": null,
-            "date": "2025-12-02T09:00:00Z",
+            "at": "2025-12-02T09:00:00.000Z",
+            "date": null,
             "type": "BUY",
             "reason": "missing-instrument",
             "rows": [
               {
                 "externalId": "s2",
                 "position": null,
-                "date": "2025-12-01T08:00:00Z",
+                "at": "2025-12-01T08:00:00.000Z",
+                "date": null,
                 "type": "BENEFITS_SAVEBACK",
                 "reason": "missing-instrument"
               }
@@ -738,6 +1099,7 @@
         "failed": 1,
         "imported": 0,
         "completed": 0,
+        "corrected": 0,
         "duplicates": 0
       }
     },
@@ -770,7 +1132,7 @@
             "name": "Test US Stock",
             "type": "STOCK",
             "assetClass": "STOCK",
-            "thesis": "CORE"
+            "thesis": null
           }
         ],
         "events": [
@@ -817,6 +1179,7 @@
         "failed": 0,
         "imported": 1,
         "completed": 0,
+        "corrected": 0,
         "duplicates": 0
       }
     },
@@ -872,6 +1235,7 @@
         "failed": 0,
         "imported": 0,
         "completed": 0,
+        "corrected": 0,
         "duplicates": 0
       }
     },
@@ -896,7 +1260,7 @@
             "name": "Test Fund",
             "type": "ETF",
             "assetClass": "FUND",
-            "thesis": "CORE"
+            "thesis": null
           }
         ],
         "events": [
@@ -925,6 +1289,7 @@
           {
             "externalId": "m1",
             "position": null,
+            "at": null,
             "date": "2025-07-01T09:00:00",
             "type": "BUY",
             "reason": "invalid-date"
@@ -932,21 +1297,24 @@
           {
             "externalId": null,
             "position": 2,
-            "date": "2025-07-02T09:00:00Z",
+            "at": "2025-07-02T09:00:00.000Z",
+            "date": null,
             "type": "BUY",
             "reason": "wrong-field-count"
           },
           {
             "externalId": "m3",
             "position": null,
-            "date": "2025-07-03T09:00:00Z",
+            "at": "2025-07-03T09:00:00.000Z",
+            "date": null,
             "type": "BUY",
             "reason": "invalid-number"
           },
           {
             "externalId": "m4",
             "position": null,
-            "date": "2025-07-04T09:00:00Z",
+            "at": "2025-07-04T09:00:00.000Z",
+            "date": null,
             "type": "BUY",
             "reason": "missing-instrument"
           }
@@ -955,6 +1323,7 @@
         "failed": 4,
         "imported": 1,
         "completed": 0,
+        "corrected": 0,
         "duplicates": 0
       }
     },
@@ -1018,7 +1387,7 @@
             "name": "TESTCOIN",
             "type": "CRYPTO",
             "assetClass": "crypto",
-            "thesis": "CORE"
+            "thesis": null
           }
         ],
         "events": [
@@ -1085,6 +1454,7 @@
         "failed": 0,
         "imported": 4,
         "completed": 0,
+        "corrected": 0,
         "duplicates": 0
       }
     },
@@ -1125,14 +1495,14 @@
             "name": "TESTCOIN",
             "type": "CRYPTO",
             "assetClass": "crypto",
-            "thesis": "CORE"
+            "thesis": null
           },
           {
             "id": "TESTTOKEN",
             "name": "TESTTOKEN",
             "type": "CRYPTO",
             "assetClass": "crypto",
-            "thesis": "CORE"
+            "thesis": null
           }
         ],
         "events": [
@@ -1230,6 +1600,7 @@
         "failed": 0,
         "imported": 2,
         "completed": 0,
+        "corrected": 0,
         "duplicates": 0
       }
     },
@@ -1262,14 +1633,14 @@
             "name": "TESTCOIN",
             "type": "CRYPTO",
             "assetClass": "crypto",
-            "thesis": "CORE"
+            "thesis": null
           },
           {
             "id": "TESTTOKEN",
             "name": "TESTTOKEN",
             "type": "CRYPTO",
             "assetClass": "crypto",
-            "thesis": "CORE"
+            "thesis": null
           }
         ],
         "events": [
@@ -1328,6 +1699,7 @@
         "failed": 0,
         "imported": 1,
         "completed": 0,
+        "corrected": 0,
         "duplicates": 0
       }
     },
@@ -1374,6 +1746,7 @@
         "failed": 0,
         "imported": 0,
         "completed": 0,
+        "corrected": 0,
         "duplicates": 0
       }
     },
@@ -1426,6 +1799,7 @@
           {
             "externalId": "I2",
             "position": null,
+            "at": null,
             "date": "not a time",
             "type": "deposit",
             "reason": "invalid-date"
@@ -1435,6 +1809,7 @@
         "failed": 1,
         "imported": 0,
         "completed": 0,
+        "corrected": 0,
         "duplicates": 0
       }
     },
@@ -1475,7 +1850,8 @@
           "reason": "kraken-balance-mismatch",
           "asset": "EUR",
           "wallet": "spot / main",
-          "date": "2025-02-02 10:00:00 UTC"
+          "at": "2025-02-02T10:00:00.000Z",
+          "date": null
         }
       }
     }

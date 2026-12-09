@@ -1,5 +1,3 @@
-import { ChevronDown } from "lucide-react";
-
 import type {
   Broker,
   DiscardDetail,
@@ -11,12 +9,14 @@ import {
   type DiscardGroup as Group,
   type NoticeGroup as Notice,
   describeRow,
+  nestedRowLabel,
   discardGroups,
   rowTypeLabel,
   noticeGroups,
   useCopy,
   useFormat,
 } from "~/lib";
+import { Icon } from "../ui/icons";
 
 function Row({
   label,
@@ -31,7 +31,7 @@ function Row({
     <div className="flex items-baseline justify-between gap-4 py-row">
       <dt className="text-[12px] text-muted">
         {label}
-        {help && <span className="block text-[11px] text-faint">{help}</span>}
+        {help && <span className="block text-[12px] text-muted">{help}</span>}
       </dt>
       <dd className="text-right text-[13px] tabular-nums">{value}</dd>
     </div>
@@ -54,13 +54,14 @@ function DiscardGroup({
   const help = pending ? copy.pendingPriceNote : copy.reasonHelp[reason];
 
   return (
-    <details open={warn} className="group mt-3 border-t border-border pt-3">
+    <details
+      open={warn}
+      className="group mt-3 border-t border-border-subtle pt-3"
+    >
       <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[12px] text-muted marker:content-[''] [&::-webkit-details-marker]:hidden">
-        <ChevronDown
-          size={12}
-          strokeWidth={1.75}
-          aria-hidden
-          className="shrink-0 transition-transform group-open:rotate-0 -rotate-90"
+        <Icon.chevronDown
+          size={14}
+          className="shrink-0 -rotate-90 transition-transform group-open:rotate-0"
         />
         <span className={warn ? "font-medium text-negative" : undefined}>
           {pending ? copy.pendingPrice : copy.reasons[reason]}
@@ -109,7 +110,7 @@ function DetailList({
           {row.rows?.map((other, j) => (
             <div
               key={j}
-              className="mt-1 flex justify-between gap-3 pl-4 text-faint"
+              className="mt-1 flex justify-between gap-3 pl-4 text-muted"
             >
               <span className="min-w-0 truncate">
                 {copy.sameOperation}: {rowTypeLabel(t, broker, other.type)}
@@ -136,13 +137,14 @@ function NoticeGroupItem({
   const warn = group.reason === "internal-booked-as-reward";
 
   return (
-    <details open={warn} className="group mt-3 border-t border-border pt-3">
+    <details
+      open={warn}
+      className="group mt-3 border-t border-border-subtle pt-3"
+    >
       <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[12px] text-muted marker:content-[''] [&::-webkit-details-marker]:hidden">
-        <ChevronDown
-          size={12}
-          strokeWidth={1.75}
-          aria-hidden
-          className="shrink-0 transition-transform group-open:rotate-0 -rotate-90"
+        <Icon.chevronDown
+          size={14}
+          className="shrink-0 -rotate-90 transition-transform group-open:rotate-0"
         />
         <span className={warn ? "font-medium text-negative" : undefined}>
           {copy.notices[group.reason]}
@@ -165,16 +167,15 @@ function ErrorList({
   errors: readonly RowError[];
 }) {
   const t = useCopy();
+  const f = useFormat();
   const copy = t.ingest.summary;
 
   return (
-    <details open className="group mt-3 border-t border-border pt-3">
+    <details open className="group mt-3 border-t border-border-subtle pt-3">
       <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[12px] text-muted marker:content-[''] [&::-webkit-details-marker]:hidden">
-        <ChevronDown
-          size={12}
-          strokeWidth={1.75}
-          aria-hidden
-          className="shrink-0 transition-transform group-open:rotate-0 -rotate-90"
+        <Icon.chevronDown
+          size={14}
+          className="shrink-0 -rotate-90 transition-transform group-open:rotate-0"
         />
         <span className="font-medium text-negative">{copy.errors}</span>
         <span>· {copy.details(errors.length)}</span>
@@ -186,17 +187,17 @@ function ErrorList({
             key={i}
             className="border-b border-border py-1.5 text-[12px] last:border-b-0"
           >
-            <div className="flex justify-between gap-3">
-              <span className="min-w-0 truncate">
-                {describeRow(t, broker, error)}
+            <div className="flex flex-wrap justify-between gap-x-3">
+              <span className="min-w-0 grow basis-48 truncate">
+                {describeRow(t, f, broker, error)}
               </span>
-              <span className="shrink-0 text-muted">
+              <span className="max-w-full text-muted">
                 {copy.rowErrors[error.reason]}
               </span>
             </div>
             {error.rows?.map((other, j) => (
-              <div key={j} className="mt-1 truncate pl-4 text-faint">
-                {copy.sameOperation}: {describeRow(t, broker, other)}
+              <div key={j} className="mt-1 truncate pl-4 text-muted">
+                {nestedRowLabel(t, error)}: {describeRow(t, f, broker, other)}
               </div>
             ))}
           </li>
@@ -233,6 +234,13 @@ export function SummaryList({
             label={copy.completed}
             help={copy.completedHelp}
             value={String(summary.completed)}
+          />
+        )}
+        {summary.corrected > 0 && (
+          <Row
+            label={copy.corrected}
+            help={copy.correctedHelp}
+            value={String(summary.corrected)}
           />
         )}
         <Row label={copy.duplicates} value={String(summary.duplicates)} />

@@ -41,6 +41,7 @@ export type { SyncRequest, SyncResponse };
 export interface SyncApiDeps {
   serverName: () => string;
   store: SyncStore;
+  exported: (exportHlc: string) => void;
   devices: { find(deviceId: string): PairedDevice | null };
   saveDevice: (
     tx: SyncTx,
@@ -300,11 +301,8 @@ async function route(
   if (key === "POST /v1/prices") return postPrices(deps, request);
   if (key === "POST /v1/sync") return postSync(deps, request, auth.device);
 
-  const exchange = await exportState(
-    deps.store,
-    deps.now(),
-    deps.serverName(),
-  );
+  const exchange = await exportState(deps.store, deps.now(), deps.serverName());
+  deps.exported(exchange.exportHlc);
   return {
     status: 200,
     body: exchange,

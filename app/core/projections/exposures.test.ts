@@ -20,8 +20,8 @@ import { jurisdictionOf } from "~/core/tax";
 const BIZKAIA = jurisdictionOf("bizkaia");
 
 const instrument = (over: Partial<Instrument> = {}): Instrument => ({
-  id: "IE00BK5BQT80",
-  name: "FTSE All-World",
+  id: "IE00TEST0101",
+  name: "Synthetic World",
   type: "ETF",
   assetClass: "FUND",
   quoteSymbol: null,
@@ -53,9 +53,9 @@ const direct = (
 describe("resolveIntrinsic", () => {
   it("resolves a stock to itself", () => {
     const [leaf] = resolveIntrinsic(
-      instrument({ id: "US67066G1040", name: "NVIDIA", type: "STOCK" }),
+      instrument({ id: "US00TEST0102", name: "Test Chips", type: "STOCK" }),
     );
-    expect(leaf?.leaf).toEqual({ kind: "COMPANY", id: "US67066G1040" });
+    expect(leaf?.leaf).toEqual({ kind: "COMPANY", id: "US00TEST0102" });
     expect(leaf?.weight).toBe("1");
   });
 
@@ -72,8 +72,8 @@ describe("resolveIntrinsic", () => {
   it("maps a gold ETC that TR reported as a plain ETF", () => {
     const [leaf] = resolveIntrinsic(
       instrument({
-        id: "XS2183935274",
-        name: "Invesco Physical Gold",
+        id: "XS00TEST0104",
+        name: "Synthetic Gold ETC",
         type: "ETF",
         exposureKind: "COMMODITY",
         exposureLeafId: "XAU",
@@ -84,9 +84,9 @@ describe("resolveIntrinsic", () => {
 
   it("keeps a bond fund unresolved: there is no holdings source", () => {
     const [leaf] = resolveIntrinsic(
-      instrument({ id: "IE00BGYWT403", exposureKind: "BOND_FUND" }),
+      instrument({ id: "IE00TEST0105", exposureKind: "BOND_FUND" }),
     );
-    expect(leaf?.leaf).toEqual({ kind: "UNRESOLVED", id: "IE00BGYWT403" });
+    expect(leaf?.leaf).toEqual({ kind: "UNRESOLVED", id: "IE00TEST0105" });
   });
 
   it("keeps an equity fund unresolved until holdings exist", () => {
@@ -128,41 +128,41 @@ describe("resolveIntrinsic", () => {
 describe("computeExposures", () => {
   it("merges a leaf reached by several routes and keeps each route", () => {
     const exposures = computeExposures(
-      [position("NVDA"), position("FTSE")],
-      new Map([priced("NVDA", "1250.00"), priced("FTSE", "3900.00")]),
+      [position("CHIP"), position("WORLD")],
+      new Map([priced("CHIP", "1250.00"), priced("WORLD", "3900.00")]),
       new Map<string, WeightedLeaf[]>([
-        ["NVDA", direct("US67066G1040", "NVIDIA", "COMPANY")],
+        ["CHIP", direct("US00TEST0102", "Test Chips", "COMPANY")],
         [
-          "FTSE",
+          "WORLD",
           [
             {
-              leaf: { kind: "COMPANY", id: "US67066G1040" },
-              name: "NVIDIA",
+              leaf: { kind: "COMPANY", id: "US00TEST0102" },
+              name: "Test Chips",
               weight: "0.045",
             },
           ],
         ],
       ]),
       new Map([
-        ["NVDA", "NVIDIA"],
-        ["FTSE", "Vanguard FTSE All-World"],
+        ["CHIP", "Test Chips"],
+        ["WORLD", "Synthetic World Fund"],
       ]),
     );
 
     expect(exposures).toHaveLength(1);
     const nvidia = exposures[0]!;
     expect(leafTotal(nvidia)).toBe("1425.5");
-    expect(nvidia.name).toBe("NVIDIA");
+    expect(nvidia.name).toBe("Test Chips");
     expect(nvidia.contributions).toEqual([
       {
-        instrumentId: "NVDA",
-        instrumentName: "NVIDIA",
+        instrumentId: "CHIP",
+        instrumentName: "Test Chips",
         value: "1250.00",
         weightInParent: null,
       },
       {
-        instrumentId: "FTSE",
-        instrumentName: "Vanguard FTSE All-World",
+        instrumentId: "WORLD",
+        instrumentName: "Synthetic World Fund",
         value: "175.50",
         weightInParent: "0.045",
       },
@@ -171,28 +171,28 @@ describe("computeExposures", () => {
 
   it("names a constituent's contribution after the fund, not the company", () => {
     const [exposure] = computeExposures(
-      [position("FTSE")],
-      new Map([priced("FTSE", "3900.00")]),
+      [position("WORLD")],
+      new Map([priced("WORLD", "3900.00")]),
       new Map<string, WeightedLeaf[]>([
         [
-          "FTSE",
+          "WORLD",
           [
             {
-              leaf: { kind: "COMPANY", id: "US67066G1040" },
-              name: "NVIDIA Corp",
+              leaf: { kind: "COMPANY", id: "US00TEST0102" },
+              name: "Test Chips Corp",
               weight: "0.045",
             },
           ],
         ],
       ]),
-      new Map([["FTSE", "Vanguard FTSE All-World"]]),
+      new Map([["WORLD", "Synthetic World Fund"]]),
     );
 
-    expect(exposure?.name).toBe("NVIDIA Corp");
+    expect(exposure?.name).toBe("Test Chips Corp");
     expect(exposure?.contributions).toEqual([
       {
-        instrumentId: "FTSE",
-        instrumentName: "Vanguard FTSE All-World",
+        instrumentId: "WORLD",
+        instrumentName: "Synthetic World Fund",
         value: "175.50",
         weightInParent: "0.045",
       },
@@ -203,7 +203,7 @@ describe("computeExposures", () => {
     const [exposure] = computeExposures(
       [position("GOLD")],
       new Map([priced("GOLD", "950.00")]),
-      new Map([["GOLD", direct("XAU", "Invesco Physical Gold", "COMMODITY")]]),
+      new Map([["GOLD", direct("XAU", "Synthetic Gold ETC", "COMMODITY")]]),
     );
     expect(exposure?.contributions[0]?.weightInParent).toBeNull();
   });
@@ -266,16 +266,16 @@ describe("computeExposures", () => {
 
 describe("summarizeExposures", () => {
   const exposures = computeExposures(
-    [position("NVDA"), position("FTSE"), position("BONDS")],
+    [position("CHIP"), position("WORLD"), position("BONDS")],
     new Map([
-      priced("NVDA", "1250.00"),
-      priced("FTSE", "3900.00"),
+      priced("CHIP", "1250.00"),
+      priced("WORLD", "3900.00"),
       priced("BONDS", "2464.00"),
     ]),
     new Map([
-      ["NVDA", direct("US67066G1040", "NVIDIA", "COMPANY")],
-      ["FTSE", direct("IE00BK5BQT80", "FTSE All-World", "UNRESOLVED")],
-      ["BONDS", direct("IE00BGYWT403", "Bonos", "UNRESOLVED")],
+      ["CHIP", direct("US00TEST0102", "Test Chips", "COMPANY")],
+      ["WORLD", direct("IE00TEST0101", "Synthetic World", "UNRESOLVED")],
+      ["BONDS", direct("IE00TEST0105", "Bonos", "UNRESOLVED")],
     ]),
   );
 
@@ -297,26 +297,26 @@ describe("summarizeExposures", () => {
 
 describe("total and weight carried on each leaf", () => {
   const exposures = computeExposures(
-    [position("NVDA"), position("FTSE"), position("GOLD"), position("FUND")],
+    [position("CHIP"), position("WORLD"), position("GOLD"), position("FUND")],
     new Map([
-      priced("NVDA", "1250.00"),
-      priced("FTSE", "3900.00"),
+      priced("CHIP", "1250.00"),
+      priced("WORLD", "3900.00"),
       priced("GOLD", "800.00"),
       priced("FUND", "333.33"),
     ]),
     new Map<string, WeightedLeaf[]>([
-      ["NVDA", direct("US67066G1040", "NVIDIA", "COMPANY")],
+      ["CHIP", direct("US00TEST0102", "Test Chips", "COMPANY")],
       [
-        "FTSE",
+        "WORLD",
         [
           {
-            leaf: { kind: "COMPANY", id: "US67066G1040" },
-            name: "NVIDIA",
+            leaf: { kind: "COMPANY", id: "US00TEST0102" },
+            name: "Test Chips",
             weight: "0.045",
           },
           {
-            leaf: { kind: "COMPANY", id: "US0378331005" },
-            name: "Apple",
+            leaf: { kind: "COMPANY", id: "US00TEST0103" },
+            name: "Test Fruit",
             weight: "0.955",
           },
         ],
@@ -337,7 +337,10 @@ describe("total and weight carried on each leaf", () => {
   it("weigh against the sum of every leaf, unresolved included", () => {
     expect(total).toBe("6283.33");
     expect(exposures.find((e) => e.leaf.kind === "UNRESOLVED")?.weight).toBe(
-      leafWeight(exposures.find((e) => e.leaf.kind === "UNRESOLVED")!, "6283.33"),
+      leafWeight(
+        exposures.find((e) => e.leaf.kind === "UNRESOLVED")!,
+        "6283.33",
+      ),
     );
   });
 
@@ -401,31 +404,31 @@ describe("naming a leaf that several instruments reach", () => {
   const leaf = { kind: "COMPANY" as const, id: "BBG001S5TZJ6" };
 
   it("prefers the directly held position's name", () => {
-    // Once identities merge, the broker's "NVIDIA" and an issuer's "NVIDIA Corp"
+    // Once identities merge, the broker's "Test Chips" and an issuer's "Test Chips Corp"
     // compete for one leaf. Without a rule the winner is whichever instrument
     // happened to be iterated first, which is not a rule.
     const exposures = computeExposures(
-      [position("FUND"), position("US67066G1040")],
-      new Map([priced("FUND", "1000"), priced("US67066G1040", "1200")]),
+      [position("FUND"), position("US00TEST0102")],
+      new Map([priced("FUND", "1000"), priced("US00TEST0102", "1200")]),
       new Map<string, WeightedLeaf[]>([
-        ["FUND", [{ leaf, name: "NVIDIA Corp", weight: "0.05" }]],
-        ["US67066G1040", [{ leaf, name: "NVIDIA", weight: "1" }]],
+        ["FUND", [{ leaf, name: "Test Chips Corp", weight: "0.05" }]],
+        ["US00TEST0102", [{ leaf, name: "Test Chips", weight: "1" }]],
       ]),
     );
 
     expect(exposures).toHaveLength(1);
-    expect(exposures[0]?.name).toBe("NVIDIA");
+    expect(exposures[0]?.name).toBe("Test Chips");
     expect(exposures[0]?.contributions).toHaveLength(2);
   });
 
   it("keeps both routes visible after the merge", () => {
     // The merged number is not the point; "9.7% direct, 1.6% via the fund" is.
     const exposures = computeExposures(
-      [position("FUND"), position("US67066G1040")],
-      new Map([priced("FUND", "1000"), priced("US67066G1040", "1200")]),
+      [position("FUND"), position("US00TEST0102")],
+      new Map([priced("FUND", "1000"), priced("US00TEST0102", "1200")]),
       new Map<string, WeightedLeaf[]>([
-        ["FUND", [{ leaf, name: "NVIDIA Corp", weight: "0.05" }]],
-        ["US67066G1040", [{ leaf, name: "NVIDIA", weight: "1" }]],
+        ["FUND", [{ leaf, name: "Test Chips Corp", weight: "0.05" }]],
+        ["US00TEST0102", [{ leaf, name: "Test Chips", weight: "1" }]],
       ]),
     );
 
@@ -440,10 +443,10 @@ describe("naming a leaf that several instruments reach", () => {
       [position("FUND")],
       new Map([priced("FUND", "1000")]),
       new Map<string, WeightedLeaf[]>([
-        ["FUND", [{ leaf, name: "NVIDIA Corp", weight: "0.05" }]],
+        ["FUND", [{ leaf, name: "Test Chips Corp", weight: "0.05" }]],
       ]),
     );
-    expect(exposures[0]?.name).toBe("NVIDIA Corp");
+    expect(exposures[0]?.name).toBe("Test Chips Corp");
   });
 });
 
@@ -463,11 +466,11 @@ describe("one contribution per instrument", () => {
   });
 
   it("lists an instrument once however many times it was traded", () => {
-    const events = [buy("NVDA", 1, "500"), buy("NVDA", 2, "700")];
+    const events = [buy("CHIP", 1, "500"), buy("CHIP", 2, "700")];
     const positions = computePositions(events, BIZKAIA);
     const marketValues = computeMarketValues(
       positions,
-      new Map([["NVDA", { price: "800", currency: "EUR" }]]),
+      new Map([["CHIP", { price: "800", currency: "EUR" }]]),
       "EUR",
     );
 
@@ -475,7 +478,7 @@ describe("one contribution per instrument", () => {
       positions,
       marketValues,
       new Map<string, WeightedLeaf[]>([
-        ["NVDA", direct("US67066G1040", "NVIDIA", "COMPANY")],
+        ["CHIP", direct("US00TEST0102", "Test Chips", "COMPANY")],
       ]),
     );
 

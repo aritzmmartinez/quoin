@@ -1,10 +1,5 @@
 import { dayOf } from "../calendar";
-import {
-  Money,
-  isSwapLeg,
-  type LedgerEvent,
-  type TradeEvent,
-} from "../domain";
+import { Money, isSwapLeg, type LedgerEvent, type TradeEvent } from "../domain";
 import { baseOf } from "../fx";
 import {
   swapValuationRuleFor,

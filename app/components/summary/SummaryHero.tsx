@@ -1,5 +1,3 @@
-import { TrendingDown, TrendingUp } from "lucide-react";
-
 import { type Range, useCopy, useFormat } from "~/lib";
 
 import { signClass, signedPercent } from "../ui/signed";
@@ -12,6 +10,15 @@ export interface SummaryHeroProps {
   unpricedCount: number;
   unpricedCost: string;
   hasPositions: boolean;
+}
+
+function tint(fraction: string | null): string {
+  const n = Number(fraction ?? 0);
+  return n > 0
+    ? "bg-positive/12 text-positive"
+    : n < 0
+      ? "bg-negative/12 text-negative"
+      : "bg-surface-2 text-body";
 }
 
 export function SummaryHero({
@@ -34,38 +41,31 @@ export function SummaryHero({
   const h = t.summary.hero;
   const rangeLabel =
     range === "all" ? h.allTimeLabel : h.rangeLabel(rangeLabels[range]);
-  const negative = changeAbs !== null && Number(changeAbs) < 0;
-  const Arrow = negative ? TrendingDown : TrendingUp;
 
   return (
-    <header className="flex flex-col gap-3">
-      <p className="text-[12px] text-muted">{h.label}</p>
-      <p
-        className="font-mono font-bold tabular-nums"
-        style={{ fontSize: "clamp(36px, 5vw, 52px)", letterSpacing: "-0.04em" }}
-      >
+    <section aria-label={h.label} className="flex flex-col gap-3">
+      <span className="text-[13px] text-muted">{h.label}</span>
+      <span className="font-mono text-[clamp(44px,7vw,72px)] font-extralight leading-none tracking-[-0.04em]">
         {hasPositions ? formatMoney(totalValue) : h.empty}
-      </p>
+      </span>
       {changeAbs !== null && (
-        <p className="flex items-center gap-2 font-mono text-[13px]">
-          <Arrow
-            className={signClass(changeAbs)}
-            size={16}
-            strokeWidth={2}
-            aria-hidden
-          />
-          <span className={`font-medium tabular-nums ${signClass(changeAbs)}`}>
+        <span className="flex flex-wrap items-center gap-2.5 text-[14px]">
+          <span className={`font-mono ${signClass(changeAbs)}`}>
             {formatSignedMoney(changeAbs).text}
           </span>
-          <span className={`font-medium tabular-nums ${signClass(changePct)}`}>
+          <span
+            className={`inline-flex h-6 items-center rounded-full px-2.5 font-mono ${tint(changePct)}`}
+          >
             {signedPercent(formatPercent, changePct)}
           </span>
-          <span className="font-sans text-muted">{rangeLabel}</span>
-        </p>
+          <span className="text-muted">{rangeLabel}</span>
+        </span>
       )}
       {unpricedCount > 0 && (
-        <p className="text-[12px] text-muted">{h.unpriced(unpricedCount, formatMoney(unpricedCost))}</p>
+        <span className="text-[12px] text-muted">
+          {h.unpriced(unpricedCount, formatMoney(unpricedCost))}
+        </span>
       )}
-    </header>
+    </section>
   );
 }

@@ -166,8 +166,7 @@ describe("EcbFxRateProvider timeouts", () => {
   it("turns a request that does not answer into unavailable, with the timeout as cause", async () => {
     vi.useFakeTimers();
     answer(
-      () =>
-        new Response(new ReadableStream({ start() {} }), { status: 200 }),
+      () => new Response(new ReadableStream({ start() {} }), { status: 200 }),
     );
 
     const error = new EcbFxRateProvider({ timeoutMs: 1_000 })

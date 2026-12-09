@@ -14,6 +14,7 @@ import {
   carryforwardPools,
   computeSavingsQuota,
   computeTaxHistory,
+  costUpdateFor,
   gainsNetOf,
   getTaxScale,
   incomeYearOf,
@@ -24,6 +25,7 @@ import {
   territoryRules,
   withholdingsOf,
   type DividendExemption,
+  type CostUpdate,
   type PoolStep,
   type Withholdings,
   type RealizedGainDetail,
@@ -35,6 +37,7 @@ import {
 } from "~/core/tax";
 
 import { namesOf } from "./opportunity-cost";
+import { PAGE_PARAM } from "./pagination";
 import { REALIZED_VIEW_PARAM } from "./realized";
 
 function isSellTrade(event: LedgerEvent): event is TradeEvent {
@@ -46,7 +49,9 @@ function isDividendOrInterest(event: LedgerEvent): boolean {
 }
 
 function isInKindIncome(event: LedgerEvent): event is DividendEvent {
-  return event.type === "DIVIDEND" && isInKind(event) && !isSavingsIncome(event);
+  return (
+    event.type === "DIVIDEND" && isInKind(event) && !isSavingsIncome(event)
+  );
 }
 
 export function taxExclusions(
@@ -115,6 +120,7 @@ export function taxYearHref(params: URLSearchParams, year: number): string {
   const next = new URLSearchParams(params);
   next.set(REALIZED_VIEW_PARAM, "tax");
   next.set(TAX_YEAR_PARAM, String(year));
+  next.delete(PAGE_PARAM);
   return `?${next.toString()}`;
 }
 
@@ -161,6 +167,7 @@ export interface TaxLotRow {
   acquiredAt: string;
   quantity: string;
   unitCost: string;
+  coefficient: string | null;
 }
 
 export interface TaxRecipientRow {
@@ -188,11 +195,13 @@ export interface TaxSaleRow {
   t: string;
   instrumentId: string;
   name: string;
-  thesis: Thesis;
+  thesis: Thesis | null;
   quantity: string;
   grossAmount: string;
   fees: string;
+  historicalCostBasis: string;
   costBasis: string;
+  costUpdate: CostUpdate | null;
   realizedPnL: string;
   computablePnL: string;
   nonComputable: string;
@@ -363,6 +372,8 @@ export interface TaxYearView {
   /** The year the applied scale starts in; earlier than `year` when no newer one is on file. */
   scaleYear: number | null;
   quota: string | null;
+  /** The year's coefficient table, null where the territory has none. */
+  costUpdate: CostUpdate | null;
   withholdings: Withholdings;
   inKindIncome: TaxInKindIncome;
 }
@@ -474,6 +485,7 @@ export function buildTaxYearView(
     scale: scale ? { source: scale.source, brackets: scale.brackets } : null,
     scaleYear: scale?.year ?? null,
     quota,
+    costUpdate: costUpdateFor(result.territory, year),
     withholdings: withholdingsOf(events, year, jurisdiction.zone),
     inKindIncome: inKindIncomeOf(events, year, jurisdiction.zone),
   };
@@ -499,11 +511,13 @@ function toSaleRow(
     t: gain.ts.toISOString(),
     instrumentId: gain.instrumentId,
     name: byId.get(gain.instrumentId)?.name ?? gain.instrumentId,
-    thesis: byId.get(gain.instrumentId)?.thesis ?? "CORE",
+    thesis: byId.get(gain.instrumentId)?.thesis ?? null,
     quantity: gain.quantity,
     grossAmount: gain.grossAmount,
     fees: gain.fees,
+    historicalCostBasis: gain.historicalCostBasis,
     costBasis: gain.costBasis,
+    costUpdate: gain.costUpdate,
     realizedPnL: gain.realizedPnL,
     computablePnL: gain.computablePnL,
     nonComputable: gain.nonComputable,
@@ -536,6 +550,7 @@ function toSaleRow(
       acquiredAt: lot.acquiredAt.toISOString(),
       quantity: lot.quantity,
       unitCost: lot.unitCost,
+      coefficient: lot.coefficient,
     })),
   };
 }

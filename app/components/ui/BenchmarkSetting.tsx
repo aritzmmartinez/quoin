@@ -48,7 +48,7 @@ export function BenchmarkSetting({
         disabled={candidates.length === 0}
       />
       {!usable && (
-        <span className="max-w-60 text-right text-[11px] text-negative">
+        <span className="max-w-60 text-right text-[12px] text-negative">
           {candidates.length === 0 ? copy.none : copy.unusable}
         </span>
       )}

@@ -2,6 +2,7 @@ import type { Broker, ImportSummary } from "~/adapters/ingestion";
 import type { PriceFillResult } from "~/lib/ingest";
 
 import { useCopy } from "~/lib";
+import { RateConflicts } from "../RateConflicts";
 import { SummaryList } from "./SummaryList";
 
 export function DoneStep({
@@ -12,7 +13,7 @@ export function DoneStep({
   recovered,
   needsMapping,
 }: {
-  broker: Broker | null;
+  broker: Broker;
   summary: ImportSummary;
   fill: PriceFillResult | null;
   unmapped: number;
@@ -38,6 +39,7 @@ export function DoneStep({
         {needsMapping && (
           <li className="text-negative">{copy.rewardsNeedMapping}</li>
         )}
+        {summary.corrected > 0 && <li>{copy.corrected(summary.corrected)}</li>}
         {summary.duplicates > 0 && (
           <li>{copy.duplicates(summary.duplicates)}</li>
         )}
@@ -65,6 +67,7 @@ export function DoneStep({
         {unmapped > 0 && <li>{copy.unmapped(unmapped)}</li>}
         {unmapped > 0 && <li>{t.ingest.closeConfirm.hint}</li>}
       </ul>
+      {fill && <RateConflicts conflicts={fill.rateConflicts} />}
     </>
   );
 }

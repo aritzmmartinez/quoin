@@ -70,7 +70,8 @@ describe("findBalanceMismatch", () => {
     expect(findBalanceMismatch(rows([deposit, ...buy, off]))).toEqual({
       asset: "EUR",
       wallet: "spot / main",
-      date: "2026-01-08 09:00:00 UTC",
+      at: "2026-01-08T09:00:00.000Z",
+      date: null,
     });
   });
 
@@ -89,7 +90,8 @@ describe("findBalanceMismatch", () => {
     expect(findBalanceMismatch(rows([deposit, ...buy, earn]))).toEqual({
       asset: "BTC",
       wallet: "spot / main",
-      date: "2026-01-09 05:52:00 UTC",
+      at: "2026-01-09T05:52:00.000Z",
+      date: null,
     });
   });
 });

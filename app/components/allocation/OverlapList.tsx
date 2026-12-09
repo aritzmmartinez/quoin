@@ -1,11 +1,20 @@
 import type { FundOverlapPair } from "~/core/projections";
-import { useCopy, useFormat } from "~/lib";
+import { cleanHoldingName, useCopy, useFormat } from "~/lib";
 
-import { Card } from "../ui/Card";
+import { InstrumentMark } from "../ui/InstrumentMark";
 import { MeterBar } from "../ui/MeterBar";
 import type { OverlapFund } from "./OverlapPanel";
 
-const SHOWN = 3;
+function FundName({ name }: { name: string }) {
+  return (
+    <span className="flex min-w-0 items-center gap-3">
+      <InstrumentMark
+        instrument={{ type: "ETF", exposureKind: "EQUITY_FUND", name }}
+      />
+      <span className="truncate text-[14px] text-text">{name}</span>
+    </span>
+  );
+}
 
 export function OverlapList({
   funds,
@@ -15,9 +24,10 @@ export function OverlapList({
   pairs: readonly FundOverlapPair[];
 }) {
   const { formatPercent } = useFormat();
-  const t = useCopy();
-  const copy = t.overlap;
+  const copy = useCopy().overlap;
   const nameOf = new Map(funds.map((fund) => [fund.id, fund.name]));
+  const percent = (value: string) =>
+    formatPercent(value, 1, { floorNonZero: true });
 
   const peak = pairs.reduce(
     (max, pair) => Math.max(max, Number(pair.overlap)),
@@ -25,52 +35,46 @@ export function OverlapList({
   );
 
   return (
-    <div className="flex flex-col gap-3">
-      {pairs.map((pair) => (
-        <Card key={`${pair.a}|${pair.b}`} className="min-w-0 p-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <div className="min-w-0 text-[13px] font-medium">
-              {copy.contributorPair(
-                nameOf.get(pair.a) ?? pair.a,
-                nameOf.get(pair.b) ?? pair.b,
-              )}
-            </div>
-            <div className="text-[18px] font-semibold tabular-nums tracking-tight">
-              {formatPercent(pair.overlap, 1, { floorNonZero: true })}
-            </div>
-          </div>
-
-          <div className="mt-2.5">
-            <MeterBar
-              className="h-2.5"
-              segments={[
-                {
-                  width: peak === 0 ? 0 : (Number(pair.overlap) / peak) * 100,
-                  color: "var(--color-text)",
-                },
-              ]}
-            />
-          </div>
-
-          <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[11.5px] text-muted">
-            <span>
-              {pair.shared === 0 ? copy.none : copy.shared(pair.shared)}
+    <ul>
+      {pairs.map((pair) => {
+        const top = pair.contributors[0];
+        return (
+          <li
+            key={`${pair.a}|${pair.b}`}
+            className="grid min-w-0 grid-cols-[minmax(0,1fr)_72px] items-center gap-x-6 gap-y-3 border-t border-border-subtle py-5 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_84px]"
+          >
+            <span className="flex min-w-0 flex-col gap-2.5">
+              <FundName name={nameOf.get(pair.a) ?? pair.a} />
+              <FundName name={nameOf.get(pair.b) ?? pair.b} />
             </span>
-            {pair.contributors.length > 0 && (
-              <span className="min-w-0 truncate">
-                {copy.top}:{" "}
-                {pair.contributors
-                  .slice(0, SHOWN)
-                  .map(
-                    (contributor) =>
-                      `${contributor.name} ${formatPercent(contributor.weight, 1, { floorNonZero: true })}`,
-                  )
-                  .join(" · ")}
+
+            <span className="order-last col-span-2 flex min-w-0 flex-col gap-2 md:order-none md:col-span-1">
+              <MeterBar
+                className="h-2"
+                segments={[
+                  {
+                    width: peak === 0 ? 0 : (Number(pair.overlap) / peak) * 100,
+                    color: "var(--color-dn-1)",
+                  },
+                ]}
+              />
+              <span className="text-[12px] leading-snug text-muted">
+                {pair.shared === 0 || top === undefined
+                  ? copy.none
+                  : copy.summary(
+                      copy.shared(pair.shared),
+                      cleanHoldingName(top.name),
+                      percent(top.weight),
+                    )}
               </span>
-            )}
-          </div>
-        </Card>
-      ))}
-    </div>
+            </span>
+
+            <span className="text-right font-mono text-[22px] font-light tracking-tight tabular-nums">
+              {percent(pair.overlap)}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

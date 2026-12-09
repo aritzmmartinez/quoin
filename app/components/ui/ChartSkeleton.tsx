@@ -10,7 +10,7 @@ export function ChartSkeleton({ height }: { height: number }) {
       <span className="sr-only">{t.chart.loading}</span>
       <div
         aria-hidden
-        className="flex h-full flex-col gap-3 motion-safe:animate-pulse"
+        className="hatch flex h-full flex-col gap-3 rounded-chart p-3 motion-safe:animate-pulse"
       >
         <div className="flex min-h-0 flex-1 gap-2">
           <div className="flex w-16 flex-col justify-between py-1">

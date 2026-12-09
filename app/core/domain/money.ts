@@ -109,6 +109,7 @@ export class Money {
       style: "currency",
       currency,
       maximumFractionDigits,
+      useGrouping: "always",
     }).format(this.amount.toNumber());
   }
 }

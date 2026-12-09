@@ -1,0 +1,702 @@
+{
+  "contract": "ledger-rewrites",
+  "version": 1,
+  "description": "The only ways a stored ledger row may change without a replacement mark: a field moving forward along a rule of the registry. funding moves CASH to IN_KIND on any row of any source; taxWithheld moves from zero to a positive amount on Trade Republic (source TR_CSV) INTEREST rows only. A missing funding reads CASH and a missing taxWithheld 0; amounts are compared as decimals. merge: two versions of one row compared over every field of the case but source and externalId (a key missing on one side reads as null). If every difference is a rule's, kind is join and patch holds what the stored side adopts (empty when the stored side is already ahead or equal); otherwise kind is set-aside and fields lists, in the order compared, the differences no rule covers, and nothing is adopted. import: a re-imported row against the stored one; the result holds only the rule fields the stored row adopts, and any other difference is ignored. operation: the key of the operation each row belongs to, replaced as one: source::linkId for a linked row, and for a Kraken row (KRAKEN_CSV) an externalId ending in :income is its refid; otherwise source::externalId. Shared with the mobile client: both implementations must reproduce every case. expect is written by running the TypeScript core; byHand.figures, where a case has it, are worked out by hand, its arithmetic says how, and each key is a dotted path into expect.",
+  "cases": [
+    {
+      "name": "Two equal versions: nothing to adopt",
+      "kind": "merge",
+      "stored": {
+        "source": "TR_CSV",
+        "externalId": "tr-interest-1",
+        "type": "INTEREST",
+        "instrumentId": null,
+        "grossAmount": "4.20",
+        "taxWithheld": "0.80",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "incoming": {
+        "source": "TR_CSV",
+        "externalId": "tr-interest-1",
+        "type": "INTEREST",
+        "instrumentId": null,
+        "grossAmount": "4.20",
+        "taxWithheld": "0.80",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "expect": {
+        "kind": "join",
+        "patch": {}
+      }
+    },
+    {
+      "name": "A purchase stored as cash, in kind on the other side: adopt in kind",
+      "kind": "merge",
+      "stored": {
+        "source": "TR_CSV",
+        "externalId": "tr-buy-1",
+        "type": "BUY",
+        "instrumentId": "IE00TEST0401",
+        "grossAmount": "15.00",
+        "taxWithheld": "0",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "incoming": {
+        "source": "TR_CSV",
+        "externalId": "tr-buy-1",
+        "type": "BUY",
+        "instrumentId": "IE00TEST0401",
+        "grossAmount": "15.00",
+        "taxWithheld": "0",
+        "funding": "IN_KIND",
+        "linkId": null
+      },
+      "byHand": {
+        "arithmetic": "funding only moves CASH to IN_KIND: the stored side is behind and takes IN_KIND.",
+        "figures": {
+          "kind": "join",
+          "patch.funding": "IN_KIND"
+        }
+      },
+      "expect": {
+        "kind": "join",
+        "patch": {
+          "funding": "IN_KIND"
+        }
+      }
+    },
+    {
+      "name": "A purchase stored in kind, cash on the other side: keep in kind",
+      "kind": "merge",
+      "stored": {
+        "source": "TR_CSV",
+        "externalId": "tr-buy-1",
+        "type": "BUY",
+        "instrumentId": "IE00TEST0401",
+        "grossAmount": "15.00",
+        "taxWithheld": "0",
+        "funding": "IN_KIND",
+        "linkId": null
+      },
+      "incoming": {
+        "source": "TR_CSV",
+        "externalId": "tr-buy-1",
+        "type": "BUY",
+        "instrumentId": "IE00TEST0401",
+        "grossAmount": "15.00",
+        "taxWithheld": "0",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "byHand": {
+        "arithmetic": "The stored side is already ahead; nothing changes here and the other side adopts IN_KIND when it merges.",
+        "figures": {
+          "kind": "join"
+        }
+      },
+      "expect": {
+        "kind": "join",
+        "patch": {}
+      }
+    },
+    {
+      "name": "Trade Republic interest stored without its withholding: adopt it",
+      "kind": "merge",
+      "stored": {
+        "source": "TR_CSV",
+        "externalId": "tr-interest-1",
+        "type": "INTEREST",
+        "instrumentId": null,
+        "grossAmount": "4.20",
+        "taxWithheld": "0",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "incoming": {
+        "source": "TR_CSV",
+        "externalId": "tr-interest-1",
+        "type": "INTEREST",
+        "instrumentId": null,
+        "grossAmount": "4.20",
+        "taxWithheld": "0.80",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "byHand": {
+        "arithmetic": "Interest imported before its withholding was kept says 0; the other side read 0.80 from the file. 0 to a positive amount is the one move the rule allows.",
+        "figures": {
+          "kind": "join",
+          "patch.taxWithheld": "0.80"
+        }
+      },
+      "expect": {
+        "kind": "join",
+        "patch": {
+          "taxWithheld": "0.80"
+        }
+      }
+    },
+    {
+      "name": "Trade Republic interest with its withholding against a 0: keep it",
+      "kind": "merge",
+      "stored": {
+        "source": "TR_CSV",
+        "externalId": "tr-interest-1",
+        "type": "INTEREST",
+        "instrumentId": null,
+        "grossAmount": "4.20",
+        "taxWithheld": "0.80",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "incoming": {
+        "source": "TR_CSV",
+        "externalId": "tr-interest-1",
+        "type": "INTEREST",
+        "instrumentId": null,
+        "grossAmount": "4.20",
+        "taxWithheld": "0",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "expect": {
+        "kind": "join",
+        "patch": {}
+      }
+    },
+    {
+      "name": "A zero written another way is not a withholding: set aside",
+      "kind": "merge",
+      "stored": {
+        "source": "TR_CSV",
+        "externalId": "tr-interest-1",
+        "type": "INTEREST",
+        "instrumentId": null,
+        "grossAmount": "4.20",
+        "taxWithheld": "0",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "incoming": {
+        "source": "TR_CSV",
+        "externalId": "tr-interest-1",
+        "type": "INTEREST",
+        "instrumentId": null,
+        "grossAmount": "4.20",
+        "taxWithheld": "0.00",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "byHand": {
+        "arithmetic": "Both are zero, so neither side is ahead, and the two strings still differ: no rule covers it.",
+        "figures": {
+          "kind": "set-aside",
+          "fields.0": "taxWithheld"
+        }
+      },
+      "expect": {
+        "kind": "set-aside",
+        "fields": [
+          "taxWithheld"
+        ]
+      }
+    },
+    {
+      "name": "Two different withholdings: set aside",
+      "kind": "merge",
+      "stored": {
+        "source": "TR_CSV",
+        "externalId": "tr-interest-1",
+        "type": "INTEREST",
+        "instrumentId": null,
+        "grossAmount": "4.20",
+        "taxWithheld": "0.80",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "incoming": {
+        "source": "TR_CSV",
+        "externalId": "tr-interest-1",
+        "type": "INTEREST",
+        "instrumentId": null,
+        "grossAmount": "4.20",
+        "taxWithheld": "0.95",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "byHand": {
+        "arithmetic": "The rule moves 0 forward, never one amount to another; which one is right is a choice.",
+        "figures": {
+          "kind": "set-aside",
+          "fields.0": "taxWithheld"
+        }
+      },
+      "expect": {
+        "kind": "set-aside",
+        "fields": [
+          "taxWithheld"
+        ]
+      }
+    },
+    {
+      "name": "A negative withholding is not one the rule adopts",
+      "kind": "merge",
+      "stored": {
+        "source": "TR_CSV",
+        "externalId": "tr-interest-1",
+        "type": "INTEREST",
+        "instrumentId": null,
+        "grossAmount": "4.20",
+        "taxWithheld": "0",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "incoming": {
+        "source": "TR_CSV",
+        "externalId": "tr-interest-1",
+        "type": "INTEREST",
+        "instrumentId": null,
+        "grossAmount": "4.20",
+        "taxWithheld": "-0.80",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "expect": {
+        "kind": "set-aside",
+        "fields": [
+          "taxWithheld"
+        ]
+      }
+    },
+    {
+      "name": "Interest from another source: no rule, set aside",
+      "kind": "merge",
+      "stored": {
+        "source": "TEST_CSV",
+        "externalId": "tr-interest-1",
+        "type": "INTEREST",
+        "instrumentId": null,
+        "grossAmount": "4.20",
+        "taxWithheld": "0",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "incoming": {
+        "source": "TEST_CSV",
+        "externalId": "tr-interest-1",
+        "type": "INTEREST",
+        "instrumentId": null,
+        "grossAmount": "4.20",
+        "taxWithheld": "0.80",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "byHand": {
+        "arithmetic": "Only Trade Republic's interest is known to have been stored at 0 before its withholding was read.",
+        "figures": {
+          "kind": "set-aside",
+          "fields.0": "taxWithheld"
+        }
+      },
+      "expect": {
+        "kind": "set-aside",
+        "fields": [
+          "taxWithheld"
+        ]
+      }
+    },
+    {
+      "name": "A Trade Republic dividend's withholding is not rewritten",
+      "kind": "merge",
+      "stored": {
+        "source": "TR_CSV",
+        "externalId": "tr-interest-1",
+        "type": "DIVIDEND",
+        "instrumentId": "IE00TEST0401",
+        "grossAmount": "4.20",
+        "taxWithheld": "0",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "incoming": {
+        "source": "TR_CSV",
+        "externalId": "tr-interest-1",
+        "type": "DIVIDEND",
+        "instrumentId": "IE00TEST0401",
+        "grossAmount": "4.20",
+        "taxWithheld": "0.80",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "expect": {
+        "kind": "set-aside",
+        "fields": [
+          "taxWithheld"
+        ]
+      }
+    },
+    {
+      "name": "A withholding to adopt beside an amount that differs: the whole row is set aside",
+      "kind": "merge",
+      "stored": {
+        "source": "TR_CSV",
+        "externalId": "tr-interest-1",
+        "type": "INTEREST",
+        "instrumentId": null,
+        "grossAmount": "4.20",
+        "taxWithheld": "0",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "incoming": {
+        "source": "TR_CSV",
+        "externalId": "tr-interest-1",
+        "type": "INTEREST",
+        "instrumentId": null,
+        "grossAmount": "4.25",
+        "taxWithheld": "0.80",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "byHand": {
+        "arithmetic": "grossAmount has no rule, so the row is set aside and only that field is named; the withholding is not adopted on its own.",
+        "figures": {
+          "kind": "set-aside",
+          "fields.0": "grossAmount"
+        }
+      },
+      "expect": {
+        "kind": "set-aside",
+        "fields": [
+          "grossAmount"
+        ]
+      }
+    },
+    {
+      "name": "Rows of another type: set aside",
+      "kind": "merge",
+      "stored": {
+        "source": "TR_CSV",
+        "externalId": "tr-interest-1",
+        "type": "INTEREST",
+        "instrumentId": null,
+        "grossAmount": "4.20",
+        "taxWithheld": "0",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "incoming": {
+        "source": "TR_CSV",
+        "externalId": "tr-interest-1",
+        "type": "DIVIDEND",
+        "instrumentId": null,
+        "grossAmount": "4.20",
+        "taxWithheld": "0.80",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "expect": {
+        "kind": "set-aside",
+        "fields": [
+          "type",
+          "taxWithheld"
+        ]
+      }
+    },
+    {
+      "name": "Re-import: interest stored at 0 takes the file's withholding",
+      "kind": "import",
+      "stored": {
+        "source": "TR_CSV",
+        "externalId": "tr-interest-1",
+        "type": "INTEREST",
+        "instrumentId": null,
+        "grossAmount": "4.20",
+        "taxWithheld": "0",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "incoming": {
+        "source": "TR_CSV",
+        "externalId": "tr-interest-1",
+        "type": "INTEREST",
+        "instrumentId": null,
+        "grossAmount": "4.20",
+        "taxWithheld": "0.80",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "byHand": {
+        "arithmetic": "The re-imported row carries 0.80 and the stored one 0.",
+        "figures": {
+          "taxWithheld": "0.80"
+        }
+      },
+      "expect": {
+        "taxWithheld": "0.80"
+      }
+    },
+    {
+      "name": "Re-import: only the rewrite is taken, other differences stay as stored",
+      "kind": "import",
+      "stored": {
+        "source": "TR_CSV",
+        "externalId": "tr-interest-1",
+        "type": "INTEREST",
+        "instrumentId": null,
+        "grossAmount": "4.20",
+        "taxWithheld": "0",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "incoming": {
+        "source": "TR_CSV",
+        "externalId": "tr-interest-1",
+        "type": "INTEREST",
+        "instrumentId": null,
+        "grossAmount": "4.25",
+        "taxWithheld": "0.80",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "byHand": {
+        "arithmetic": "An import never rewrites a stored figure; it only moves a field the registry allows forward.",
+        "figures": {
+          "taxWithheld": "0.80"
+        }
+      },
+      "expect": {
+        "taxWithheld": "0.80"
+      }
+    },
+    {
+      "name": "Re-import: a purchase found to be in kind is marked in kind",
+      "kind": "import",
+      "stored": {
+        "source": "TR_CSV",
+        "externalId": "tr-buy-1",
+        "type": "BUY",
+        "instrumentId": "IE00TEST0401",
+        "grossAmount": "15.00",
+        "taxWithheld": "0",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "incoming": {
+        "source": "TR_CSV",
+        "externalId": "tr-buy-1",
+        "type": "BUY",
+        "instrumentId": "IE00TEST0401",
+        "grossAmount": "15.00",
+        "taxWithheld": "0",
+        "funding": "IN_KIND",
+        "linkId": null
+      },
+      "expect": {
+        "funding": "IN_KIND"
+      }
+    },
+    {
+      "name": "Re-import: a file that cuts a saveback pair never moves a purchase back to cash",
+      "kind": "import",
+      "stored": {
+        "source": "TR_CSV",
+        "externalId": "tr-buy-1",
+        "type": "BUY",
+        "instrumentId": "IE00TEST0401",
+        "grossAmount": "15.00",
+        "taxWithheld": "0",
+        "funding": "IN_KIND",
+        "linkId": null
+      },
+      "incoming": {
+        "source": "TR_CSV",
+        "externalId": "tr-buy-1",
+        "type": "BUY",
+        "instrumentId": "IE00TEST0401",
+        "grossAmount": "15.00",
+        "taxWithheld": "0",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "expect": {}
+    },
+    {
+      "name": "Re-import: a withholding already stored is never lowered to 0",
+      "kind": "import",
+      "stored": {
+        "source": "TR_CSV",
+        "externalId": "tr-interest-1",
+        "type": "INTEREST",
+        "instrumentId": null,
+        "grossAmount": "4.20",
+        "taxWithheld": "0.80",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "incoming": {
+        "source": "TR_CSV",
+        "externalId": "tr-interest-1",
+        "type": "INTEREST",
+        "instrumentId": null,
+        "grossAmount": "4.20",
+        "taxWithheld": "0",
+        "funding": "CASH",
+        "linkId": null
+      },
+      "expect": {}
+    },
+    {
+      "name": "Operation: a plain row is its own operation",
+      "kind": "operation",
+      "rows": [
+        {
+          "source": "TR_CSV",
+          "externalId": "tr-interest-1",
+          "type": "INTEREST",
+          "instrumentId": null,
+          "grossAmount": "4.20",
+          "taxWithheld": "0",
+          "funding": "CASH",
+          "linkId": null
+        }
+      ],
+      "byHand": {
+        "arithmetic": "source::externalId.",
+        "figures": {
+          "keys.0": "TR_CSV::tr-interest-1"
+        }
+      },
+      "expect": {
+        "keys": [
+          "TR_CSV::tr-interest-1"
+        ]
+      }
+    },
+    {
+      "name": "Operation: a Kraken reward's two rows are one",
+      "kind": "operation",
+      "rows": [
+        {
+          "source": "KRAKEN_CSV",
+          "externalId": "RTESTREWARD1",
+          "type": "BUY",
+          "linkId": null
+        },
+        {
+          "source": "KRAKEN_CSV",
+          "externalId": "RTESTREWARD1:income",
+          "type": "DIVIDEND",
+          "linkId": null
+        }
+      ],
+      "byHand": {
+        "arithmetic": "The reward's acquisition is refid and its income refid:income, with no link between them; both are the refid.",
+        "figures": {
+          "keys.0": "KRAKEN_CSV::RTESTREWARD1",
+          "keys.1": "KRAKEN_CSV::RTESTREWARD1"
+        }
+      },
+      "expect": {
+        "keys": [
+          "KRAKEN_CSV::RTESTREWARD1",
+          "KRAKEN_CSV::RTESTREWARD1"
+        ]
+      }
+    },
+    {
+      "name": "Operation: the legs of a Kraken swap are one",
+      "kind": "operation",
+      "rows": [
+        {
+          "source": "KRAKEN_CSV",
+          "externalId": "RTESTSWAP1:out",
+          "type": "SELL",
+          "linkId": "RTESTSWAP1"
+        },
+        {
+          "source": "KRAKEN_CSV",
+          "externalId": "RTESTSWAP1:in",
+          "type": "BUY",
+          "linkId": "RTESTSWAP1"
+        }
+      ],
+      "byHand": {
+        "arithmetic": "Both legs carry the refid as their link.",
+        "figures": {
+          "keys.0": "KRAKEN_CSV::RTESTSWAP1",
+          "keys.1": "KRAKEN_CSV::RTESTSWAP1"
+        }
+      },
+      "expect": {
+        "keys": [
+          "KRAKEN_CSV::RTESTSWAP1",
+          "KRAKEN_CSV::RTESTSWAP1"
+        ]
+      }
+    },
+    {
+      "name": "Operation: a Trade Republic saveback pair shares no key and is not joined",
+      "kind": "operation",
+      "rows": [
+        {
+          "source": "TR_CSV",
+          "externalId": "tr-saveback-buy-1",
+          "type": "BUY",
+          "instrumentId": "IE00TEST0401",
+          "grossAmount": "15.00",
+          "taxWithheld": "0",
+          "funding": "IN_KIND",
+          "linkId": null
+        },
+        {
+          "source": "TR_CSV",
+          "externalId": "tr-saveback-1",
+          "type": "DIVIDEND",
+          "instrumentId": null,
+          "grossAmount": "4.20",
+          "taxWithheld": "0.12",
+          "funding": "IN_KIND",
+          "linkId": null
+        }
+      ],
+      "byHand": {
+        "arithmetic": "The purchase and its saveback keep their own transaction ids and no link; nothing in the rows joins them, so each is its own operation.",
+        "figures": {
+          "keys.0": "TR_CSV::tr-saveback-buy-1",
+          "keys.1": "TR_CSV::tr-saveback-1"
+        }
+      },
+      "expect": {
+        "keys": [
+          "TR_CSV::tr-saveback-buy-1",
+          "TR_CSV::tr-saveback-1"
+        ]
+      }
+    },
+    {
+      "name": "Operation: a suffix :income outside Kraken is part of the id",
+      "kind": "operation",
+      "rows": [
+        {
+          "source": "TR_CSV",
+          "externalId": "tr-interest-1:income",
+          "type": "INTEREST",
+          "instrumentId": null,
+          "grossAmount": "4.20",
+          "taxWithheld": "0",
+          "funding": "CASH",
+          "linkId": null
+        }
+      ],
+      "expect": {
+        "keys": [
+          "TR_CSV::tr-interest-1:income"
+        ]
+      }
+    }
+  ]
+}

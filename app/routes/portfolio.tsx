@@ -1,16 +1,22 @@
 import Decimal from "decimal.js";
-import { useNavigation } from "react-router";
+import {
+  type ShouldRevalidateFunctionArgs,
+  useNavigation,
+  useSearchParams,
+} from "react-router";
 
 import type { Route } from "./+types/portfolio";
 
 import {
-  Card,
   Explainer,
   IngestModal,
   PortfolioEmpty,
   PortfolioTable,
-  SignedMoney,
+  PortfolioViewBar,
+  Section,
+  StatTile,
   SyncPricesButton,
+  signClass,
 } from "~/components";
 import { UnratedNotice } from "~/components/ui/UnratedNotice";
 import {
@@ -21,17 +27,26 @@ import { BASE_CURRENCY } from "~/core/domain";
 import { unconvertibleInstrumentIds } from "~/core/fx";
 import {
   computeMarketValues,
+  computePortfolioSummary,
   computePositions,
   computeTradeMeta,
 } from "~/core/projections";
 import {
   type Copy,
   copyFor,
+  type Format,
   copyFromMatches,
+  DASH,
   intlTag,
   namesOf,
+  CATEGORY_PARAM,
+  filterPortfolioRows,
+  GROUP_PARAM,
+  onlyParamsChange,
   parseLocale,
+  parsePortfolioView,
   parseSort,
+  PORTFOLIO_QUERY_PARAM,
   sortPortfolioRows,
   splitUnmapped,
   toPortfolioRows,
@@ -54,7 +69,31 @@ export function meta({ matches }: Route.MetaArgs) {
   ];
 }
 
-export const handle = { title: (t: Copy) => t.portfolio.title };
+type PortfolioData = Awaited<ReturnType<typeof loader>>;
+
+function PortfolioActions({ data }: { data: unknown }) {
+  const { rows, syncTargets, unmapped } = data as PortfolioData;
+  if (rows.length === 0) return null;
+  return (
+    <>
+      <SyncPricesButton targets={syncTargets} unmapped={unmapped} />
+      <IngestModal variant="primary" size="md" />
+    </>
+  );
+}
+
+export const handle = {
+  title: (t: Copy) => t.portfolio.title,
+  subtitle: (t: Copy, data: unknown, f: Format) => {
+    const { rows, invested, updatedAt } = data as PortfolioData;
+    if (rows.length === 0) return null;
+    const summary = t.portfolio.summary(rows.length, f.formatMoney(invested));
+    return updatedAt
+      ? `${summary} · ${t.portfolio.updatedAt(f.formatRelativeTime(updatedAt))}`
+      : summary;
+  },
+  actions: PortfolioActions,
+};
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { jurisdiction, calendarZone } = await loadResidence();
@@ -77,7 +116,13 @@ export async function loader({ request }: Route.LoaderArgs) {
   );
 
   const rows = sortPortfolioRows(
-    toPortfolioRows(positions, instruments, tradeMeta, marketValues),
+    toPortfolioRows(
+      positions,
+      instruments,
+      tradeMeta,
+      marketValues,
+      valuation.prices,
+    ),
     sort,
     copyFor(locale).labels,
     locale,
@@ -106,6 +151,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     invested: totalInvested(rows),
     value: totalMarketValue(rows),
     unrealized: totalUnrealizedPnL(rows),
+    returnPct: computePortfolioSummary(positions, marketValues).returnPct,
     updatedAt,
     noRate: namesOf(unconvertibleInstrumentIds(events), instruments),
     unrated: unratedNames(
@@ -117,8 +163,25 @@ export async function loader({ request }: Route.LoaderArgs) {
   };
 }
 
+export function shouldRevalidate({
+  currentUrl,
+  nextUrl,
+  formMethod,
+  defaultShouldRevalidate,
+}: ShouldRevalidateFunctionArgs) {
+  if (
+    onlyParamsChange({ currentUrl, nextUrl, formMethod }, [
+      GROUP_PARAM,
+      CATEGORY_PARAM,
+      PORTFOLIO_QUERY_PARAM,
+    ])
+  )
+    return false;
+  return defaultShouldRevalidate;
+}
+
 export default function Portfolio({ loaderData }: Route.ComponentProps) {
-  const { formatMoney, formatRelativeTime } = useFormat();
+  const { formatMoney, formatSignedMoney, formatPercent } = useFormat();
   const t = useCopy();
   const {
     rows,
@@ -126,65 +189,91 @@ export default function Portfolio({ loaderData }: Route.ComponentProps) {
     invested,
     value,
     unrealized,
+    returnPct,
     updatedAt,
-    syncTargets,
-    unmapped,
     noRate,
     unrated,
   } = loaderData;
   const navigation = useNavigation();
   const busy = navigation.state === "loading";
+  const [params] = useSearchParams();
+  const view = parsePortfolioView(params);
+
+  if (rows.length === 0) return <PortfolioEmpty />;
+
+  const shown = filterPortfolioRows(rows, view);
 
   return (
     <>
-      <header className="mb-4 flex items-start justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            {rows.length > 0 && (
-              <span className="text-[13px] text-muted">
-                {t.portfolio.summary(rows.length, formatMoney(invested))}
-                {value !== null && (
-                  <> · {t.portfolio.value(formatMoney(value))}</>
-                )}
-              </span>
-            )}
-            {unrealized !== null && (
-              <SignedMoney
-                value={unrealized}
-                className="text-[13px] font-medium"
-              />
-            )}
-          </div>
-          {rows.length > 0 && (
-            <p className="mt-1 text-[12px] text-muted">
-              {updatedAt
-                ? t.portfolio.updatedAt(formatRelativeTime(updatedAt))
-                : t.portfolio.noPrices}
-            </p>
-          )}
-        </div>
-        {rows.length > 0 && (
-          <div className="flex shrink-0 items-center gap-2">
-            <SyncPricesButton targets={syncTargets} unmapped={unmapped} />
-            <IngestModal />
-          </div>
+      <div className="flex flex-col gap-3 empty:hidden">
+        {noRate.length > 0 && (
+          <Explainer tone="notice">{t.common.noRateExcluded(noRate)}</Explainer>
         )}
-      </header>
+        <UnratedNotice unrated={unrated} />
+        {updatedAt === null && (
+          <Explainer tone="notice">{t.portfolio.noPrices}</Explainer>
+        )}
+      </div>
 
-      {noRate.length > 0 && (
-        <Explainer tone="notice" className="mb-4">
-          {t.common.noRateExcluded(noRate)}
-        </Explainer>
-      )}
-      <UnratedNotice unrated={unrated} className="mb-4" />
+      <section
+        aria-label={t.portfolio.title}
+        className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] gap-x-10 gap-y-8"
+      >
+        <StatTile
+          tone="raised"
+          size="lg"
+          label={t.portfolio.columns.marketValue}
+          value={value !== null ? formatMoney(value) : DASH}
+        />
+        <StatTile
+          tone="raised"
+          size="lg"
+          label={t.portfolio.columns.costBasis}
+          value={formatMoney(invested)}
+        />
+        <StatTile
+          tone="raised"
+          size="lg"
+          label={t.instrument.unrealizedPnL}
+          value={
+            unrealized !== null ? formatSignedMoney(unrealized).text : DASH
+          }
+          valueClass={signClass(unrealized)}
+        />
+        <StatTile
+          tone="raised"
+          size="lg"
+          label={t.portfolio.returnPct}
+          hint={{
+            name: t.portfolio.returnPct,
+            label: t.portfolio.returnPctHint,
+          }}
+          value={
+            returnPct !== null
+              ? formatPercent(returnPct, 1, { signed: true })
+              : DASH
+          }
+          valueClass={signClass(returnPct)}
+        />
+      </section>
 
-      <Card>
-        {rows.length === 0 ? (
-          <PortfolioEmpty />
+      <Section label={t.portfolio.title}>
+        <PortfolioViewBar rows={rows} view={view} />
+        {shown.length === 0 ? (
+          <p className="pb-6 pt-2 text-[13px] text-muted">
+            {t.portfolio.view.noMatch}
+          </p>
         ) : (
-          <PortfolioTable rows={rows} sort={sort} busy={busy} />
+          <PortfolioTable
+            rows={shown}
+            sort={sort}
+            grouping={view.grouping}
+            busy={busy}
+          />
         )}
-      </Card>
+      </Section>
+
+      <IngestModal size="md" dropzone />
     </>
   );
 }

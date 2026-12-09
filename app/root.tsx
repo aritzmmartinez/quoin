@@ -9,13 +9,15 @@ import {
   useRouteLoaderData,
 } from "react-router";
 
-import { SearchX, TriangleAlert } from "lucide-react";
 import { Toaster } from "sonner";
 
 import type { Route } from "./+types/root";
 import { buttonClass } from "~/components/ui/Button";
 import { ErrorState } from "~/components/ui/ErrorState";
+import { Icon } from "~/components/ui/icons";
 import { parseBasis } from "~/lib/basis";
+import { isDeviceUnclaimed } from "~/lib/device-claim";
+import { deviceGuard } from "~/lib/device-claim.server";
 import { useCopy } from "~/lib/i18n";
 import { parseLocale } from "~/lib/locale";
 import { isUnsupportedResidence } from "~/lib/residence";
@@ -24,7 +26,10 @@ import { requestGuard } from "~/lib/request-guard.server";
 import { parseTheme, resolveTheme, THEME_SCRIPT } from "~/lib/theme";
 import "./app.css";
 
-export const middleware: Route.MiddlewareFunction[] = [requestGuard];
+export const middleware: Route.MiddlewareFunction[] = [
+  requestGuard,
+  deviceGuard,
+];
 
 export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -35,7 +40,7 @@ export const links: Route.LinksFunction = () => [
   },
   {
     rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap",
+    href: "https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600;700&family=Geist+Mono:wght@200;300;400;500;600;700&display=swap",
   },
 ];
 
@@ -80,24 +85,27 @@ export default function App() {
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const notFound = isRouteErrorResponse(error) && error.status === 404;
+  const unclaimed = isDeviceUnclaimed(error);
   const unsupported = isUnsupportedResidence(error);
   const t = useCopy();
-  const copy = unsupported
-    ? t.unsupportedResidence
-    : notFound
-      ? t.notFound
-      : t.portfolio.error;
+  const copy = unclaimed
+    ? t.deviceUnclaimed
+    : unsupported
+      ? t.unsupportedResidence
+      : notFound
+        ? t.notFound
+        : t.portfolio.error;
 
   return (
     <main>
       <ErrorState
-        icon={notFound ? SearchX : TriangleAlert}
+        icon={notFound ? Icon.notFound : Icon.alert}
         tone={notFound ? "neutral" : "negative"}
         frame="viewport"
         title={copy.title}
         body={copy.body}
       >
-        {unsupported ? null : (
+        {unsupported || unclaimed ? null : (
           <Link to="/" className={buttonClass()}>
             {t.notFound.home}
           </Link>

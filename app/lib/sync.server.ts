@@ -1,10 +1,16 @@
 import { hostname } from "node:os";
 
-import { SqliteSyncStore } from "~/adapters/persistence";
+import {
+  databasePath,
+  installFile,
+  installIdPath,
+  raiseHighWater,
+  SqliteSyncStore,
+} from "~/adapters/persistence";
 import { dayOf } from "~/core/calendar";
 import type { Effect, Exchange, Resolutions } from "~/core/sync";
 
-import { rateSeriesOf } from "./fx-sync";
+import { rateSeriesOf, type RateConflict } from "./fx-sync";
 import { ensureRatesNow } from "./fx-sync.server";
 import { replaceHistory } from "./ingest.server";
 import { DEFAULT_HISTORY_RANGE } from "./prices-backfill";
@@ -22,9 +28,13 @@ export const inDocker = () => process.env.QUOIN_RUNTIME === "docker";
 export const defaultServerName = () => (inDocker() ? "Quoin" : hostname());
 
 export async function exportSync(): Promise<Exchange> {
-  const store = new SqliteSyncStore();
+  const file = databasePath();
+  const store = new SqliteSyncStore(file);
   try {
-    return await exportState(store, new Date(), defaultServerName());
+    const exchange = await exportState(store, new Date(), defaultServerName());
+    const installPath = installIdPath(file);
+    raiseHighWater(installFile(installPath), exchange.exportHlc, installPath);
+    return exchange;
   } finally {
     store.close();
   }
@@ -39,6 +49,10 @@ export async function runEffect(effect: Effect): Promise<EffectOutcome> {
   }
 }
 
+function logRateConflicts(conflicts: readonly RateConflict[] = []): void {
+  for (const c of conflicts) console.error("Rate conflict", c.currency, c.day);
+}
+
 async function attemptEffect(effect: Effect): Promise<EffectOutcome> {
   if (effect.kind === "prices") {
     const outcome = await replaceHistory(
@@ -46,6 +60,7 @@ async function attemptEffect(effect: Effect): Promise<EffectOutcome> {
       effect.symbol,
       DEFAULT_HISTORY_RANGE,
     );
+    if (outcome.ok) logRateConflicts(outcome.rateConflicts);
     return outcome.ok
       ? { effect, ok: true }
       : { effect, ok: false, reason: outcome.reason };
@@ -53,10 +68,9 @@ async function attemptEffect(effect: Effect): Promise<EffectOutcome> {
 
   const { calendarZone } = await loadResidence();
   const since = dayOf(new Date(effect.since), calendarZone);
-  const series = rateSeriesOf(
-    await ensureRatesNow(new Map([[effect.currency, since]])),
-    effect.currency,
-  );
+  const ensured = await ensureRatesNow(new Map([[effect.currency, since]]));
+  logRateConflicts(ensured.conflicts);
+  const series = rateSeriesOf(ensured, effect.currency);
   return series === "published" || series === "base"
     ? { effect, ok: true }
     : {

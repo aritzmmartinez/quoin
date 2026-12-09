@@ -1,4 +1,3 @@
-import { Receipt } from "lucide-react";
 import { useNavigation } from "react-router";
 
 import type { Route } from "./+types/realized";
@@ -9,28 +8,35 @@ import {
 } from "~/adapters/persistence";
 import {
   BasisNotice,
-  Card,
   EmptyState,
   Explainer,
+  Icon,
   RealizedTable,
   RealizedViewTabs,
+  Section,
+  StatTile,
   TaxYearPanel,
   InfoHint,
   signClass,
 } from "~/components";
+import type { Residence } from "~/core/domain";
 import { fiscalYearOf, today } from "~/core/calendar";
 import { computeRealizedGains } from "~/core/projections";
-import { territoryRules } from "~/core/tax";
+import { savingsIncomeByType, territoryRules } from "~/core/tax";
 import {
   buildTaxYearView,
   type Copy,
   copyFromMatches,
   intlTag,
   groupRealizedByYear,
+  pageRealizedYears,
+  parsePage,
+  parsePageSize,
   listTaxYears,
   parseLocale,
   parseRealizedSort,
   parseRealizedView,
+  type RealizedView,
   parseTaxYear,
   realizedTotals,
   taxExclusions,
@@ -50,17 +56,29 @@ export function meta({ matches }: Route.MetaArgs) {
   ];
 }
 
+function RealizedActions({ data }: { data: unknown }) {
+  const loaded = data as
+    { view?: RealizedView; fiscal?: { residence: Residence } } | undefined;
+  if (!loaded?.view || !loaded.fiscal) return null;
+  return (
+    <RealizedViewTabs value={loaded.view} residence={loaded.fiscal.residence} />
+  );
+}
+
 export const handle = {
   title: (t: Copy) => t.realized.title,
   basis: true,
   parent: "/",
+  actions: RealizedActions,
 };
 
 export async function loader({ request }: Route.LoaderArgs) {
   const params = new URL(request.url).searchParams;
   const view = parseRealizedView(params);
   const sort = parseRealizedSort(params);
-  const locale = parseLocale(request.headers.get("Cookie"));
+  const cookie = request.headers.get("Cookie");
+  const locale = parseLocale(cookie);
+  const pageSize = parsePageSize(params, cookie);
   const tag = intlTag(locale);
 
   const [events, instruments, { jurisdiction, residence }] = await Promise.all([
@@ -81,9 +99,15 @@ export async function loader({ request }: Route.LoaderArgs) {
   const taxYears = listTaxYears(events, zone);
   const taxYear = parseTaxYear(params, taxYears, zone, now);
 
+  const allYears = groupRealizedByYear(rows, sort, tag);
+  const paged = pageRealizedYears(allYears, parsePage(params), pageSize);
+
   return {
     view,
-    years: groupRealizedByYear(rows, sort, tag),
+    years: paged.years,
+    page: paged.info,
+    yearCount: allYears.length,
+    pageSize,
     totals: realizedTotals(rows),
     sort,
     real: {
@@ -113,97 +137,123 @@ export async function loader({ request }: Route.LoaderArgs) {
               jurisdiction,
               today(zone, now),
             ),
+      incomeByType:
+        view !== "tax" || taxYear === null
+          ? null
+          : savingsIncomeByType(events, taxYear, zone),
     },
   };
 }
 
 export default function Realized({ loaderData }: Route.ComponentProps) {
-  const { formatSignedMoney } = useFormat();
+  const { formatPercent, formatSignedMoney } = useFormat();
   const t = useCopy();
-  const { view, years, totals, sort, real, fiscal } = loaderData;
+  const { view, years, page, yearCount, pageSize, totals, sort, real, fiscal } =
+    loaderData;
   const navigation = useNavigation();
   const busy = navigation.state === "loading";
 
   if (view === "tax") {
     return (
       <>
-        <header className="mb-4">
-          <RealizedViewTabs value={view} residence={fiscal.residence} />
-        </header>
-        {fiscal.noRate.length > 0 && (
-          <Explainer tone="notice" className="mb-4">
-            {t.common.noRateTax(fiscal.noRate.join(", "))}
-          </Explainer>
-        )}
-        {fiscal.unclassified.length > 0 && (
-          <Explainer tone="notice" className="mb-4">
-            {t.common.unclassifiedTax(
-              fiscal.unclassified.join(", "),
-              territoryRules(fiscal.territory).citations.repurchase,
-            )}
-          </Explainer>
-        )}
+        <div className="flex flex-col gap-3 empty:hidden">
+          {fiscal.noRate.length > 0 && (
+            <Explainer tone="notice">
+              {t.common.noRateTax(fiscal.noRate.join(", "))}
+            </Explainer>
+          )}
+          {fiscal.unclassified.length > 0 && (
+            <Explainer tone="notice">
+              {t.common.unclassifiedTax(
+                fiscal.unclassified.join(", "),
+                territoryRules(fiscal.territory).citations.repurchase,
+              )}
+            </Explainer>
+          )}
+        </div>
         <TaxYearPanel
           years={fiscal.years}
           year={fiscal.year}
           currentYear={fiscal.currentYear}
           territory={fiscal.territory}
           view={fiscal.view}
+          incomeByType={fiscal.incomeByType}
+          pageSize={pageSize}
         />
       </>
     );
   }
 
+  if (totals.count === 0) {
+    return (
+      <EmptyState
+        icon={Icon.realized}
+        title={t.realized.empty.title}
+        body={t.realized.empty.body}
+      />
+    );
+  }
+
   return (
-    <div className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <RealizedViewTabs value={view} residence={fiscal.residence} />
-        <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
-          {totals.count > 0 && (
-            <>
-              <span>
-                <span className="font-mono text-text">{totals.count}</span>{" "}
-                {t.realized.salesNoun(totals.count)}
-              </span>
-              <span
-                className={`font-mono font-medium ${signClass(totals.realizedPnL)}`}
-              >
-                {formatSignedMoney(totals.realizedPnL).text}
-              </span>
-              <span>{t.realized.resultNoun}</span>
-            </>
-          )}
-          <InfoHint
-            name={t.realized.about}
-            label={
-              <>
-                <span>{t.realized.intro}</span>
-                <span className="text-muted">{t.realized.avcoWarning}</span>
-              </>
-            }
-          />
-        </div>
-      </header>
-
+    <>
       <BasisNotice {...real} />
-
-      <Card>
-        {totals.count === 0 ? (
-          <EmptyState
-            icon={Receipt}
-            title={t.realized.empty.title}
-            body={t.realized.empty.body}
-          />
-        ) : (
-          <RealizedTable
-            years={years}
-            totals={totals}
-            sort={sort}
-            busy={busy}
-          />
-        )}
-      </Card>
-    </div>
+      <section className="flex flex-wrap items-end gap-x-16 gap-y-6">
+        <div className="flex flex-col gap-2">
+          <span className="flex items-center gap-1.5 text-[13px] text-muted">
+            {t.realized.resultNoun}
+            <InfoHint
+              size={18}
+              name={t.realized.about}
+              label={
+                <>
+                  <span>{t.realized.intro}</span>
+                  <span className="text-muted">{t.realized.avcoWarning}</span>
+                </>
+              }
+            />
+          </span>
+          <span
+            className={`font-mono text-[44px] font-extralight leading-none tracking-[-0.03em] ${signClass(totals.realizedPnL)}`}
+          >
+            {formatSignedMoney(totals.realizedPnL).text}
+          </span>
+        </div>
+      </section>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] gap-x-10 gap-y-8">
+        <StatTile
+          tone="raised"
+          label={t.realized.stats.gains}
+          value={formatSignedMoney(totals.gains).text}
+          valueClass={signClass(totals.gains)}
+        />
+        <StatTile
+          tone="raised"
+          label={t.realized.stats.losses}
+          value={formatSignedMoney(totals.losses).text}
+          valueClass={signClass(totals.losses)}
+        />
+        <StatTile
+          tone="raised"
+          label={t.realized.stats.count}
+          value={String(totals.count)}
+        />
+        <StatTile
+          tone="raised"
+          label={t.realized.stats.winners}
+          value={formatPercent(String(totals.winners / totals.count), 0)}
+        />
+      </div>
+      <Section label={t.realized.title}>
+        <RealizedTable
+          years={years}
+          page={page}
+          yearCount={yearCount}
+          totals={totals}
+          sort={sort}
+          busy={busy}
+        />
+      </Section>
+    </>
   );
 }
 

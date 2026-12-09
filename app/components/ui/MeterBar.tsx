@@ -2,12 +2,13 @@ export interface MeterSegment {
   width: number;
   color: string;
   opacity?: number;
+  hatched?: boolean;
 }
 
 export function MeterBar({
   segments,
   marker = null,
-  className = "h-4",
+  className = "h-2",
   label,
 }: {
   segments: readonly MeterSegment[];
@@ -19,7 +20,7 @@ export function MeterBar({
 
   return (
     <div
-      className={`relative overflow-hidden rounded bg-surface-2 ${className}`}
+      className={`relative overflow-hidden rounded-full bg-border-subtle ${className}`}
       role={label ? "img" : undefined}
       aria-label={label}
     >
@@ -29,11 +30,11 @@ export function MeterBar({
         return (
           <span
             key={index}
-            className="absolute inset-y-0"
+            className={`absolute inset-y-0 ${segment.hatched ? "hatch" : ""}`}
             style={{
               left: `${left}%`,
               width: `${segment.width}%`,
-              background: segment.color,
+              backgroundColor: segment.color,
               opacity: segment.opacity,
             }}
           />
@@ -43,7 +44,7 @@ export function MeterBar({
       {marker !== null && (
         <span
           aria-hidden
-          className="absolute inset-y-0 w-px bg-muted"
+          className="absolute inset-y-0 w-0 border-l border-dashed border-muted"
           style={{ left: `${marker}%`, opacity: 0.6 }}
         />
       )}

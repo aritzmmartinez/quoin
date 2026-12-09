@@ -68,6 +68,7 @@ export interface PriceFillResult {
   noRateSeries: number;
   unavailable: string[];
   ratesUnavailable: string[];
+  rateConflicts: RateConflict[];
 }
 
 const UNPRICED_REASONS = ["reward-unpriced", "swap-unpriced"] as const;
@@ -127,6 +128,7 @@ export function mergeRetry(
       ...first,
       imported: first.imported + retry.imported,
       completed: first.completed + retry.completed,
+      corrected: first.corrected + retry.corrected,
       discarded,
       discardedDetails,
     },

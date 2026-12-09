@@ -503,8 +503,30 @@ describe("buildTaxYearView", () => {
       },
     ]);
     expect(view.integratedSum).toBe("-300.00");
-    expect(view.computableNet).toBe("-250");
+    expect(view.computableNet).toBe("-265"); // +35 on a cost of 750 × 1.020, then the -300 as it was computed
     expect(view.pending).toEqual([]);
+  });
+
+  it("shows each sale's cost before and after the coefficients, and the year's table", () => {
+    const events = [
+      trade("BUY", "X", "10", "750", { ts: "2025-07-01" }),
+      trade("SELL", "X", "10", "800", { ts: "2026-06-01" }),
+    ];
+    const at = (year: number) =>
+      buildTaxYearView(
+        events,
+        instruments,
+        year,
+        BIZKAIA,
+        today(MADRID, new Date()),
+      );
+
+    const sale = at(2026).sales[0]!;
+    expect(sale.historicalCostBasis).toBe("750");
+    expect(sale.costBasis).toBe("765");
+    expect(sale.lots.map((l) => l.coefficient)).toEqual(["1.020"]);
+    expect(at(2026).costUpdate?.source).toMatch(/^DF 115\/2025 de Bizkaia/);
+    expect(at(2027).costUpdate).toEqual({ saleYear: 2027, source: null });
   });
 
   it("keeps crypto sold before 2025 outside the rule, from Instrument.type, with a notice", () => {
@@ -936,7 +958,12 @@ describe("a repurchase window still open", () => {
 });
 
 describe("the dividend exemption", () => {
-  function cash(instrumentId: string, ts: string, grossAmount: string, taxWithheld = "0") {
+  function cash(
+    instrumentId: string,
+    ts: string,
+    grossAmount: string,
+    taxWithheld = "0",
+  ) {
     const income: DividendEvent = {
       id: `evt-${seq++}`,
       ts: new Date(ts),
@@ -972,7 +999,9 @@ describe("the dividend exemption", () => {
     );
     expect(v.savingsIncome.gross).toBe("2050.00");
     expect(v.savingsIncome.exempt).toBe("1500.00");
-    expect(v.savingsIncome.exemptSource).toBe("Art. 9.24 NF 13/2013 de Bizkaia");
+    expect(v.savingsIncome.exemptSource).toBe(
+      "Art. 9.24 NF 13/2013 de Bizkaia",
+    );
     expect(v.savingsIncome.finalNet).toBe("550");
     expect(v.savingsBase).toBe("550");
     expect(v.withholdings.total).toBe("380.00");
@@ -1060,7 +1089,11 @@ describe("Trade Republic saveback", () => {
       finalNet: "10",
     });
     expect(v.withholdings.total).toBe("1.90");
-    expect(v.inKindIncome).toEqual({ count: 1, gross: "4.00", withheld: "0.00" });
+    expect(v.inKindIncome).toEqual({
+      count: 1,
+      gross: "4.00",
+      withheld: "0.00",
+    });
   });
 });
 
@@ -1088,6 +1121,8 @@ describe("the notice of interest without withholding", () => {
   });
 
   it("is not raised by interest from another source at 0, which is legitimate", () => {
-    expect(notice([interest("KRAKEN_CSV", "0"), interest("TEST", "0")])).toBe(false);
+    expect(notice([interest("KRAKEN_CSV", "0"), interest("TEST", "0")])).toBe(
+      false,
+    );
   });
 });

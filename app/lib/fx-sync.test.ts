@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { planFxWrite, rateBookFrom } from "~/core/fx";
+import { EcbHold, planFxWrite, rateBookFrom, syncStart } from "~/core/fx";
 
 import { es } from "./i18n";
 import {
@@ -19,7 +19,7 @@ import {
   fxSyncToast,
   rateSeriesOf,
   syncFxRates,
-  syncStart,
+  uniqueConflicts,
   type FxSyncCounts,
   type FxSyncDeps,
 } from "./fx-sync";
@@ -156,7 +156,7 @@ describe("syncFxRates", () => {
     const { provider, calls } = fakeProvider(() => published);
     const firstUse = new Map([["USD", "2026-04-02"]]);
 
-    await syncFxRates({
+    const morning = await syncFxRates({
       zone: MADRID,
       repository,
       provider,
@@ -165,8 +165,11 @@ describe("syncFxRates", () => {
       now: new Date("2026-04-07T08:00:00Z"),
     });
 
-    expect(rows.map((r) => r.day)).toEqual(["2026-04-02"]);
-    expect(checked).toEqual(["ECB:EUR:USD"]);
+    expect(morning.outcomes).toEqual([
+      { quote: "USD", status: "current", lastDay: "2026-04-02" },
+    ]);
+    expect(calls).toEqual([]);
+    expect(checked).toEqual([]);
 
     published = [...published, rate("USD", "2026-04-07", "1.2007")];
     const later = await syncFxRates({
@@ -178,7 +181,7 @@ describe("syncFxRates", () => {
       now: new Date("2026-04-07T15:30:00Z"),
     });
 
-    expect(calls.map((c) => c.from)).toEqual(["2026-04-02", "2026-04-02"]);
+    expect(calls.map((c) => c.from)).toEqual(["2026-04-02"]);
     expect(rows.map((r) => r.day)).toEqual(["2026-04-02", "2026-04-07"]);
     expect(later.outcomes[0]).toMatchObject({
       status: "written",
@@ -186,6 +189,85 @@ describe("syncFxRates", () => {
       unchanged: 1,
       lastDay: "2026-04-07",
     });
+  });
+
+  it("asks nothing for a series that already holds the newest day the ECB has published", async () => {
+    const { repository, checked } = fakeRepository([
+      rate("USD", "2026-04-02", "1.2002"),
+      rate("USD", "2026-04-07", "1.2007"),
+    ]);
+    const { provider, calls } = fakeProvider(() => []);
+
+    const result = await syncFxRates({
+      zone: MADRID,
+      repository,
+      provider,
+      currencies: ["USD"],
+      firstUse: new Map([["USD", "2026-04-09"]]),
+      now: new Date("2026-04-07T18:00:00Z"),
+    });
+
+    expect(calls).toEqual([]);
+    expect(checked).toEqual([]);
+    expect(result.outcomes).toEqual([
+      { quote: "USD", status: "current", lastDay: "2026-04-07" },
+    ]);
+  });
+
+  it("holds a currency whose answer lacked the expected day, then asks again once the hold is over", async () => {
+    const { repository } = fakeRepository([
+      rate("USD", "2026-04-02", "1.2002"),
+    ]);
+    const { provider, calls } = fakeProvider(() => [
+      rate("USD", "2026-04-02", "1.2002"),
+    ]);
+    const hold = new EcbHold();
+    const sync = (now: string) =>
+      syncFxRates({
+        zone: MADRID,
+        repository,
+        provider,
+        currencies: ["USD"],
+        firstUse: new Map([["USD", "2026-04-02"]]),
+        now: new Date(now),
+        hold,
+      });
+
+    await sync("2026-04-07T15:00:00Z");
+    const held = await sync("2026-04-07T15:14:00Z");
+    await sync("2026-04-07T15:15:00Z");
+
+    expect(held.outcomes).toEqual([
+      { quote: "USD", status: "held", lastDay: "2026-04-02" },
+    ]);
+    expect(calls.map((c) => c.from)).toEqual(["2026-04-02", "2026-04-02"]);
+  });
+
+  it("does not hold a currency the ECB could not be asked for", async () => {
+    const { repository } = fakeRepository();
+    let attempts = 0;
+    const provider: FxRateProvider = {
+      source: "ECB",
+      base: "EUR",
+      async getRates(quote) {
+        attempts += 1;
+        throw new FxRatesUnavailableError(quote, 503);
+      },
+    };
+    const hold = new EcbHold();
+    for (const now of ["2026-04-07T18:00:00Z", "2026-04-07T18:01:00Z"]) {
+      await syncFxRates({
+        zone: MADRID,
+        repository,
+        provider,
+        currencies: ["USD"],
+        firstUse: new Map([["USD", "2026-04-02"]]),
+        now: new Date(now),
+        hold,
+      });
+    }
+
+    expect(attempts).toBe(2);
   });
 
   it("goes back for an older purchase imported after the series was stored", async () => {
@@ -355,6 +437,25 @@ describe("firstUseByCurrency", () => {
         MADRID,
       ),
     ).toEqual(new Map());
+  });
+});
+
+describe("uniqueConflicts", () => {
+  it("keeps one conflict per currency and day, in the order first seen", () => {
+    const usd = {
+      currency: "USD",
+      day: "2026-04-02",
+      stored: "1.2002",
+      incoming: "1.2003",
+    };
+    const gbp = {
+      currency: "GBP",
+      day: "2026-04-02",
+      stored: "0.85",
+      incoming: "0.86",
+    };
+    expect(uniqueConflicts([[usd], [], [usd, gbp]])).toEqual([usd, gbp]);
+    expect(uniqueConflicts([])).toEqual([]);
   });
 });
 

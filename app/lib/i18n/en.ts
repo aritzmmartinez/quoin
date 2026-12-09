@@ -11,6 +11,8 @@ import type {
   Thesis,
 } from "~/core/domain";
 import type { RepurchaseAssetClass, Territory } from "~/core/tax";
+import type { GlossaryEntry, GlossaryPlace, GlossaryTopic } from "../glossary";
+import type { PendingKind } from "../instrument-filters";
 
 import type { ExcludedNotice } from "./es";
 import type { Copy } from "./types";
@@ -57,6 +59,7 @@ const DISCARD_REASON_HELP: Record<DiscardReason, string | null> = {
 
 const ROW_ERROR_LABELS: Record<RowErrorReason, string> = {
   "invalid-date": "Invalid date",
+  "duplicate-id": "Same transaction id as another row, with different content",
   "invalid-number": "Invalid number",
   "missing-instrument": "No instrument identifier",
   "wrong-field-count": "Number of fields differs from the header",
@@ -115,6 +118,8 @@ const EXPOSURE_KIND_LABELS: Record<ExposureKind, string> = {
 export const en: Copy = {
   common: {
     close: "Close",
+    cancel: "Cancel",
+    save: "Save",
     marketDataUnavailable: "The price source could not be reached. Try again.",
     halted: (cause: string): string =>
       `Stopped before finishing: ${cause.replace(/\.+$/, "")}. This is not a problem with one instrument, so the others were not tried.`,
@@ -131,6 +136,10 @@ export const en: Copy = {
     title: "Page not found",
     body: "That address does not match any Quoin screen.",
     home: "Go to the summary",
+  },
+  deviceUnclaimed: {
+    title: "Quoin cannot start",
+    body: "It could not check this database's sync identity, so nothing has been written. The reason is in the server log: fix it and reload.",
   },
   unsupportedResidence: {
     title: "Update Quoin",
@@ -157,14 +166,20 @@ export const en: Copy = {
       "Sunday",
     ],
   },
+  steps: {
+    label: "Steps",
+    done: " (done)",
+    current: " (current step)",
+    goTo: (label: string): string => `Back to “${label}”`,
+  },
   nav: {
     brand: "Quoin",
+    home: "Quoin, go to the overview",
     overview: "Summary",
     portfolio: "Portfolio",
     allocation: "Allocation",
     movements: "Movements",
     instruments: "Instruments",
-    soon: "Soon",
     version: (v: string): string => `v${v}`,
     groups: {
       portfolio: "Portfolio",
@@ -182,6 +197,7 @@ export const en: Copy = {
   },
   settings: {
     title: SETTINGS,
+    subtitle: (version: string): string => `Quoin v${version} · AGPL-3.0`,
     soon: "Coming soon",
     appearance: {
       title: "Appearance",
@@ -203,16 +219,13 @@ export const en: Copy = {
       residence: {
         label: "Tax residence",
         options: {
-          bizkaia: { label: "Bizkaia", desc: "Foral regime, NF 13/2013" },
-          comun: {
-            label: "Common regime",
-            desc: "Mainland, Balearic Islands, Ceuta and Melilla",
-          },
-          canarias: {
-            label: "Canary Islands",
-            desc: "Common regime, Canary time",
-          },
-        } satisfies Record<Residence, { label: string; desc: string }>,
+          bizkaia: "Foral regime, NF 13/2013",
+          gipuzkoa: "Foral regime, NF 3/2014",
+          alava: "Foral regime, NF 33/2013",
+          navarra: "Foral regime, DFLeg 4/2008",
+          comun: "Mainland, Balearic Islands, Ceuta and Melilla",
+          canarias: "Canary Islands, Canary time",
+        } satisfies Record<Residence, string>,
         help: "Changes the savings scale, the repurchase rule, the offsetting between pools and the dividend exemption, and also the day and year each operation falls in and the time shown. What is already stored is not recalculated: the days plans take effect, the day of each price and the exchange rates already applied stay as they were.",
         ceutaMelilla:
           "The deduction for income obtained in Ceuta and Melilla is not calculated.",
@@ -226,6 +239,11 @@ export const en: Copy = {
         hint: "A position above this is marked as concentrated",
         decrease: "Lower the threshold",
         increase: "Raise the threshold",
+        above: (threshold: string): string =>
+          `At ${threshold}, these are flagged`,
+        loading: "Working out the look-through exposure…",
+        noneAbove: (threshold: string): string =>
+          `At ${threshold}, no position is flagged.`,
       },
       benchmark: {
         label: "Benchmark index",
@@ -297,7 +315,21 @@ export const en: Copy = {
       },
       pair: {
         start: "Pair a phone",
-        scan: "Scan this code from Quoin on the phone.",
+        scan: "The phone syncs with this computer over the local network, encrypted and without going through the internet.",
+        steps: [
+          {
+            title: "Open Quoin on the phone",
+            body: "Settings → Sync → Pair with your PC.",
+          },
+          {
+            title: "Scan this code",
+            body: "The phone and this computer have to be on the same network.",
+          },
+          {
+            title: "Compare the code",
+            body: "If it is the same on both, pair. If not, reject.",
+          },
+        ],
         expiresIn: (time: string): string => `Expires in ${time}`,
         qrLabel: "QR code to pair a phone",
         confirmTitle: (name: string): string => `Pair “${name}”?`,
@@ -318,12 +350,11 @@ export const en: Copy = {
         empty: "No phones paired.",
         pairedAt: (when: string): string => `Paired ${when}`,
         lastSync: (when: string, address: string): string =>
-          `Last sync: ${when}, from ${address}`,
+          `Synced ${when}, from ${address}`,
         neverSynced: "Not synced yet",
         revoke: "Revoke",
         confirmRevoke: (name: string): string =>
           `“${name}” will no longer be able to sync. Using it again will need a new pairing.`,
-        revoked: (when: string): string => `Revoked ${when}`,
       },
       counts: {
         none: "No changes",
@@ -337,6 +368,8 @@ export const en: Copy = {
         identities: (n: number): string =>
           n === 1 ? "1 identity" : `${n} identities`,
         settings: "the residence",
+        replaced: (n: number): string =>
+          n === 1 ? "1 operation replaced" : `${n} operations replaced`,
         setAside: (n: number): string =>
           n === 1 ? "1 transaction set aside" : `${n} transactions set aside`,
       },
@@ -349,6 +382,21 @@ export const en: Copy = {
     },
   },
   fx: {
+    rateConflict: {
+      title: (currencies: readonly string[]): string => {
+        const list = currencies.join(", ");
+        return currencies.length === 1
+          ? `The ECB now publishes another rate for days already stored for ${list}, so the ${list} rate series was not updated. Refreshing the rates will not help while the two differ.`
+          : `The ECB now publishes another rate for days already stored for ${list}, so the rate series of ${list} were not updated. Refreshing the rates will not help while the two differ.`;
+      },
+      line: (
+        currency: string,
+        day: string,
+        stored: string,
+        incoming: string,
+      ): string =>
+        `${currency}, ${day}: stored ${stored}, the ECB gives ${incoming}`,
+    },
     unrated: (
       names: readonly string[],
       currencies: readonly string[],
@@ -388,33 +436,69 @@ export const en: Copy = {
   glossary: {
     open: "Glossary of terms",
     title: "Glossary",
+    search: "Search a term",
+    noResults: "No term matches the search.",
+    topics: {
+      all: "All",
+      returns: "Returns",
+      costs: "Costs",
+      portfolio: "Portfolio",
+      tax: "Tax",
+    } satisfies Record<GlossaryTopic | "all", string>,
+    where: "Where you see it",
+    places: {
+      summary: "Summary",
+      portfolio: "Portfolio",
+      realized: "Realized",
+      tax: "Realized · Tax",
+      allocation: "Allocation",
+      rebalance: "Allocation · Rebalancing",
+      currency: "Allocation · Currency",
+      overlap: "Allocation · Overlap",
+      target: "Target",
+      instruments: "Instruments",
+      instrument: "Each instrument's page",
+      opportunityCost: "Opportunity cost",
+      ter: "TER cost",
+      settings: "Settings",
+    } satisfies Record<GlossaryPlace, string>,
     terms: [
       {
         term: "Unrealised and realised result",
+        topic: "returns",
+        where: ["portfolio", "realized"],
         short: "What your investments have made, in euros.",
         detail:
           "The unrealised result is what you would make if you sold today what you still hold: current value minus what it cost you. The realised one covers what you already sold, and is closed. They are shown apart because they answer different questions: «how is what I hold doing» and «how much have I actually made». That cost includes fees, because the acquisition cost includes them for tax purposes and leaving them out would flatter the return.",
       },
       {
         term: "TER",
+        topic: "costs",
+        where: ["ter", "instruments", "instrument"],
         short: "What managing your funds costs you a year, as a percentage.",
         detail:
-          "A 0.20% TER on €10,000 is €20 a year, taken straight out of the fund's value. It never shows up as a charge on your statement, because the price the fund quotes is already net of that cost. It is the main reason two funds tracking the same index can return slightly different amounts.",
+          "A 0.20% TER on €10,000 is €20 a year, taken straight out of the fund's value. It never shows up as a charge on your statement, because the price the fund quotes is already net of that cost. It is the main reason two funds tracking the same index can return slightly different amounts. You enter it on Instruments, because no statement carries it. An instrument with no TER stays out of the weighted average and counts as 0% in the accumulated cost, which is why that figure is a floor, not an estimate.",
       },
       {
         term: "TWR",
+        topic: "returns",
+        where: ["summary", "instrument"],
         short: "Measures how the assets did, without fees.",
         detail:
-          "It is a pure price mark: how your portfolio would have behaved if you had invested everything at once at the start, regardless of when each euro went in or what each trade cost you. That is why it diverges from MWR, which does account for both.",
+          "It is a pure price mark: how your portfolio would have behaved if you had invested everything at once at the start, regardless of when each euro went in or what each trade cost you. That is why it diverges from MWR, which does account for both. Quoin computes it from the first included trade to today, whatever range the chart shows: over a year or more it is shown annualised, with what it amounts to over the whole period beside it. Under a year, it shows the return for the period, because annualising a few months would stretch one streak over a whole year. Open positions with no price are left out with all their trades, but closed ones still count.",
       },
       {
         term: "MWR / IRR",
+        topic: "returns",
+        where: ["summary", "instrument", "opportunityCost"],
         short: "Measures how your money did, not the asset.",
         detail:
-          "It weights each contribution by how long it has been invested. If you put in €1,000 three years ago and another €1,000 last month, a rise two years ago weighs heavily in TWR, because the asset had been rising for a while, but barely at all in your MWR, because most of your money has only just arrived. Contributing bit by bit makes them diverge on purpose. It is not an error — they are different questions.",
+          "It weights each contribution by how long it has been invested. If you put in €1,000 three years ago and another €1,000 last month, a rise two years ago weighs heavily in TWR, because the asset had been rising for a while, but barely at all in your MWR, because most of your money has only just arrived. Contributing bit by bit makes them diverge on purpose. It is not an error — they are different questions. It covers the same period and trades as TWR, always in nominal euros, even when the rest of the screen is in today's purchasing power: its flows are the euros that left the bank.",
       },
       {
         term: "AVCO",
+        topic: "portfolio",
+        where: ["portfolio", "instrument"],
         short:
           "Weighted average cost: your average purchase price, recomputed every time you buy more.",
         detail:
@@ -422,36 +506,48 @@ export const en: Copy = {
       },
       {
         term: "FIFO",
+        topic: "tax",
+        where: ["tax"],
         short: "«First in, first out», the mandatory tax basis.",
         detail:
           "Unlike AVCO, FIFO matches each sale against the oldest purchases rather than an average price. With the same example, 10 at €100 and 10 at €120, if you sell 10, FIFO says you sold the first ones, at €100, where AVCO would have used €110. That is why the result of a sale can differ between your normal view and the Tax tab. Both are legitimate bases for different questions.",
       },
       {
         term: "Look-through exposure",
+        topic: "portfolio",
+        where: ["allocation"],
         short: "Seeing what is really inside your funds, not just their names.",
         detail:
           "«Holding a global index fund» does not say much on its own. What matters is which companies it contains and at what weight. Looking through, Quoin breaks each fund down into its real constituents and adds them to your direct positions, so you see your true exposure to each company and not just to the wrapper.",
       },
       {
         term: "Overlap",
+        topic: "portfolio",
+        where: ["overlap"],
         short: "How much the same companies repeat across two of your funds.",
         detail:
           "Two funds with different names can share a large part of their constituents. A world fund and an emerging-markets one, for instance, both hold TSMC or Samsung. If the overlap is high, holding two funds gives you less real diversification than it looks.",
       },
       {
         term: "Concentration threshold",
+        topic: "portfolio",
+        where: ["allocation", "settings"],
         short: "The percentage above which a position counts as too large.",
         detail:
           "There is no universal number, but 10% to 15% is a common alarm reference for a single position. Quoin marks in red whatever exceeds the threshold you set, so you decide whether it is a risk taken deliberately or something to correct.",
       },
       {
         term: "Rebalancing and drift",
+        topic: "portfolio",
+        where: ["rebalance", "target"],
         short: "How far your portfolio has drifted from the split you planned.",
         detail:
           "If your plan was 70% equities and 30% gold, and the rises have left it at 80 and 20, that difference is the drift. Rebalancing corrects it, and Quoin does so without selling: it directs your next contribution towards whatever has fallen behind, so as not to trigger unnecessary tax.",
       },
       {
         term: "Opportunity cost",
+        topic: "costs",
+        where: ["opportunityCost", "summary"],
         short:
           "What would have happened if you had always bought the index instead of your assets.",
         detail:
@@ -459,18 +555,49 @@ export const en: Copy = {
       },
       {
         term: "Hedged currency",
+        topic: "portfolio",
+        where: ["currency", "instruments"],
         short: "A fund that neutralises the effect of the exchange rate.",
         detail:
           "An unhedged dollar gold fund depends on gold and on the dollar-euro rate alike. A currency-hedged one cancels that second effect with derivatives, so your result tracks the underlying asset closely, at the price of an extra cost usually already inside its TER.",
       },
       {
         term: "Nominal versus real",
+        topic: "returns",
+        where: ["summary", "realized"],
         short:
           "Nominal is your euros as they are. Real is adjusted for inflation.",
         detail:
           "€1,000 made today is not worth what it was three years ago, because prices have risen in between. Real mode discounts each contribution by the CPI of its own month, so the return reflects actual purchasing power and not just the figure on screen.",
       },
-    ],
+      {
+        term: "Savings base",
+        short:
+          "The part of income tax where what you gain by selling and what your savings yield are taxed.",
+        detail:
+          "Gains and losses on sales and income from movable capital (interest, dividends and the saveback) are taxed in the savings base, on a scale of their own and apart from your salary. Each kind of income has its pool, and what one pool loses can offset the other only within your territory's limits; what is not offset carries forward to the following years. The scale, the limits and the periods depend on where you live: the tax view in Realized applies them and cites the rule for each.",
+        topic: "tax",
+        where: ["tax", "summary"],
+      },
+      {
+        term: "Repurchase rule",
+        short:
+          "If you buy back what you sold at a loss shortly before or after the sale, that loss is deferred.",
+        detail:
+          "Selling at a loss and buying the same security, or a homogeneous one, within a period around the sale keeps that loss from being offset yet. It is not lost: it is deferred in proportion to what was bought back and stays on the units that acted as the repurchase, until they are sold with no new repurchase. The period and which assets it reaches depend on your territory and the kind of asset; the tax view in Realized applies the rule sale by sale and shows what is still pending.",
+        topic: "tax",
+        where: ["tax"],
+      },
+      {
+        term: "Updating coefficient",
+        short:
+          "In Bizkaia, Gipuzkoa and Álava, the cost of what you sell is updated for the year you bought it.",
+        detail:
+          "Every year each Diputación approves a table that multiplies the acquisition cost (price plus purchase costs) by a coefficient for the year of purchase. What was bought years ago costs, for tax, somewhat more than you paid, and the gain shrinks; if the sale is at a loss, the loss grows. The tax view in Realized shows, for each sale, the cost before and after the update and each lot's coefficient. If Quoin has no table for the year of the sale, the cost is not updated and it says so. Navarre and the common regime have no coefficients. It has nothing to do with the nominal and real switch.",
+        topic: "tax",
+        where: ["tax"],
+      },
+    ] satisfies GlossaryEntry[],
   },
   periodReturn: {
     annual: (cumulative: string, since: string): string =>
@@ -490,6 +617,8 @@ export const en: Copy = {
   },
   chart: {
     loading: "Loading chart",
+    max: (value: string): string => `high ${value}`,
+    min: (value: string): string => `low ${value}`,
   },
   basis: {
     label: "Calculation basis",
@@ -505,7 +634,7 @@ export const en: Copy = {
       "Each contribution is adjusted by the CPI of its own month, not the total in one go.",
     lag: "Market value is today's: this month's CPI is not published yet, so the reference runs a few weeks behind.",
     maybeBehind:
-      "The last stored CPI is several weeks old. INE may have published a month you do not have yet; the app cannot know without asking again.",
+      "The last stored CPI is several weeks old. INE may have published a month you do not have yet, and the app cannot know without asking again.",
     noIndex:
       "There is no CPI data stored, so nothing can be adjusted for inflation.",
     gaps: (periods: string): string =>
@@ -524,6 +653,7 @@ export const en: Copy = {
     },
   },
   pagination: {
+    size: "Rows per page",
     label: "Pagination",
     previous: "Previous page",
     next: "Next page",
@@ -533,6 +663,12 @@ export const en: Copy = {
   },
   summary: {
     title: "Summary",
+    status: {
+      phoneSynced: (when: string): string => `Synced with the phone ${when}`,
+      pricesCurrent: "Prices up to date",
+      pricesOf: (day: string): string => `Prices of ${day}`,
+    },
+    moreViews: "More overview views",
     hero: {
       label: "Total portfolio value",
       rangeLabel: (range: string): string => `in ${range}`,
@@ -553,45 +689,30 @@ export const en: Copy = {
     },
     stats: {
       cost: {
-        label: "Cost of what you hold",
-        sub: "Every open position, priced or not",
-      },
-      unrealized: {
-        label: "Unrealised result",
-        sub: "Value minus the cost of what is priced",
-        subUnpriced: (count: number, cost: string): string =>
-          `Value minus the cost of what is priced. ${count} unpriced (${cost} cost)`,
-      },
-      invested: {
-        label: "Total contributed",
-        sub: "What you put in, including what was sold; rewards excluded",
-        subReal: (period: string): string =>
-          `What you put in, in ${period} euros, including what was sold; rewards excluded`,
-      },
-      realized: {
-        label: "Realised result (average cost)",
-        sub: "All years. The tax result (FIFO) is under Realized",
-        subReal: (period: string): string =>
-          `All years, restated in ${period} euros. The tax result (FIFO) is under Realized`,
-      },
-      positions: { label: "Positions", sub: "Open and priced" },
-      opportunity: {
-        label: "Against the index",
-        sub: (symbol: string): string => `Against ${symbol}`,
-      },
-      ter: {
-        label: "Weighted TER",
-        sub: (annual: string): string => `${annual} a year in management`,
+        label: "Cost",
+        sub: "Cost of what you hold: every open position, priced or not, fees included.",
       },
     },
     returns: {
       twr: "TWR",
       mwr: "MWR / IRR",
+      twrAnnual: "Annual TWR",
+      mwrAnnual: "Annual MWR / IRR",
       coverage: (priced: number, open: number): string =>
         `Over ${priced} of ${open} open positions`,
-      note: "TWR measures how the assets did; IRR (MWR), how your money did, given when and how much you contributed. Contributing bit by bit makes them diverge on purpose: an old rise weighs fully in TWR and barely at all in IRR, because little capital was invested then. Both run from the first included trade to today, whatever range the chart shows. Over a year or more they are shown annualised, with what they amount to over the whole period beside them; under a year, the return for the period is shown instead, because annualising a few months would stretch one streak over a whole year. Open positions with no price are left out with all their trades; closed ones still count.",
-      nominal:
-        "Both are always computed in nominal euros, even when the rest of the screen is in today's purchasing power.",
+      nominal: "In nominal euros.",
+    },
+    realizedPill: "Realised and tax",
+    realizedCard: {
+      title: (year: number): string => `Realised ${year}`,
+      base: "Savings base",
+      gains: "Gains and losses",
+      income: "Savings income",
+      split: "Split of the base between gains and income",
+      quota: "Estimated tax",
+      noScale: (year: number): string => `No scale for ${year}`,
+      empty: (year: number): string => `No sales or savings income in ${year}.`,
+      detail: "See tax detail",
     },
     allocation: {
       title: "Allocation",
@@ -600,11 +721,16 @@ export const en: Copy = {
     },
     top: {
       title: "Largest positions",
+      count: (n: number): string => (n === 1 ? "1 position" : `${n} positions`),
       link: "View portfolio",
       empty: "No priced positions.",
     },
   },
   allocation: {
+    byType: {
+      title: "By type",
+      hint: "What each class of instrument weighs by market value, without looking inside the funds. What has no price is left out.",
+    },
     views: {
       label: "View",
       exposure: "Exposure",
@@ -613,9 +739,13 @@ export const en: Copy = {
       overlap: "Overlap",
     },
     intro:
-      "Your direct positions plus what you carry inside your ETFs, looking through to what each fund holds. The solid part of the bar is what you bought yourself. The muted part travels inside a fund.",
+      "Your direct positions plus what you carry inside your ETFs, looking through to what each fund holds.",
     title: "Look-through exposure by value",
-    thresholdMark: "┊ threshold",
+    legend: {
+      direct: "Direct position",
+      via: "Via ETFs",
+      threshold: (pct: string): string => `Threshold ${pct}`,
+    },
     thresholdEdit: "Change the threshold in Settings",
     stats: {
       total: "Total resolved",
@@ -638,6 +768,12 @@ export const en: Copy = {
     direct: "direct position",
     insideFund: (weight: string): string => `${weight} of the fund`,
     empty: "No exposure to show. Import trades and sync prices.",
+    coverage: {
+      title: "Breakdown coverage",
+      resolved: "resolved",
+      unresolved: "not broken down",
+      share: (pct: string): string => `${pct} of the portfolio broken down`,
+    },
     reading: {
       title: "Reading",
       lead: "Your largest concentration is ",
@@ -681,7 +817,7 @@ export const en: Copy = {
     title: "Overlap between funds",
     intro:
       "How much of two funds is the same company: for every security both hold, the smaller of their two weights, summed. Two funds with very different names can be buying you the same thing.",
-    note: "The weight is each company's weight inside its own fund, not inside your portfolio: overlap is a property of the two funds against each other, not of how much you hold in either.",
+    note: "The weight is each company's weight inside its own fund, not inside your portfolio.",
     modes: {
       label: "View mode",
       list: "List",
@@ -697,24 +833,25 @@ export const en: Copy = {
     shared: (count: number): string =>
       count === 1 ? "1 company in common" : `${count} companies in common`,
     none: "No company in common: real diversification between these two.",
-    top: "Largest contributor",
-    contributorPair: (a: string, b: string): string => `${a} · ${b}`,
-    matrixHeader: "Each cell is the overlap of the row with the column.",
-    matrixLegend:
-      "Columns are numbered in the same order as the rows. The diagonal is omitted: a fund against itself is always 100%.",
+    summary: (shared: string, top: string, weight: string): string =>
+      `${shared} · Largest contributor: ${top} · ${weight}`,
   },
   rebalance: {
     title: "Rebalancing by contribution",
     intro:
-      "Where to put the next contribution to get closer to the target without selling anything. Selling realises a gain and is taxed, contributing is not, so the split only moves new money towards whatever is below its weight.",
+      "Where to put the next contribution to get closer to the target without selling anything. Selling is taxed, contributing is not.",
     amount: "Next contribution",
-    amountPlaceholder: "500",
-    threshold: "Drift threshold (%)",
-    submit: "Calculate",
+    threshold: "Drift threshold",
     noTarget:
       "There is no target in force yet. Define your savings plan in Target and come back here.",
-    prompt:
-      "Enter how much you are going to contribute to see the suggested split.",
+    goToTarget: "Go to Target",
+    split: "Suggested split",
+    points: (value: string): string => `${value} pts`,
+    totalDrift: {
+      title: "Total drift",
+      now: "points now",
+      after: "after this contribution",
+    },
     hypothesis:
       "It is a suggestion, not an order: nothing is stored and no purchase is made.",
     columns: {
@@ -724,26 +861,24 @@ export const en: Copy = {
       drift: "Drift",
     },
     targetSuffix: (weight: string): string => `${weight} target`,
-    driftArrow: (before: string, after: string): string =>
-      `${before} → ${after}`,
     total: "Total allocated",
     overThreshold: (drift: string, threshold: string): string =>
       `Your portfolio has accumulated ${drift} of drift, above your ${threshold} threshold.`,
     underThreshold: (drift: string, threshold: string): string =>
       `Your portfolio has accumulated ${drift} of drift, within your ${threshold} threshold.`,
     driftHint:
-      "Drift is how far each line sits from its target weight, and the total is the sum of all of them. The threshold is informative: the split always fills whatever is below.",
-    worsening: "Drifts further from target even while receiving a contribution",
+      "Percentage points between each line's current weight and its target: negative is below, positive above. The total adds up every distance. The threshold is informative: the split always fills whatever is below.",
+    worsening: "Moves away from target",
     worseningHint:
       "This line receives a contribution and still drifts further from its target, because another position in the plan is overweight and is not being sold: the extra room it takes up cannot be filled with new money, only diluted. Larger contributions correct it, and selling it would be taxed.",
     unpriced: (names: string): string =>
       `No usable price, so these are left out of the split: ${names}. A missing price is not a value of zero. Give them a symbol in Instruments or, if they have one, press “Refresh prices” in Portfolio before trusting the split.`,
     offPlan: (count: number): string =>
       count === 1
-        ? "1 position held, outside the plan"
-        : `${count} positions held, outside the plan`,
+        ? "1 position outside the plan"
+        : `${count} positions outside the plan`,
     offPlanNote:
-      "You hold this and your target in force does not name it. It receives no contribution: putting new money there is not rebalancing, it is changing the plan, and that is done in Target.",
+      "You hold these and your target does not name them. They receive no contribution: putting money there is changing the plan, and that is done in Target.",
     empty:
       "No target line can be allocated to yet. Import trades and sync prices.",
   },
@@ -804,10 +939,10 @@ export const en: Copy = {
     previous: "Back",
     next: "Next",
     finish: "Close",
-    goToStep: (label: string): string => `Back to «${label}»`,
     volatile:
       "The file does not survive a page refresh: reload now and you go back to the first step.",
     drop: "Drop your broker's CSV here",
+    choose: "Choose a file",
     dropHint:
       "Trade Republic or Kraken, exactly as you download it. The broker is detected from the file's columns, there is nothing to choose.",
     unreadable: "The file could not be read.",
@@ -844,6 +979,7 @@ export const en: Copy = {
       imported: "New",
       completed: "Completed",
       sameOperation: "same operation",
+      sameId: "another row with the same id",
       rowTypes: {
         interest: "Interest",
         deposit: "Deposit",
@@ -862,7 +998,10 @@ export const en: Copy = {
         receive: "Receive",
         trade: "Trade",
       },
-      completedHelp: "Already imported; the missing part was added",
+      completedHelp: "Already imported, so only the missing part was added",
+      corrected: "Corrected",
+      correctedHelp:
+        "Already imported, and this file brings something they were missing: the withholding on some interest, or that a purchase was paid in kind",
       duplicates: "Duplicates",
       instruments: "Instruments",
       discarded: "Discarded",
@@ -896,13 +1035,6 @@ export const en: Copy = {
     rateConflict: {
       title: (currencies: readonly string[]): string =>
         `The ECB now publishes another rate for days already stored for ${currencies.join(", ")}, so that series was not updated. Trades in that currency on a day with no stored rate are set aside with no exchange rate, and refreshing the rates will not help while the two differ.`,
-      line: (
-        currency: string,
-        day: string,
-        stored: string,
-        incoming: string,
-      ): string =>
-        `${currency}, ${day}: stored ${stored}, the ECB gives ${incoming}`,
     },
     appliesNow:
       "The trades are written to the ledger when you press. The following steps only add symbols and prices: closing the wizard afterwards does not undo the import.",
@@ -918,7 +1050,7 @@ export const en: Copy = {
     map: {
       title: "Quote symbols",
       intro:
-        "These instruments have no symbol yet, so they cannot be valued. For a fund or a stock, map the euro-denominated Yahoo line of the right venue; for a crypto asset, its Kraken pair, such as BTC/EUR. Check the implied value before saving.",
+        "These instruments have no symbol yet, so they cannot be valued. For a fund or a stock, map the euro-denominated Yahoo line of the right venue. For a crypto asset, its Kraken pair, such as BTC/EUR. Check the implied value before saving.",
       warning:
         "Several venues quote in euros and are still a different fund tracking the same index, or the same fund with a different entitlement per unit. Compare the implied value against what your broker says: currency alone does not catch this, magnitude does.",
       placeholder: "VWCE.DE, BTC/EUR…",
@@ -987,6 +1119,10 @@ export const en: Copy = {
           : `${count} rewards and swaps recovered by valuing them with the downloaded prices`,
       imported: (count: number): string =>
         count === 1 ? "1 trade imported" : `${count} trades imported`,
+      corrected: (count: number): string =>
+        count === 1
+          ? "1 operation already imported, corrected"
+          : `${count} operations already imported, corrected`,
       duplicates: (count: number): string =>
         count === 1 ? "1 duplicate skipped" : `${count} duplicates skipped`,
       discarded: (count: number): string =>
@@ -1019,7 +1155,16 @@ export const en: Copy = {
     covered: "Covered",
     residual: "Residual",
     asOf: "Data as of:",
-    asOfUnrecognised: "Date not recognised: today's will be used",
+    asOfUnconfirmed:
+      "No date in the file: today will be saved, unconfirmed. Pick a day to confirm it.",
+    asOfAmbiguous: (text: string): string =>
+      `The file says «${text}», which can be read two ways.`,
+    identical: (date: string): string =>
+      `The composition is identical to the stored one (date ${date}).`,
+    identicalDateOnly: "If you save it, only the date changes.",
+    identicalNothing: "If you save it, nothing changes.",
+    futureDay: "The date cannot be later than today.",
+    invalidDay: "The date is not valid.",
     folded: (count: number): string =>
       count === 1
         ? "1 row with no identity folds into the residual"
@@ -1052,8 +1197,64 @@ export const en: Copy = {
   },
   instruments: {
     title: "Instruments",
-    intro:
+    intro: "Symbol, category, TER and composition of each one.",
+    why: "Why funds need classifying",
+    whyBody:
       "Your broker does not say what each fund really is: Trade Republic labels both an equity ETF and a physical-gold ETC as FUND. Stocks and crypto resolve on their own from their type. ETCs and bond funds you classify here, once. This classification lives only in your local database and ingestion never overwrites it.",
+    pending: {
+      label: "Pending",
+      noSymbol: { label: "No price symbol", sub: "Left out of the value" },
+      noComposition: {
+        label: "Fund without composition",
+        sub: "Not in the real exposure",
+      },
+      noTer: { label: "Fund without TER", sub: "Not in the TER cost" },
+      unclassified: {
+        label: "Unclassified",
+        sub: "Not in the allocation",
+      },
+    } satisfies Record<PendingKind | "label", unknown>,
+    status: {
+      complete: "Complete",
+      closed: "Closed",
+      noSymbol: "no symbol",
+      noComposition: "no composition",
+      noTer: "no TER",
+      unclassified: "unclassified",
+    } satisfies Record<PendingKind | "complete" | "closed", string>,
+    filters: {
+      label: "Filter",
+      all: "All",
+      pending: "Something pending",
+      held: "Held",
+      closed: "Closed",
+      noThesis: "No thesis",
+    },
+    search: "Search",
+    noMatch: "No instrument matches.",
+    openRow: (name: string): string => `Edit ${name}`,
+    rowHint:
+      "Click an instrument to edit its symbol, category, TER, thesis and composition.",
+    edit: {
+      title: (name: string): string => `Edit ${name}`,
+      category: "Category",
+      categoryHint:
+        "For the allocation and the real exposure. Stocks and crypto classify themselves.",
+      leaf: "Leaf",
+      ter: "TER",
+      terHint: "The fund's yearly cost, from its factsheet.",
+      thesis: "Thesis",
+      hedged: "Hedged to euro",
+      hedgedOn: "Yes",
+      hedgedOff: "No",
+      hedgedYes:
+        "Counts in euros: the hedge neutralises the currency of what it holds.",
+      hedgedNo: "Counts in the currency of what it holds.",
+      composition: "Composition",
+      replace: "Replace",
+      openPage: "View page",
+      cancel: "Cancel",
+    },
     unmappedHint: (count: number): string =>
       count === 1
         ? "1 instrument still carries the default value and stays unresolved."
@@ -1069,6 +1270,7 @@ export const en: Copy = {
       hedged: "Currency",
       thesis: "Thesis",
       held: "Value",
+      status: "Status",
     },
     hedgedShort: "Hedged",
     thesisHint:
@@ -1092,14 +1294,19 @@ export const en: Copy = {
       "This composition was imported under obsolete country codes and does not merge with other funds. Drop its file on this row again.",
     resolves: RESOLVES_LABELS,
     history: {
-      title: "Symbol and history",
+      title: "Price symbol",
+      source: (source: string, count: string, start: string | null): string =>
+        start === null
+          ? `${source} · no closes`
+          : `${source} · ${count} closes since ${start}`,
+      rebuildOne: "Rebuild history",
       assign: "Use this symbol",
       change: "Switch to this symbol",
       redownload: (symbol: string): string =>
         `Download the history of ${symbol} again`,
       range: "History",
       confirmReplace: (symbol: string): string =>
-        `The daily history of ${symbol} and today's quote will be downloaded. If candles arrive, they replace the stored prices from the first one on; with the same symbol the older ones stay, and with a new one they are deleted. If none arrive, nothing is touched. Trades do not change.`,
+        `The daily history of ${symbol} and today's quote will be downloaded. If candles arrive, they replace the stored prices from the first one on. With the same symbol the older ones stay, and with a new one they are deleted. If none arrive, nothing is touched. Trades do not change.`,
       lost: (cutoff: string, earliest: string): string =>
         `This range starts on ${cutoff} and your current history on ${earliest}: prices before ${cutoff} will be lost.`,
       confirm: "Confirm",
@@ -1114,11 +1321,11 @@ export const en: Copy = {
       noLive:
         "The source returned no quote for today: press “Refresh prices” in Portfolio later.",
       noHistory: (symbol: string): string =>
-        `There is no daily history for ${symbol}. For a fund or a stock, look for its ticker on a euro exchange (.DE, .AS…); for a crypto asset, its Kraken pair, such as BTC/EUR. Nothing was changed.`,
+        `There is no daily history for ${symbol}. For a fund or a stock, look for its ticker on a euro exchange (.DE, .AS…). For a crypto asset, its Kraken pair, such as BTC/EUR. Nothing was changed.`,
       failed: "The download failed. Nothing was changed.",
       rebuild: "Rebuild all histories",
       rebuildConfirm: (count: number): string =>
-        `The daily history of ${count === 1 ? "1 instrument" : `${count} instruments`} with a symbol will be downloaded again, one after another. Each one is replaced only if its source returns candles, whatever is older than the first candle stays, and trades are not touched. Leaving this screen stops it; whatever was already rebuilt stays.`,
+        `The daily history of ${count === 1 ? "1 instrument" : `${count} instruments`} with a symbol will be downloaded again, one after another. Each one is replaced only if its source returns candles, whatever is older than the first candle stays, and trades are not touched. Leaving this screen stops it, but whatever was already rebuilt stays.`,
       rebuilding: (done: number, total: number): string =>
         `Rebuilding ${done} of ${total}…`,
       rebuilt: (done: number, total: number): string =>
@@ -1164,8 +1371,12 @@ export const en: Copy = {
   },
   target: {
     title: "Target",
-    intro:
-      "Your monthly savings plan. The amounts are the fact and the weight is derived from them. A target is never edited: when the plan changes you store a new version with its effective date, so which target was in force on any given date stays answerable.",
+    intro: "How much you want to put into each instrument every month.",
+    versionsAbout: "How versions work",
+    versionsBody:
+      "The amounts are the fact and the weight is derived from them. A target is never edited: when the plan changes you store a new version with its effective date, so which target was in force on any given date stays answerable.",
+    readNote: "Read the whole note",
+    noteTitle: (name: string): string => `Note on “${name}”`,
     none: {
       title: "No target yet",
       body: "Write below how much you want to put into each instrument every month. It can name instruments you have not bought yet. The split of each contribution and the projection are both worked out from it.",
@@ -1178,8 +1389,14 @@ export const en: Copy = {
     columns: {
       instrument: "Instrument",
       amount: "Monthly amount",
-      weight: "Weight",
+      weight: "Target weight",
+      realWeight: "Real weight",
     },
+    realWeightHint:
+      "What each line weighs today among the plan's lines, by market value. They add up to 100%; what you hold outside the plan does not count.",
+    offPlanShare: (share: string, count: number): string =>
+      `${share} of the portfolio is outside the plan (${count} ${count === 1 ? "position" : "positions"}).`,
+    seeRebalance: "See the rebalance",
     total: "Monthly total",
     notHeld: "Not held yet",
     notImported: "Not imported yet",
@@ -1190,7 +1407,12 @@ export const en: Copy = {
         `${lines} ${lines === 1 ? "line" : "lines"} · ${total} a month`,
       delete: "Delete",
       deleting: "…",
+      deleteTitle: "Delete version",
+      confirmDelete: (name: string, day: string, active: boolean): string =>
+        `“${name}”, in force from ${day}, will be deleted.${active ? " It is the version in force: the previous one, if any, takes over." : ""} This cannot be undone.`,
+      cancel: "Cancel",
       empty: "No versions.",
+      startFrom: "Start from this one",
     },
     form: {
       title: "New version",
@@ -1216,7 +1438,7 @@ export const en: Copy = {
   projection: {
     title: "Projection",
     intro:
-      "If you keep contributing according to the plan in force, where the portfolio could end up. It is not a forecast: it is a resample of the months your own instruments have already lived through. That is why it answers with a range and not a figure: a single line would pretend to know the future.",
+      "If you keep contributing according to the plan in force, where the portfolio could end up.",
     noTarget:
       "There is no target in force to project. Define your savings plan in Target and come back here.",
     fromTarget: "Simulates your current plan",
@@ -1233,6 +1455,7 @@ export const en: Copy = {
         `In Instruments, open ${instrument} and use “${REDOWNLOAD}” with a longer range (the default is 5 years). As soon as the window reaches the minimum, the screen gives figures.`,
     },
     form: {
+      title: "Parameters",
       horizon: "Horizon (years)",
       contribution: "Monthly contribution",
       goal: "Goal (optional)",
@@ -1240,33 +1463,53 @@ export const en: Copy = {
       submit: "Project",
       detail: "Show more detail",
       detailHint:
-        "Adds the quartiles (25th and 75th percentiles) between the three scenarios. It does not simulate again: they are two more reads of the same distribution already computed.",
+        "Adds the quartiles (25th and 75th percentiles) to the figures. It does not simulate again: they are two more reads of the same distribution already computed.",
     },
-    bands: {
-      title: (years: number): string =>
-        years === 1 ? "In 1 year" : `In ${years} years`,
-      p10: "Bad scenario",
-      p25: "Lower quartile",
-      p50: "Central scenario",
-      p75: "Upper quartile",
-      p90: "Good scenario",
-      p10Hint:
-        "10th percentile: one in ten simulations ends below this figure.",
-      p25Hint:
-        "25th percentile: one in four simulations ends below this figure. Between the bad scenario and the central one lies half the risk three figures do not show.",
-      p75Hint:
-        "75th percentile: only one in four simulations ends above this figure.",
-      p50Hint:
+    figures: {
+      median: (years: number): string =>
+        `Median scenario in ${years === 1 ? "1 year" : `${years} years`}`,
+      range: "Likely range (p10–p90)",
+      quartiles: "Quartiles (p25–p75)",
+      probability: "Chance of reaching the goal",
+      medianHint:
         "50th percentile: half the simulations end above and half below. It is the median, not an average.",
-      p90Hint:
-        "90th percentile: only one in ten simulations ends above this figure. It is estimated from the fewest paths, so it is the one that moves most when the seed changes.",
+      rangeHint:
+        "Eight in ten simulations end inside this range: one in ten below it and one above. The high figure is the least firm: it is estimated from the fewest paths.",
+      quartilesHint:
+        "Half the simulations end inside this range. Nothing is simulated again: they are two more readings of the same distribution.",
+      probabilityHint: (amount: string): string =>
+        `Share of the simulated paths that end the horizon at ${amount} or more.`,
       real: (amount: string): string => `${amount} in today's euros`,
+      realRange: (low: string, high: string): string =>
+        `${low} – ${high} in today's euros`,
       noReal: `Without CPI data this cannot be expressed in today's euros. To get it, ${REFRESH_CPI}.`,
     },
-    contributed: (amount: string): string =>
-      `Of that, ${amount} comes out of your pocket: what you already hold simulated, plus every contribution over the horizon.`,
+    chart: {
+      label: (low: string, median: string, high: string): string =>
+        `Fan of scenarios: at the end of the horizon, between ${low} and ${high}, with the median at ${median}`,
+      median: "Median",
+      band: "p10–p90",
+      contributed: "What you put in",
+      goal: (amount: string): string => `Goal ${amount}`,
+    },
+    offPlan: {
+      summary: (amount: string, count: number): string =>
+        `${amount} in ${count} ${count === 1 ? "position" : "positions"} outside the plan`,
+      show: "Show which",
+    },
+    how: {
+      body: "Real months from your assets' history are drawn at random, with your plan's weights, thousands of times. Each path is one possible future, and the fan shows where most of them land.",
+      contributed: "You will put in",
+      contributedHint:
+        "What you already hold simulated, plus every contribution over the horizon.",
+      window: "History window used",
+      paths: "Simulated paths",
+      more: "More on the calculation",
+    },
     method: {
       title: "How this was computed",
+      resample:
+        "It is not a forecast: it is a resample of the months your own instruments have already lived through. That is why it answers with a range and not a figure: a single line would pretend to know the future.",
       window: (months: number, instrument: string): string =>
         `${months} months of history are resampled, the window every line of the plan shares. It is cut short by ${instrument}, which has the least history: filling in its missing months would mean inventing them.`,
       drift: (annual: string, years: number): string =>
@@ -1282,7 +1525,7 @@ export const en: Copy = {
       twoPots: (offPlan: string): string =>
         `The off-plan money that reaches the window (${offPlan}) is simulated separately, with its own returns and receiving no contributions, because lending the plan's variance to something else would be inventing its risk. Both pots advance on the same drawn month, so a bad month is bad for the whole portfolio at once.`,
       allOffPlanExcluded:
-        "The off-plan pot comes out empty, and not because you hold nothing outside the plan: it is that none of what you hold there reaches the window, so all of it goes unsimulated. It is detailed above, with its amount.",
+        "The off-plan pot comes out empty, and not because you hold nothing outside the plan: it is that none of what you hold there reaches the window, so all of it goes unsimulated.",
       noOffPlan:
         "Everything you hold is named by the plan, so there is nothing to simulate separately.",
     },
@@ -1358,6 +1601,41 @@ export const en: Copy = {
     swapNote:
       "In a swap the amount is the market value of the units delivered or received. No money came in or went out, so it is not part of the net flow.",
     noRateLabel: "no rate",
+    totals: {
+      label: (year: number): string => `${year} totals`,
+      contributed: (year: number): string => `Contributed in ${year}`,
+      contributedHint:
+        "The same as “Total contributed”, with only that year's purchases: what left the bank, fees included. What arrived in kind does not count.",
+      withdrawn: (year: number): string => `Withdrawn in ${year}`,
+      income: "Dividends and interest",
+      fees: "Fees",
+    },
+    filters: {
+      type: "Movement type",
+      types: {
+        all: "All",
+        buys: "Buys",
+        sells: "Sells",
+        dividends: "Dividends",
+        interest: "Interest",
+        cash: "Deposits and withdrawals",
+      },
+      broker: "Broker",
+      allBrokers: "Broker: all",
+      year: "Year",
+      allYears: "All years",
+      instrument: (name: string): string => `Only ${name}`,
+      clearInstrument: "Remove the instrument filter",
+      noMatch: "No movement matches the filters.",
+    },
+    brokers: {
+      "trade-republic": "Trade Republic",
+      kraken: "Kraken",
+    },
+    monthNet: "Net for the month",
+    export: "Export",
+    exportHint:
+      "“Export” downloads as CSV the movements shown with the current filters, with English headers, amounts in euros and a decimal point, so any spreadsheet reads it the same in any language.",
     noRate: (currency: string): string =>
       `This entry is in ${currency} and has no exchange rate to euros, so it could not be valued and counts in no figure.`,
   },
@@ -1369,11 +1647,34 @@ export const en: Copy = {
       name: "Instrument",
       type: "Type",
       quantity: "Quantity",
+      price: "Price",
       averageCost: "Average price",
       costBasis: "Cost",
       marketValue: "Value",
       unrealizedPnL: "Result",
+      returnPct: "%",
       weight: "Weight",
+    },
+    returnPct: "Return",
+    returnPctHint:
+      "The unrealised result over the cost of what has a price. What has no price is left out of both figures.",
+    groups: {
+      equity: "Equities",
+      bonds: "Fixed income",
+      crypto: "Crypto",
+      commodities: "Commodities",
+      unclassified: "Unclassified",
+    },
+    groupCount: (count: number): string =>
+      `${count} ${count === 1 ? "position" : "positions"}`,
+    view: {
+      category: "Category",
+      allCategories: "All",
+      grouping: "Group",
+      byCategory: "By category",
+      ungrouped: "Ungrouped",
+      search: "Search",
+      noMatch: "No position matches.",
     },
     detail: {
       isin: "ISIN",
@@ -1419,8 +1720,13 @@ export const en: Copy = {
       "Every closed sale, with the cost it consumed at the moment of selling. Purchase fees are already inside the cost and sale fees are subtracted from the gross.",
     avcoWarning:
       "AVCO calculation (weighted average cost), the same basis as the portfolio. It does not match the FIFO tax basis: on the tax return each sale is matched against the oldest purchases, so the result per trade will be different.",
-    salesNoun: (count: number): string => (count === 1 ? "sale ·" : "sales ·"),
-    resultNoun: "of result",
+    resultNoun: "Realised result",
+    stats: {
+      gains: "Gains",
+      losses: "Losses",
+      count: "Sales",
+      winners: "At a gain",
+    },
     columns: {
       date: "Date",
       name: "Instrument",
@@ -1437,26 +1743,24 @@ export const en: Copy = {
     sales: (count: number): string =>
       `${count} ${count === 1 ? "sale" : "sales"}`,
     total: "Total",
+    continued: "continued",
     empty: {
       title: "No sales yet",
       body: "When you sell something, the result of each trade will appear here.",
     },
     fiscal: {
       about: "About the tax basis",
-      territoryName: {
-        bizkaia: "Bizkaia",
-        comun: "common regime",
-      } satisfies Record<Territory, string>,
-      residenceName: {
-        bizkaia: "Bizkaia",
-        comun: "common regime",
-        canarias: "common regime · Canary Islands",
-      } satisfies Record<Residence, string>,
       intro: {
         bizkaia:
-          "The same sales, on a FIFO basis instead of AVCO, which is what the Bizkaia foral tax return (NF 13/2013) requires and not what the Sales tab uses. A loss with a repurchase in the two months before or after is deferred under Art. 43 (letter g for homogeneous securities and, for transmissions from 1 January 2025, letter i for crypto assets of the same type), in the proportion repurchased, and computes when the repurchased units are transmitted; offsetting against earlier years follows Art. 66. The repurchase arithmetic follows the DGT rulings V1403-21, V1117-21 and V3282-18 on the parallel state rule, which do not bind the Hacienda Foral.",
+          "The same sales, on a FIFO basis instead of AVCO, which is what the Bizkaia foral tax return (NF 13/2013) requires and not what the Sales tab uses. Each lot's acquisition cost is updated with the coefficients of art. 45.2 for its year of purchase, also when the result is a loss. A loss with a repurchase in the two months before or after is deferred under Art. 43 (letter g for homogeneous securities and, for transmissions from 1 January 2025, letter i for crypto assets of the same type), in the proportion repurchased, and computes when the repurchased units are transmitted. Offsetting against earlier years follows Art. 66. The repurchase arithmetic follows the DGT rulings V1403-21, V1117-21 and V3282-18 on the parallel state rule, which do not bind the Hacienda Foral.",
+        gipuzkoa:
+          "The same sales, on a FIFO basis instead of AVCO, which is what the Gipuzkoa foral tax return (NF 3/2014) requires and not what the Sales tab uses. Each lot's acquisition cost is updated with the coefficients of art. 45.2 for its year of purchase, also when the result is a loss. A loss with a repurchase in the two months before or after is deferred under Art. 43 (letter g for homogeneous securities and, for transmissions from 1 January 2025, letter i for crypto assets of the same type), in the proportion repurchased, and computes when the repurchased units are transmitted. Offsetting against earlier years follows Art. 66. The repurchase arithmetic is the one Quoin applies in the other territories, taken from DGT rulings on the parallel state rule, which do not bind the Hacienda Foral.",
+        alava:
+          "The same sales, on a FIFO basis instead of AVCO, which is what the Álava foral tax return (NF 33/2013) requires and not what the Sales tab uses. Each lot's acquisition cost is updated with the coefficients of art. 45.2 for its year of purchase, also when the result is a loss. A loss with a repurchase in the two months before or after is deferred under Art. 43 (letter g for homogeneous securities and, for transmissions from 1 January 2025, letter i for crypto assets of the same type), in the proportion repurchased, and computes when the repurchased units are transmitted. Offsetting against earlier years follows Art. 66. The repurchase arithmetic is the one Quoin applies in the other territories, taken from DGT rulings on the parallel state rule, which do not bind the Hacienda Foral.",
+        navarra:
+          "The same sales, on a FIFO basis instead of AVCO, which is what Navarre's income tax requires for homogeneous securities (DFLeg 4/2008, art. 43.2) and not what the Sales tab uses. A loss on a stock or ETF with a repurchase in the two months before or after does not compute under art. 39.6.f, in the proportion repurchased, and computes when the repurchased units are transmitted. Unlisted securities have one year (art. 39.6.g), and Quoin does not know which market each security trades on. Navarre's law does not mention crypto: Quoin applies FIFO per asset, and its loss counts in full because the repurchase rule speaks only of securities. Swaps are valued at the greater of the two values (art. 43.1.h). Navarre has no updating coefficients. Offsetting between the pools and against earlier years follows art. 54. The repurchase arithmetic is the one Quoin applies in the other territories, taken from DGT rulings on the parallel state rule.",
         comun:
-          "The same sales, on a FIFO basis instead of AVCO, which is what income tax (Ley 35/2006) requires and not what the Sales tab uses; for crypto, FIFO per asset (DGT V1604-18 and V0975-22). A loss on a stock or ETF with a repurchase in the two months before or after does not compute under art. 33.5.f, in the proportion repurchased, and computes when the repurchased units are transmitted. That is the rule for securities admitted to trading on a regulated EEA market or an equivalent one (the US included, DGT V0778-25); those not admitted have one year (art. 33.5.g), and Quoin does not know which market each security trades on. Crypto has no repurchase rule: its loss counts in full. Swaps are valued at the greater of the two values (art. 37.1.h, DGT V0999-18). Offsetting between the pools and against earlier years follows art. 49. The repurchase arithmetic follows the DGT rulings V1403-21, V1117-21 and V3282-18.",
+          "The same sales, on a FIFO basis instead of AVCO, which is what income tax (Ley 35/2006) requires and not what the Sales tab uses. For crypto, it is FIFO per asset (DGT V1604-18 and V0975-22). A loss on a stock or ETF with a repurchase in the two months before or after does not compute under art. 33.5.f, in the proportion repurchased, and computes when the repurchased units are transmitted. That is the rule for securities admitted to trading on a regulated EEA market or an equivalent one (the US included, DGT V0778-25). Those not admitted have one year (art. 33.5.g), and Quoin does not know which market each security trades on. Crypto has no repurchase rule: its loss counts in full. Swaps are valued at the greater of the two values (art. 37.1.h, DGT V0999-18). Offsetting between the pools and against earlier years follows art. 49. The repurchase arithmetic follows the DGT rulings V1403-21, V1117-21 and V3282-18.",
       } satisfies Record<Territory, string>,
       yearLabel: "Tax year",
       noYears: "There are no sales or income recorded in any year yet.",
@@ -1467,6 +1771,12 @@ export const en: Copy = {
         pools: {
           bizkaia:
             "Income from movable capital and capital gains and losses compensate only within their own pool (Art. 66.1): the base is the sum of the positive balances.",
+          gipuzkoa:
+            "Income from movable capital and capital gains and losses compensate only within their own pool (Art. 66): the base is the sum of the positive balances.",
+          alava:
+            "Income from movable capital and capital gains and losses compensate only within their own pool (Art. 66): the base is the sum of the positive balances.",
+          navarra:
+            "Income from movable capital and capital gains and losses are each integrated in their own pool. One pool's negative balance offsets the other's positive one up to 25% of it, and so do earlier years' pending losses its own pool does not absorb, within the same 25% for the whole year (art. 54.2 and 54.3): the base is the sum of the positive balances.",
           comun:
             "Income from movable capital and capital gains and losses are each integrated in their own pool. One pool's negative balance offsets the other's positive one up to 25% of it, and so do earlier years' pending losses its own pool does not absorb, within the same 25% for the whole year (art. 49): the base is the sum of the positive balances.",
         } satisfies Record<Territory, string>,
@@ -1476,11 +1786,40 @@ export const en: Copy = {
           "Withholdings are payments on account of the whole income tax, not only of the savings base, and are not subtracted from the tax. This adds up what was withheld this year on interest and dividends paid in cash and on Trade Republic's saveback, with no split between Spanish and foreign withholdings.",
         interestWithoutWithholding:
           "Some interest this year has no recorded withholding. Interest imported before this version may lack its withholding even if it had one: check it against the broker's statement.",
+        scaleBar: "Savings scale · where your base falls",
+        scaleCut: "Bracket cut short: not to scale",
+        withheldTitle: "Withholdings",
+        withheldShort:
+          "Payments on account of the whole income tax: shown apart, never subtracted from the quota.",
+        gainsTitle: "Gains and losses",
+        gains: "Gains",
+        losses: "Losses",
+        consumed: "Offset with losses from earlier years",
+        incomeTitle: "Savings income",
+        exemptionUsed: (used: string, limit: string): string =>
+          `Dividend exemption: ${used} of ${limit} used`,
+        howTitle: "How it is calculated",
+        how: {
+          bizkaia:
+            "FIFO per asset with updating coefficients (art. 45.2), a two-month repurchase rule (Art. 43) and two pools that never cross (Art. 66): an estimate, not your return.",
+          gipuzkoa:
+            "FIFO per asset with updating coefficients (art. 45.2), a two-month repurchase rule (Art. 43) and two pools that never cross (Art. 66): an estimate, not your return.",
+          alava:
+            "FIFO per asset with updating coefficients (art. 45.2), a two-month repurchase rule (Art. 43) and two pools that never cross (Art. 66): an estimate, not your return.",
+          navarra:
+            "FIFO per asset, a two-month repurchase rule (art. 39.6.f) and two pools that cross up to 25% (art. 54.2): an estimate, not your return.",
+          comun:
+            "FIFO per asset, a two-month repurchase rule (art. 33.5.f) and two pools that cross up to 25% (art. 49): an estimate, not your return.",
+        } satisfies Record<Territory, string>,
         scale: (source: string): string => `Scale applied: ${source}.`,
         scaleInForce: (year: number, territory: string): string =>
           `The ${territory} scale in force since ${year} applies. If a new one is approved for this year, the tax will change.`,
         noScale:
           "No tax scale on file for this year. The tax cannot be computed.",
+        costUpdate: (source: string): string =>
+          `Acquisition cost updated with the coefficients of art. 45.2: ${source}.`,
+        costUpdateMissing: (year: number): string =>
+          `Quoin has no table of updating coefficients for sales in ${year}: the acquisition cost is not updated. If the Diputación has already published it, update Quoin.`,
       },
       net: {
         own: "Own result of the year's sales",
@@ -1511,7 +1850,11 @@ export const en: Copy = {
         acquiredAt: "Acquired",
         quantity: "Units",
         unitCost: "Unit cost",
+        coefficient: "Coefficient",
       },
+      historicalCost: "Cost not updated",
+      updatedCost: "Updated cost",
+      noCoefficient: "No table",
       washSaleReason: (
         source: string,
         repurchased: string,
@@ -1523,12 +1866,18 @@ export const en: Copy = {
       minorDeferralReason: (share: string, cent: string): string =>
         `Purchases of the same asset fall inside the repurchase window (${share} of the units sold): the loss they defer is under ${cent} and changes no figure.`,
       carriedOverReason: (amount: string): string =>
-        `The units sold carried deferred loss from earlier sales; ${amount} moves on to the new repurchased units, even when this sale is at a gain. Its own gain is never held back.`,
+        `The units sold carried deferred loss from earlier sales, and ${amount} moves on to the new repurchased units, even when this sale is at a gain. Its own gain is never held back.`,
       windowOpenReason: (date: string): string =>
         `Repurchase window open until ${date}: a purchase of the same asset up to that day can still defer this loss, so the year's figure may change.`,
       unlistedReason: {
         bizkaia: (date: string): string =>
-          `Crypto sold before 2025: the repurchase rule for crypto assets (Art. 43.i) governs transmissions from 1 January 2025, so the loss counts in full. There is a new purchase on ${date}; some doctrine would apply the one-year repurchase rule. This is unsettled and changes no figures.`,
+          `Crypto sold before 2025: the repurchase rule for crypto assets (Art. 43.i) governs transmissions from 1 January 2025, so the loss counts in full. There is a new purchase on ${date}, and some doctrine would apply the one-year repurchase rule. This is unsettled and changes no figures.`,
+        gipuzkoa: (date: string): string =>
+          `Crypto sold before 2025: the repurchase rule for crypto assets (Art. 43.i) governs transmissions from 1 January 2025, so the loss counts in full. There is a new purchase on ${date}, and some doctrine would apply the one-year repurchase rule. This is unsettled and changes no figures.`,
+        alava: (date: string): string =>
+          `Crypto sold before 2025: the repurchase rule for crypto assets (Art. 43.i) governs transmissions from 1 January 2025, so the loss counts in full. There is a new purchase on ${date}, and some doctrine would apply the one-year repurchase rule. This is unsettled and changes no figures.`,
+        navarra: (date: string): string =>
+          `Crypto sold at a loss and bought again on ${date}. In Navarre the repurchase rule (art. 39.6) speaks only of securities, and no criterion for crypto assets has been published. Quoin does not defer the loss: it counts in full.`,
         comun: (date: string): string =>
           `Crypto sold at a loss and bought again on ${date}. The common regime has no specific repurchase rule for crypto assets. Art. 33.5.e (repurchase of the same asset within the following year) could apply, but the DGT has not settled it. Quoin does not defer the loss: it counts in full.`,
       } satisfies Record<Territory, (date: string) => string>,
@@ -1592,16 +1941,27 @@ export const en: Copy = {
         body: {
           bizkaia:
             "Interest and dividends paid in cash, and Trade Republic's saveback, which the broker declares as account income. Gross amounts. They compensate only among themselves, and a negative balance is carried to the following years (Art. 66.1.a).",
+          gipuzkoa:
+            "Interest and dividends paid in cash, and Trade Republic's saveback, which the broker declares as account income. Gross amounts. They compensate only among themselves, and a negative balance is carried to the following years (Art. 66).",
+          alava:
+            "Interest and dividends paid in cash, and Trade Republic's saveback, which the broker declares as account income. Gross amounts. They compensate only among themselves, and a negative balance is carried to the following years (Art. 66).",
+          navarra:
+            "Interest and dividends paid in cash, and Trade Republic's saveback, which the broker declares as account income. Gross amounts. A negative balance offsets capital gains up to 25% of their positive balance, and what is left is carried to the following years (art. 54.2 and 54.3).",
           comun:
             "Interest and dividends paid in cash, and Trade Republic's saveback, which the broker declares as account income. Gross amounts. A negative balance offsets capital gains up to 25% of their positive balance, and what is left is carried to the following years (art. 49.1.a).",
         } satisfies Record<Territory, string>,
         count: "Payments",
         gross: "Gross this year",
+        byType: {
+          interest: "Interest",
+          saveback: "Saveback",
+          dividends: "Dividends",
+        },
         exempt: "Exempt dividends",
         decemberInterest:
           "December's interest is paid on 1 January and counts for this year.",
         exemptNote: (source: string, limit: string) =>
-          `A stock's dividends are exempt up to ${limit} a year; an ETF's or a fund's are not (${source}). They leave the balance, but their withholdings still count among those recorded. The two-month rule is not checked.`,
+          `A stock's dividends are exempt up to ${limit} a year, but an ETF's or a fund's are not (${source}). They leave the balance, but their withholdings still count among those recorded. The two-month rule is not checked.`,
         finalNet: "Balance after carryforward",
       },
       inKind: {
@@ -1707,7 +2067,7 @@ export const en: Copy = {
     coverageOf: "of",
     coverageSuffix: "have a TER on file",
     unknown: (names: string): string =>
-      `No TER on file: ${names}. They stay out of the weighted average and count as 0% in the projection, so the accumulated cost is a floor, not an estimate. Note it down on the instruments screen.`,
+      `No TER on file, out of the weighted average and of the accumulated cost, which is a floor: ${names}.`,
     none: {
       title: "No instrument has a TER",
       body: "Note the TER of your funds on the instruments screen and this screen will start saying something.",
@@ -1738,6 +2098,7 @@ export const en: Copy = {
       instrument: "Instrument",
       value: "Value",
       ter: "TER",
+      costShare: "Share of the cost",
       annualCost: "Annual cost",
       unknown: "No data",
     },
@@ -1757,15 +2118,30 @@ export const en: Copy = {
       },
       totalInvested: {
         label: "Total contributed",
-        sub: "what you put in, including what was sold; rewards excluded",
+        sub: "what you put in, including what was sold, excluding rewards",
       },
       buyCount: { label: "Contributions", sub: "purchases made" },
       avgBuyAmount: { label: "Average amount", sub: "per contribution" },
+      ter: {
+        label: "TER",
+        sub: "The fund's yearly cost, from its factsheet. It is entered in Instruments.",
+        value: (ter: string): string => `${ter} a year`,
+        none: "No TER on file",
+      },
+      composition: {
+        label: "Composition",
+        value: (count: string, day: string | null): string =>
+          day === null
+            ? `${count} holdings`
+            : `${count} holdings · as of ${day}`,
+        none: "No composition imported",
+      },
     },
     priceChart: {
       title: "Price and trades",
       price: "Price",
       avgCost: "Average cost",
+      avgCostAt: (value: string): string => `Your average cost · ${value}`,
       buy: "Buy",
       sell: "Sell",
       empty: "No trades recorded.",
@@ -1778,8 +2154,11 @@ export const en: Copy = {
       value: "Value",
       building: "The value line draws itself as the price history accumulates.",
     },
+    position: "Your position",
+    chartView: { label: "Chart", price: "Price", position: "Your position" },
     movements: {
       title: "Movements for this asset",
+      seeAll: "See all",
     },
     notFound: {
       title: "Instrument not found",
@@ -1836,13 +2215,30 @@ export const en: Copy = {
   },
   a11y: {
     mainNav: "Main",
-    breadcrumb: "Breadcrumb",
   },
   labels: {
     thesis: THESIS_LABELS,
     thesisDescription: THESIS_DESCRIPTIONS,
+    thesisNone: "No thesis",
+    thesisNoneDescription: "You have not decided yet why you hold it.",
     instrumentType: TYPE_LABELS,
     exposureKind: EXPOSURE_KIND_LABELS,
     exposureKindFallback: "Unclassified",
+    residence: {
+      bizkaia: "Bizkaia",
+      gipuzkoa: "Gipuzkoa",
+      alava: "Álava",
+      navarra: "Navarre",
+      comun: "Common regime",
+      canarias: "Common regime · Canary Islands",
+    } satisfies Record<Residence, string>,
+    residenceInline: {
+      bizkaia: "Bizkaia",
+      gipuzkoa: "Gipuzkoa",
+      alava: "Álava",
+      navarra: "Navarre",
+      comun: "common regime",
+      canarias: "common regime · Canary Islands",
+    } satisfies Record<Residence, string>,
   },
 };

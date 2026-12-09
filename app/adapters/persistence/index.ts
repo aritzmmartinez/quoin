@@ -12,3 +12,4 @@ export { prisma } from "./db.server";
 export * from "./settings-repository";
 export * from "./sync-repository";
 export * from "./paired-device-repository";
+export * from "./device-claim";

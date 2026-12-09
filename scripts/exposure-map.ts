@@ -18,7 +18,7 @@ import {
 } from "~/core/domain";
 import { computePositions } from "~/core/projections";
 
-import { announceDatabase } from "./lib/db-target";
+import { openDatabase } from "./lib/open-database";
 import { loadResidence } from "~/lib/residence.server";
 
 const KINDS = exposureKindSchema.options;
@@ -76,7 +76,7 @@ async function describe(id: string): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  announceDatabase();
+  await openDatabase();
   const [id, kindArg, leafArg] = argv.slice(2);
 
   if (!id) {

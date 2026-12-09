@@ -17,12 +17,52 @@ function refuseWrite(sql: string): void {
   );
 }
 
+class ReadGate {
+  private open: Promise<void> | null = null;
+
+  close(): () => void {
+    let release = () => {};
+    const open = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    this.open = open;
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      if (this.open === open) this.open = null;
+      release();
+    };
+  }
+
+  async pass(): Promise<void> {
+    while (this.open) await this.open;
+  }
+}
+
 export class GuardedBetterSqlite3 extends PrismaBetterSqlite3 {
   override async connect(): ReturnType<PrismaBetterSqlite3["connect"]> {
     const connection = await super.connect();
     const { queryRaw, executeRaw, startTransaction } = connection;
+    const gate = new ReadGate();
     connection.startTransaction = async (isolationLevel) => {
       const tx = await startTransaction.call(connection, isolationLevel);
+      const reopen = gate.close();
+      const { commit, rollback } = tx;
+      tx.commit = async () => {
+        try {
+          return await commit.call(tx);
+        } finally {
+          reopen();
+        }
+      };
+      tx.rollback = async () => {
+        try {
+          return await rollback.call(tx);
+        } finally {
+          reopen();
+        }
+      };
       try {
         await tx.executeRaw(TAKE_WRITE_LOCK);
       } catch (error) {
@@ -34,10 +74,12 @@ export class GuardedBetterSqlite3 extends PrismaBetterSqlite3 {
     };
     connection.queryRaw = async (query) => {
       refuseWrite(query.sql);
+      await gate.pass();
       return queryRaw.call(connection, query);
     };
     connection.executeRaw = async (query) => {
       refuseWrite(query.sql);
+      await gate.pass();
       return executeRaw.call(connection, query);
     };
     return connection;

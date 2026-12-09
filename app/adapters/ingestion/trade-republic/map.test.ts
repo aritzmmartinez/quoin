@@ -33,7 +33,7 @@ describe("mapRow", () => {
       name: "Test ETF",
       type: "ETF",
       assetClass: "FUND",
-      thesis: "CORE",
+      thesis: null,
     });
     expect(result.event.type).toBe("BUY");
     if (result.event.type === "BUY") {
@@ -69,7 +69,12 @@ describe("mapRow", () => {
 
   it("maps INTEREST_PAYMENT with tax withheld", () => {
     const result = mapRow(
-      row({ category: "CASH", type: "INTEREST_PAYMENT", amount: "10", tax: "-1.9" }),
+      row({
+        category: "CASH",
+        type: "INTEREST_PAYMENT",
+        amount: "10",
+        tax: "-1.9",
+      }),
     );
     expect(result.kind === "domain" && result.event).toMatchObject({
       type: "INTEREST",

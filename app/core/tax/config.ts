@@ -1,15 +1,24 @@
 import Decimal from "decimal.js";
 
-import { toIsoDate, zoneOfResidence, type CalendarDate } from "../calendar";
+import {
+  dayOf,
+  fiscalYearOf,
+  toIsoDate,
+  zoneOfResidence,
+  type CalendarDate,
+} from "../calendar";
 import { Money, type Residence } from "../domain";
 
 import { territoryRules } from "./territory";
 
 /** Spanish IRPF territories only (foral and común) — not a multi-country abstraction. */
-export type Territory = "bizkaia" | "comun";
+export type Territory = "bizkaia" | "gipuzkoa" | "alava" | "navarra" | "comun";
 
 const TERRITORIES: Record<Residence, Territory> = {
   bizkaia: "bizkaia",
+  gipuzkoa: "gipuzkoa",
+  alava: "alava",
+  navarra: "navarra",
   comun: "comun",
   canarias: "comun",
 };
@@ -32,9 +41,7 @@ export function jurisdictionOf(residence: Residence): Jurisdiction {
 }
 
 export type RepurchaseAssetClass =
-  | "listed-security"
-  | "fungible-crypto"
-  | "unclassified";
+  "listed-security" | "fungible-crypto" | "unclassified";
 
 /**
  * Pérdidas patrimoniales no computables por recompra. Each rule is one entry
@@ -113,6 +120,69 @@ export function swapValuationRuleFor(
   );
 }
 
+/**
+ * Coeficientes de actualización (art. 45.2 of the Basque IRPF norms): one
+ * table per year of transmission, keyed by year of acquisition. The earliest
+ * year listed covers every year before it.
+ */
+export interface AcquisitionCoefficientTable {
+  saleYear: number;
+  source: string;
+  coefficients: Readonly<Record<number, string>>;
+}
+
+/**
+ * How a sale's acquisition cost was updated. Null where the territory has no
+ * coefficients; `source` null where it has them but none for `saleYear`, so
+ * the cost stays historical and the screen says so. A table never reaches
+ * another year.
+ */
+export interface CostUpdate {
+  saleYear: number;
+  source: string | null;
+}
+
+/** Every decree of coefficients so far: bought on 31 December 1994 takes 1995's. */
+const LAST_DAY_OF_1994 = "1994-12-31";
+
+export function costUpdateFor(
+  territory: Territory,
+  saleYear: number,
+): CostUpdate | null {
+  const tables = territoryRules(territory).acquisitionCoefficients;
+  if (tables.length === 0) return null;
+  const table = tables.find((t) => t.saleYear === saleYear);
+  return { saleYear, source: table?.source ?? null };
+}
+
+/** The coefficient a lot acquired at `acquiredAt` takes in a sale of `saleTs`, or null when none applies. */
+export function acquisitionCoefficient(
+  jurisdiction: Jurisdiction,
+  saleTs: Date,
+  acquiredAt: Date,
+): string | null {
+  const saleYear = fiscalYearOf(saleTs, jurisdiction.zone);
+  const table = territoryRules(
+    jurisdiction.territory,
+  ).acquisitionCoefficients.find((t) => t.saleYear === saleYear);
+  if (!table) return null;
+
+  const day = dayOf(acquiredAt, jurisdiction.zone);
+  const years = Object.keys(table.coefficients).map(Number);
+  const earliest = Math.min(...years);
+  const year =
+    day === LAST_DAY_OF_1994
+      ? 1995
+      : Math.max(earliest, fiscalYearOf(acquiredAt, jurisdiction.zone));
+  const coefficient = table.coefficients[year];
+  if (coefficient === undefined) {
+    throw new RangeError(
+      `No coefficient for an acquisition in ${year} in ${table.source}`,
+    );
+  }
+  return coefficient;
+}
+
 export interface TaxBracket {
   from: string;
   to: string | null;
@@ -136,7 +206,6 @@ export function getTaxScale(
   }
   return inForce;
 }
-
 
 export function computeSavingsQuota(
   netBase: Money,

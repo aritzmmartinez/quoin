@@ -1,4 +1,3 @@
-import { Info } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import type { FundOverlapPair } from "~/core/projections";
@@ -10,10 +9,10 @@ import {
   useCopy,
 } from "~/lib";
 
-import { Card } from "../ui/Card";
 import { Checkbox } from "../ui/Checkbox";
 import { Explainer } from "../ui/Explainer";
 import { Hint } from "../ui/Hint";
+import { Icon } from "../ui/icons";
 import { SegmentedLinks } from "../ui/Segmented";
 import { OverlapList } from "./OverlapList";
 import { OverlapMatrix } from "./OverlapMatrix";
@@ -39,44 +38,41 @@ export function OverlapPanel({
 
   if (funds.length < 2) {
     return (
-      <Card className="p-6">
-        <h2 className="mb-1 text-[14px] font-semibold">{copy.title}</h2>
-        <p className="py-8 text-center text-[13px] leading-normal text-muted">
-          {copy.empty}
-        </p>
-        <div className="mt-2 flex justify-center">
-          <IncludeSoldToggle value={includeSold} />
-        </div>
-      </Card>
+      <section className="flex flex-col gap-4 border-t border-border-subtle pt-6">
+        <h2 className="text-[18px] font-medium tracking-tight">{copy.title}</h2>
+        <p className="text-[14px] leading-relaxed text-muted">{copy.empty}</p>
+        <IncludeSoldToggle value={includeSold} />
+      </section>
     );
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card className="min-w-0 p-6">
-        <div className="mb-1 flex flex-wrap items-baseline justify-between gap-3">
-          <h2 className="text-[14px] font-semibold">{copy.title}</h2>
-          <span className="text-[11.5px] text-muted">
-            {copy.header(funds.length, pairs.length)}
-          </span>
+    <>
+      <section className="flex flex-wrap items-end justify-between gap-6 border-t border-border-subtle pt-6">
+        <div className="flex max-w-[60ch] flex-col gap-2">
+          <h2 className="text-[18px] font-medium tracking-tight">
+            {copy.title}
+          </h2>
+          <p className="text-[13px] leading-relaxed text-muted">{copy.intro}</p>
         </div>
-        <p className="mb-3 text-[12.5px] leading-normal text-muted">
-          {copy.intro}
-        </p>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <ModeTabs value={mode} />
+        <div className="flex flex-wrap items-center gap-3">
           <IncludeSoldToggle value={includeSold} />
+          <ModeTabs value={mode} />
         </div>
-      </Card>
+      </section>
 
-      {mode === "matrix" ? (
-        <OverlapMatrix funds={funds} pairs={pairs} />
-      ) : (
-        <OverlapList funds={funds} pairs={pairs} />
-      )}
-
-      <Explainer tone="footnote">{copy.note}</Explainer>
-    </div>
+      <section className="flex flex-col gap-4">
+        <span className="text-[12px] text-muted">
+          {copy.header(funds.length, pairs.length)}
+        </span>
+        {mode === "matrix" ? (
+          <OverlapMatrix funds={funds} pairs={pairs} />
+        ) : (
+          <OverlapList funds={funds} pairs={pairs} />
+        )}
+        <Explainer tone="footnote">{copy.note}</Explainer>
+      </section>
+    </>
   );
 }
 
@@ -104,7 +100,7 @@ function IncludeSoldToggle({ value }: { value: boolean }) {
         name={copy.includeSold}
         className="shrink-0 text-muted"
       >
-        <Info size={12} strokeWidth={1.75} aria-hidden />
+        <Icon.info size={16} />
       </Hint>
     </div>
   );

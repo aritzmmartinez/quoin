@@ -54,12 +54,18 @@ const NO_RATES: EnsureRates = async () => ({
 });
 
 const syncInstrumentPrices = (
-  deps: Omit<SyncDeps, "instruments" | "rates"> & Partial<Pick<SyncDeps, "rates">>,
+  deps: Omit<SyncDeps, "instruments" | "rates"> &
+    Partial<Pick<SyncDeps, "rates">>,
   target: SyncTarget,
 ) => syncWith({ instruments: INSTRUMENTS, rates: NO_RATES, ...deps }, target);
 
 const at = (iso: string) => new Date(iso);
-const q = (symbol: string, asOf: string, price = "10", currency = "EUR"): Quote => ({
+const q = (
+  symbol: string,
+  asOf: string,
+  price = "10",
+  currency = "EUR",
+): Quote => ({
   symbol,
   price,
   currency,
@@ -109,7 +115,10 @@ function memory(seed: Record<string, [string, string][]> = {}) {
     ) => {
       const plan = planDailyWrite(of(id), candles, live, MADRID);
       for (const removed of plan.remove) {
-        rows.splice(rows.findIndex((r) => r.id === removed), 1);
+        rows.splice(
+          rows.findIndex((r) => r.id === removed),
+          1,
+        );
       }
       for (const s of plan.write) {
         const same = rows.find(
@@ -155,7 +164,9 @@ function yahoo(
 
 describe("syncInstrumentPrices — filling the gaps", () => {
   it("an exchange: weekdays only, today's unfinished candle dropped", async () => {
-    const { prices, view } = memory({ [ETF.id]: [["2026-10-07T07:00Z", "YAHOO"]] });
+    const { prices, view } = memory({
+      [ETF.id]: [["2026-10-07T07:00Z", "YAHOO"]],
+    });
     const provider = yahoo(
       {
         "AAA.DE": [
@@ -188,11 +199,15 @@ describe("syncInstrumentPrices — filling the gaps", () => {
   });
 
   it("crypto: every calendar day, weekend included", async () => {
-    const { prices, view } = memory({ [BTC.id]: [["2026-10-09T00:00Z", "YAHOO"]] });
+    const { prices, view } = memory({
+      [BTC.id]: [["2026-10-09T00:00Z", "YAHOO"]],
+    });
     const days = ["09", "10", "11", "12"].map((d) =>
       q("BTC-EUR", `2026-10-${d}T00:00Z`),
     );
-    const provider = yahoo({ "BTC-EUR": days }, [q("BTC-EUR", "2026-10-13T08:00Z")]);
+    const provider = yahoo({ "BTC-EUR": days }, [
+      q("BTC-EUR", "2026-10-13T08:00Z"),
+    ]);
 
     await syncInstrumentPrices(
       { zone: MADRID, prices, provider, now: at("2026-10-13T08:05Z") },
@@ -209,7 +224,9 @@ describe("syncInstrumentPrices — filling the gaps", () => {
   });
 
   it("an empty answer over a weekend is not a failure", async () => {
-    const { prices, view } = memory({ [ETF.id]: [["2026-10-09T07:00Z", "YAHOO"]] });
+    const { prices, view } = memory({
+      [ETF.id]: [["2026-10-09T07:00Z", "YAHOO"]],
+    });
     const provider = yahoo({}, [q("AAA.DE", "2026-10-09T15:35Z")]);
 
     const sync = await syncInstrumentPrices(
@@ -218,17 +235,16 @@ describe("syncInstrumentPrices — filling the gaps", () => {
     );
 
     expect(sync.problem).toBeNull();
-    expect(view(ETF.id)).toEqual([
-      "2026-10-09T07:00 YAHOO",
-    ]);
+    expect(view(ETF.id)).toEqual(["2026-10-09T07:00 YAHOO"]);
   });
 
   it("a Saturday quote is dated Friday and not written over Friday's candle", async () => {
-    const { prices, view } = memory({ [ETF.id]: [["2026-10-08T07:00Z", "YAHOO"]] });
-    const provider = yahoo(
-      { "AAA.DE": [q("AAA.DE", "2026-10-09T07:00Z")] },
-      [q("AAA.DE", "2026-10-09T15:35Z")],
-    );
+    const { prices, view } = memory({
+      [ETF.id]: [["2026-10-08T07:00Z", "YAHOO"]],
+    });
+    const provider = yahoo({ "AAA.DE": [q("AAA.DE", "2026-10-09T07:00Z")] }, [
+      q("AAA.DE", "2026-10-09T15:35Z"),
+    ]);
 
     const sync = await syncInstrumentPrices(
       { zone: MADRID, prices, provider, now: at("2026-10-10T10:00Z") },
@@ -259,14 +275,20 @@ describe("syncInstrumentPrices — filling the gaps", () => {
     const candles = ["07", "08", "09", "12", "13", "14"].map((d) =>
       q("AAA.DE", `2026-10-${d}T07:00Z`),
     );
-    const provider = yahoo({ "AAA.DE": candles }, [q("AAA.DE", "2026-10-15T08:00Z")], spans);
+    const provider = yahoo(
+      { "AAA.DE": candles },
+      [q("AAA.DE", "2026-10-15T08:00Z")],
+      spans,
+    );
 
     await syncInstrumentPrices(
       { zone: MADRID, prices, provider, now: at("2026-10-15T08:05Z") },
       ETF,
     );
 
-    expect(spans[0]?.from.getTime()).toBeLessThanOrEqual(at("2026-10-06T22:00Z").getTime());
+    expect(spans[0]?.from.getTime()).toBeLessThanOrEqual(
+      at("2026-10-06T22:00Z").getTime(),
+    );
     expect(view(ETF.id)).toEqual([
       "2026-10-07T07:00 YAHOO",
       "2026-10-08T07:00 YAHOO",
@@ -280,7 +302,9 @@ describe("syncInstrumentPrices — filling the gaps", () => {
 
   it("reaches SYNC_OVERLAP_DAYS Madrid days back from the last candle", async () => {
     expect(SYNC_OVERLAP_DAYS).toBe(7);
-    const { prices, view } = memory({ [ETF.id]: [["2026-10-14T15:37Z", "YAHOO"]] });
+    const { prices, view } = memory({
+      [ETF.id]: [["2026-10-14T15:37Z", "YAHOO"]],
+    });
     const provider = yahoo({
       "AAA.DE": [
         q("AAA.DE", "2026-10-06T21:59Z"),
@@ -361,6 +385,7 @@ describe("syncInstrumentPrices — an instrument with no daily candle", () => {
       corrected: 0,
       live: true,
       problem: null,
+      rateConflicts: [],
     });
     expect(marked).toEqual([ETF.id]);
     expect(view(ETF.id)).toEqual([
@@ -368,6 +393,33 @@ describe("syncInstrumentPrices — an instrument with no daily candle", () => {
       "2026-10-14T07:00 YAHOO",
       "2026-10-15T08:00 YAHOO_LIVE",
     ]);
+  });
+
+  it("carries the rate conflict of that first download to the result", async () => {
+    const { prices } = memory();
+    const conflict = {
+      currency: "USD",
+      day: "2026-04-02",
+      stored: "1.2002",
+      incoming: "1.2003",
+    };
+
+    const sync = await syncInstrumentPrices(
+      {
+        zone: MADRID,
+        prices,
+        provider: yahoo({ "AAA.DE": candles }, [quote]),
+        rates: async () => ({
+          book: new Map(),
+          unavailable: [],
+          conflicts: [conflict],
+        }),
+        now,
+      },
+      ETF,
+    );
+
+    expect(sync.rateConflicts).toEqual([conflict]);
   });
 
   it("does the same when all it has are live rows", async () => {
@@ -437,7 +489,9 @@ describe("syncInstrumentPrices — an instrument with no daily candle", () => {
         provider,
         now,
         rates: async () => ({
-          book: new Map([["USD", [{ day: "2026-10-13", rate: "1.1" }]]]) as unknown as RateBook,
+          book: new Map([
+            ["USD", [{ day: "2026-10-13", rate: "1.1" }]],
+          ]) as unknown as RateBook,
           unavailable: [],
         }),
       },
@@ -487,7 +541,9 @@ describe("syncInstrumentPrices — an instrument with no daily candle", () => {
 
 describe("syncInstrumentPrices — syncing again", () => {
   it("the same answer from Yahoo inserts and corrects nothing, and leaves past rows identical", async () => {
-    const { prices, view } = memory({ [ETF.id]: [["2026-10-09T07:00Z", "YAHOO"]] });
+    const { prices, view } = memory({
+      [ETF.id]: [["2026-10-09T07:00Z", "YAHOO"]],
+    });
     const candles = ["09", "12", "13", "14"].map((d) =>
       q("AAA.DE", `2026-10-${d}T07:00Z`),
     );
@@ -513,7 +569,9 @@ describe("syncInstrumentPrices — syncing again", () => {
 
 describe("syncInstrumentPrices — the live quote", () => {
   it("replaces the day's earlier live row", async () => {
-    const { prices, view } = memory({ [ETF.id]: [["2026-10-15T07:30Z", "YAHOO_LIVE"]] });
+    const { prices, view } = memory({
+      [ETF.id]: [["2026-10-15T07:30Z", "YAHOO_LIVE"]],
+    });
     const provider = yahoo({}, [q("AAA.DE", "2026-10-15T15:35Z")]);
 
     await syncInstrumentPrices(
@@ -532,7 +590,12 @@ describe("syncInstrumentPrices — the live quote", () => {
       ],
     });
     const provider = yahoo(
-      { "AAA.DE": [q("AAA.DE", "2026-10-13T07:00Z"), q("AAA.DE", "2026-10-14T07:00Z")] },
+      {
+        "AAA.DE": [
+          q("AAA.DE", "2026-10-13T07:00Z"),
+          q("AAA.DE", "2026-10-14T07:00Z"),
+        ],
+      },
       [q("AAA.DE", "2026-10-15T08:00Z")],
     );
 
@@ -552,10 +615,9 @@ describe("syncInstrumentPrices — the live quote", () => {
     const { prices } = memory({ [ETF.id]: [["2026-10-01T07:00Z", "YAHOO"]] });
     const now = at("2026-10-15T08:00Z");
     const old = new Date(now.getTime() - MAX_QUOTE_AGE_MS - 1).toISOString();
-    const provider = yahoo(
-      { "AAA.DE": [q("AAA.DE", "2026-10-02T07:00Z")] },
-      [q("AAA.DE", old)],
-    );
+    const provider = yahoo({ "AAA.DE": [q("AAA.DE", "2026-10-02T07:00Z")] }, [
+      q("AAA.DE", old),
+    ]);
 
     expect(
       await syncInstrumentPrices({ zone: MADRID, prices, provider, now }, ETF),
@@ -582,7 +644,9 @@ describe("syncInstrumentPrices — the live quote", () => {
 
 describe("syncInstrumentPrices — other currencies", () => {
   it("writes candles and the live quote in the currency they arrive in", async () => {
-    const { prices, view } = memory({ [ETF.id]: [["2026-10-13T07:00Z", "YAHOO"]] });
+    const { prices, view } = memory({
+      [ETF.id]: [["2026-10-13T07:00Z", "YAHOO"]],
+    });
     const provider = yahoo(
       { "AAA.DE": [q("AAA.DE", "2026-10-14T13:30Z", "10", "USD")] },
       [q("AAA.DE", "2026-10-15T13:30Z", "11", "USD")],
@@ -737,7 +801,10 @@ describe("toSyncTargets / splitUnmapped", () => {
       { id: "B", name: "B", quoteSymbol: null },
     ]);
     expect(targets).toEqual([{ id: "A", name: "A", quoteSymbol: "A.DE" }]);
-    expect(splitUnmapped(unmapped, new Set(["B"]))).toEqual({ open: 1, closed: 0 });
+    expect(splitUnmapped(unmapped, new Set(["B"]))).toEqual({
+      open: 1,
+      closed: 0,
+    });
   });
 });
 
@@ -749,6 +816,7 @@ describe("priceSyncToast", () => {
     corrected,
     live: true,
     problem: null,
+    rateConflicts: [],
   });
 
   it("says when nothing has a symbol", () => {
@@ -769,6 +837,19 @@ describe("priceSyncToast", () => {
       `${es.instruments.sync.candles(3)}. ${es.instruments.sync.unmappedOpen(1)}. ${es.instruments.sync.unmappedAction}`,
     );
   });
+
+  it("adds the shared rate conflict sentence once, whichever steps carried it", () => {
+    const conflict = {
+      currency: "USD",
+      day: "2026-04-02",
+      stored: "1.2002",
+      incoming: "1.2003",
+    };
+    const step = { ...ok(0), rateConflicts: [conflict] };
+    expect(
+      priceSyncToast(es, [step, step], { open: 0, closed: 0 }).description,
+    ).toBe(es.fx.rateConflict.title(["USD"]));
+  });
 });
 
 describe("syncInTurn", () => {
@@ -784,6 +865,7 @@ describe("syncInTurn", () => {
     corrected: 0,
     live: true,
     problem: null,
+    rateConflicts: [],
   });
 
   it("goes through every instrument when none fails in common", async () => {
@@ -804,9 +886,7 @@ describe("syncInTurn", () => {
 
     expect(asked).toEqual(["A", "B"]);
     expect(run.steps.map((s) => s.instrumentId)).toEqual(["A"]);
-    expect(run.halted).toBe(
-      "Error: The table `main.PriceSync` does not exist",
-    );
+    expect(run.halted).toBe("Error: The table `main.PriceSync` does not exist");
   });
 
   it("takes the cause the server sent as it is", async () => {
@@ -824,7 +904,11 @@ describe("syncInTurn", () => {
         : ok(target),
     );
     expect(run.halted).toBeNull();
-    expect(run.steps.map((s) => s.problem)).toEqual([null, "unavailable", null]);
+    expect(run.steps.map((s) => s.problem)).toEqual([
+      null,
+      "unavailable",
+      null,
+    ]);
   });
 
   it("tells a provider failure from one common to all", () => {

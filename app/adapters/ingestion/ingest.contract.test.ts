@@ -45,6 +45,15 @@ const contract = loadContract(
             names: z.record(z.string(), z.string()),
             rewardRefids: z.array(z.string()),
             existing: z.array(z.string()),
+            fields: z
+              .record(
+                z.string(),
+                z.object({
+                  funding: z.enum(["CASH", "IN_KIND"]).optional(),
+                  taxWithheld: z.string().optional(),
+                }),
+              )
+              .optional(),
           }),
           expect: z.unknown(),
         }),
@@ -69,6 +78,7 @@ describe("ingest contract", () => {
           total: z.number(),
           imported: z.number(),
           completed: z.number(),
+          corrected: z.number(),
           duplicates: z.number(),
           discarded: z.record(z.string(), z.number()),
           failed: z.number(),
@@ -81,7 +91,12 @@ describe("ingest contract", () => {
     for (const s of summaries) {
       const discarded = Object.values(s.discarded).reduce((a, n) => a + n, 0);
       expect(
-        s.imported + s.completed + s.duplicates + discarded + s.failed,
+        s.imported +
+          s.completed +
+          s.corrected +
+          s.duplicates +
+          discarded +
+          s.failed,
         s.name,
       ).toBe(s.total);
       expect(s.failed, s.name).toBe(s.errors.length);
@@ -114,6 +129,7 @@ describe("ingest contract", () => {
     ).toEqual(
       new Set([
         "invalid-date",
+        "duplicate-id",
         "wrong-field-count",
         "invalid-number",
         "missing-instrument",

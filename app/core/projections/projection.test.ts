@@ -530,3 +530,61 @@ describe("computeProjection — TER cost", () => {
     expect(Number(result.terCost?.p50)).toBeCloseTo(100, 2);
   });
 });
+
+describe("computeProjection — bands and goal", () => {
+  const lines = [
+    line("A", "0.6", returns("2015-01", 120, 7)),
+    line("B", "0.4", returns("2015-01", 120, 11)),
+  ];
+  const base = {
+    horizonMonths: 30,
+    monthlyContribution: "300",
+    plannedValue: "10000",
+    lines,
+    simulations: 500,
+  };
+
+  it("reports neither unless asked, and asking changes no figure", () => {
+    const plain = computeProjection(base);
+    const asked = computeProjection({ ...base, bands: true, goal: "20000" });
+
+    expect(plain.bands).toBeNull();
+    expect(plain.goalProbability).toBeNull();
+    expect({ ...asked, bands: null, goalProbability: null }).toEqual(plain);
+  });
+
+  it("marks every whole year and the last month, from today's value", () => {
+    const result = computeProjection({ ...base, bands: true });
+    const bands = result.bands ?? [];
+
+    expect(bands.map((b) => b.month)).toEqual([0, 12, 24, 30]);
+    expect(bands[0]).toEqual({
+      month: 0,
+      p10: "10000.00",
+      p50: "10000.00",
+      p90: "10000.00",
+    });
+    expect(bands.at(-1)).toEqual({
+      month: 30,
+      p10: result.p10,
+      p50: result.p50,
+      p90: result.p90,
+    });
+    for (const band of bands) {
+      expect(new Decimal(band.p10).lte(band.p50)).toBe(true);
+      expect(new Decimal(band.p50).lte(band.p90)).toBe(true);
+    }
+  });
+
+  it("counts the share of final values at or above the goal", () => {
+    const at = (goal: string) =>
+      new Decimal(computeProjection({ ...base, goal }).goalProbability ?? "-1");
+    const result = computeProjection(base);
+
+    expect(at("0").toNumber()).toBe(1);
+    expect(at("100000000").toNumber()).toBe(0);
+    const median = at(result.p50).toNumber();
+    expect(median).toBeGreaterThanOrEqual(0.49);
+    expect(median).toBeLessThanOrEqual(0.51);
+  });
+});

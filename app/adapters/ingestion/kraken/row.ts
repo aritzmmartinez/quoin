@@ -41,8 +41,19 @@ const COLUMNS = Object.entries(krakenRowSchema.shape)
 
 export type KrakenParsedRow = KrakenRow & { position: number };
 
-export function krakenRowRef(row: KrakenParsedRow): RowRef {
-  return rowRef(row.refid, row.position, row.time, row.type);
+export function krakenRowRef(row: {
+  refid?: string;
+  position: number;
+  time?: string;
+  type?: string;
+}): RowRef {
+  return rowRef(
+    row.refid,
+    row.position,
+    row.time,
+    row.type,
+    row.time === undefined ? null : parseTime(row.time),
+  );
 }
 
 export function parseKrakenCsv(csv: string): KrakenParsedRow[] {
@@ -54,7 +65,7 @@ export function parseKrakenCsv(csv: string): KrakenParsedRow[] {
       throw new CsvFileError(
         "wrong-field-count",
         null,
-        rowRef(raw.refid, position, raw.time, raw.type),
+        krakenRowRef({ ...raw, position }),
       );
     }
     return { ...krakenRowSchema.parse(raw), position };

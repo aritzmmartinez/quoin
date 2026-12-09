@@ -4,13 +4,15 @@ import type { Instrument, Thesis } from "~/core/domain";
 import type { RealizedSale } from "~/core/projections";
 import { fiscalYearOf } from "~/core/calendar";
 
+import { PAGE_PARAM, type PageInfo, paginate } from "./pagination";
+
 export interface RealizedRow {
   id: string;
   t: string;
   year: number;
   instrumentId: string;
   name: string;
-  thesis: Thesis;
+  thesis: Thesis | null;
   quantity: string;
   price: string | null;
   grossAmount: string;
@@ -98,7 +100,7 @@ export function toRealizedRows(
     year: fiscalYearOf(sale.ts, zone),
     instrumentId: sale.instrumentId,
     name: byId.get(sale.instrumentId)?.name ?? sale.instrumentId,
-    thesis: byId.get(sale.instrumentId)?.thesis ?? "CORE",
+    thesis: byId.get(sale.instrumentId)?.thesis ?? null,
     quantity: sale.quantity,
     price: sale.price,
     grossAmount: sale.grossAmount,
@@ -165,6 +167,29 @@ export interface RealizedTotals {
   costBasis: string;
   realizedPnL: string;
   returnPct: string | null;
+  gains: string;
+  losses: string;
+  winners: number;
+}
+
+export interface GainsAndLosses {
+  gains: string;
+  losses: string;
+  winners: number;
+}
+
+export function gainsAndLosses(results: readonly string[]): GainsAndLosses {
+  let gains = new Decimal(0);
+  let losses = new Decimal(0);
+  let winners = 0;
+  for (const result of results) {
+    const value = new Decimal(result);
+    if (value.gt(0)) {
+      gains = gains.plus(value);
+      winners += 1;
+    } else losses = losses.plus(value);
+  }
+  return { gains: gains.toFixed(2), losses: losses.toFixed(2), winners };
 }
 
 function sum(rows: readonly RealizedRow[], field: keyof RealizedRow): Decimal {
@@ -187,6 +212,7 @@ export function realizedTotals(rows: readonly RealizedRow[]): RealizedTotals {
     returnPct: costBasis.isZero()
       ? null
       : realizedPnL.div(costBasis).toFixed(6),
+    ...gainsAndLosses(rows.map((row) => row.realizedPnL)),
   };
 }
 
@@ -207,6 +233,7 @@ export function realizedViewHref(
   view: RealizedView,
 ): string {
   const next = new URLSearchParams(params);
+  next.delete(PAGE_PARAM);
   if (view === DEFAULT_REALIZED_VIEW) {
     next.delete(REALIZED_VIEW_PARAM);
     next.delete("year");
@@ -243,4 +270,32 @@ export function groupRealizedByYear(
       rows: sortRealizedRows(yearRows, sort, tag),
       totals: realizedTotals(yearRows),
     }));
+}
+
+export interface RealizedYearPage extends RealizedYear {
+  continued: boolean;
+}
+
+export function pageRealizedYears(
+  years: readonly RealizedYear[],
+  page: number,
+  size: number,
+): { years: RealizedYearPage[]; info: PageInfo } {
+  const flat = years.flatMap((group) =>
+    group.rows.map((row, index) => ({ group, row, index })),
+  );
+  const { items, info } = paginate(flat, page, size);
+  const out: RealizedYearPage[] = [];
+  for (const { group, row, index } of items) {
+    const last = out.at(-1);
+    if (last?.year === group.year) last.rows.push(row);
+    else
+      out.push({
+        year: group.year,
+        totals: group.totals,
+        rows: [row],
+        continued: index > 0,
+      });
+  }
+  return { years: out, info };
 }

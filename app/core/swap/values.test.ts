@@ -183,9 +183,7 @@ describe("tradeAmounts", () => {
 
   it("keeps each leg at its own market value when no rule is in force that day", () => {
     const amountsOf = tradeAmounts([sell, buy], BIZKAIA, {
-      rules: [
-        { from: "2030-01-01", to: null, source: "t" },
-      ],
+      rules: [{ from: "2030-01-01", to: null, source: "t" }],
     });
     expect(amountsOf(sell).gross.toString()).toBe("480");
     expect(amountsOf(buy).gross.toString()).toBe("465");

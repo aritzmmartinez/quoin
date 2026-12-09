@@ -32,9 +32,7 @@ export function filterByRange<T extends { t: number }>(
 }
 
 export type RangedSeries<T> =
-  | { kind: "empty" }
-  | { kind: "outOfRange" }
-  | { kind: "ready"; points: T[] };
+  { kind: "empty" } | { kind: "outOfRange" } | { kind: "ready"; points: T[] };
 
 export function rangedSeries<T extends { t: number }>(
   data: readonly T[],

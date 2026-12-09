@@ -75,7 +75,7 @@ describe("sync marks (integration)", () => {
     expect((await device()).lastHlc).toBe(first.terHlc);
 
     await repo.setTer(ID, "0.0022");
-    await repo.setThesis(ID, "CORE");
+    await repo.setThesis(ID, null);
     await repo.setHedgedToBase(ID, false);
     await repo.setExposure(ID, null, null);
     expect(await marks()).toEqual(first);

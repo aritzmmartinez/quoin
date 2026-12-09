@@ -4,6 +4,7 @@ import type { RealizedSale } from "~/core/projections";
 
 import {
   groupRealizedByYear,
+  pageRealizedYears,
   nextRealizedSort,
   parseRealizedSort,
   realizedTotals,
@@ -138,6 +139,18 @@ describe("realizedTotals", () => {
     expect(totals.returnPct).toBe("0.011988"); // not the 100.5 % of an average
   });
 
+  it("splits the results by sign and counts the sales at a gain", () => {
+    const totals = realizedTotals([
+      row({ id: "a", realizedPnL: "501.80" }),
+      row({ id: "b", realizedPnL: "-257.40" }),
+      row({ id: "c", realizedPnL: "0" }),
+      row({ id: "d", realizedPnL: "-8.40" }),
+    ]);
+    expect(totals.gains).toBe("501.80");
+    expect(totals.losses).toBe("-265.80");
+    expect(totals.winners).toBe(1);
+  });
+
   it("reports no return when nothing was consumed", () => {
     expect(realizedTotals([row({ costBasis: "0" })]).returnPct).toBeNull();
     expect(realizedTotals([]).returnPct).toBeNull();
@@ -194,5 +207,38 @@ describe("groupRealizedByYear", () => {
       0,
     );
     expect(summed).toBe(Number(realizedTotals(rows).realizedPnL));
+  });
+});
+
+describe("pageRealizedYears", () => {
+  const rows = ["a", "b", "c", "d", "e"].map((id, i) =>
+    row({
+      id,
+      t: `202${i < 2 ? 5 : 4}-0${i + 1}-01T00:00:00.000Z`,
+      year: i < 2 ? 2025 : 2024,
+      realizedPnL: "10",
+    }),
+  );
+  const years = groupRealizedByYear(rows, { key: "date", dir: "desc" });
+
+  it("pages by row and marks a year that started on an earlier page", () => {
+    const first = pageRealizedYears(years, 1, 3);
+    expect(
+      first.years.map((y) => [y.year, y.continued, y.rows.length]),
+    ).toEqual([
+      [2025, false, 2],
+      [2024, false, 1],
+    ]);
+
+    const second = pageRealizedYears(years, 2, 3);
+    expect(
+      second.years.map((y) => [y.year, y.continued, y.rows.length]),
+    ).toEqual([[2024, true, 2]]);
+    expect(second.info).toMatchObject({ page: 2, from: 4, to: 5, total: 5 });
+  });
+
+  it("keeps the whole year's totals on every page", () => {
+    const second = pageRealizedYears(years, 2, 3);
+    expect(second.years[0]!.totals.count).toBe(3);
   });
 });

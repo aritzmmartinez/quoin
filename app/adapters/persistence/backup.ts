@@ -52,9 +52,9 @@ export function snapshotDatabase(
   try {
     return copyAndVerify(source, destination);
   } catch (error: unknown) {
-    if (
-      !(error instanceof Error && error.cause instanceof CountMismatchError)
-    ) {
+    if (!(
+      error instanceof Error && error.cause instanceof CountMismatchError
+    )) {
       throw error;
     }
     return copyAndVerify(source, destination);

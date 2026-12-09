@@ -3,7 +3,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import Database from "better-sqlite3";
 
-import { portfolioTargetSchema } from "~/core/domain";
+import { portfolioTargetSchema, thesisSchema } from "~/core/domain";
 import {
   INSTRUMENT_FIELDS,
   TARGET_ENTITY,
@@ -94,6 +94,7 @@ export const SYNC_COLUMNS = {
     "source",
     "externalId",
     "note",
+    "hlc",
     "createdAt",
   ],
   PortfolioTarget: ["id", "name", "activeFrom", "note", "createdAt"],
@@ -281,6 +282,7 @@ class SqliteSyncTx implements SyncTx {
         funding: String(row.funding) as SyncState["ledger"][number]["funding"],
         account: String(row.account),
         note: text(row.note),
+        hlc: text(row.hlc),
       })),
       instruments: this.all(`SELECT * FROM "Instrument" ORDER BY "id"`).map(
         (row): InstrumentRow => ({
@@ -297,27 +299,25 @@ class SqliteSyncTx implements SyncTx {
           terHlc: text(row.terHlc),
           hedgedToBase: flag(row.hedgedToBase),
           hedgedToBaseHlc: text(row.hedgedToBaseHlc),
-          thesis: String(row.thesis),
+          thesis: thesisSchema.nullable().parse(row.thesis),
           thesisHlc: text(row.thesisHlc),
         }),
       ),
       targets: this.all(
         `SELECT "id", "name", "activeFrom", "note", "createdAt" FROM "PortfolioTarget" ORDER BY "id"`,
-      ).map(
-        (t): TargetRow => ({
-          id: String(t.id),
-          name: String(t.name),
-          activeFrom: text(t.activeFrom) ?? "",
-          note: text(t.note),
-          createdAt: fromDbInstant(t.createdAt),
-          lines: lines
-            .filter((l) => l.targetId === t.id)
-            .map((l) => ({
-              instrumentId: String(l.instrumentId),
-              monthlyAmount: String(l.monthlyAmount),
-            })),
-        }),
-      ),
+      ).map((t): TargetRow => ({
+        id: String(t.id),
+        name: String(t.name),
+        activeFrom: text(t.activeFrom) ?? "",
+        note: text(t.note),
+        createdAt: fromDbInstant(t.createdAt),
+        lines: lines
+          .filter((l) => l.targetId === t.id)
+          .map((l) => ({
+            instrumentId: String(l.instrumentId),
+            monthlyAmount: String(l.monthlyAmount),
+          })),
+      })),
       tombstones: this.all(
         `SELECT "key", "hlc" FROM "SyncTombstone" ORDER BY "entity", "key"`,
       ).map((t) => ({
@@ -327,22 +327,20 @@ class SqliteSyncTx implements SyncTx {
       })),
       holdings: this.all(
         `SELECT "instrumentId", "asOf", "asOfInferred", "hlc" FROM "EtfHoldingBlock" ORDER BY "instrumentId"`,
-      ).map(
-        (b): HoldingsBlockRow => ({
-          instrumentId: String(b.instrumentId),
-          asOf: String(b.asOf),
-          asOfInferred: flag(b.asOfInferred),
-          hlc: text(b.hlc),
-          rows: holdings
-            .filter((h) => h.instrumentId === b.instrumentId)
-            .map((h) => ({
-              identity: String(h.identity),
-              identityKind: String(h.identityKind) as "ISIN" | "TICKER",
-              name: String(h.name),
-              weight: String(h.weight),
-            })),
-        }),
-      ),
+      ).map((b): HoldingsBlockRow => ({
+        instrumentId: String(b.instrumentId),
+        asOf: String(b.asOf),
+        asOfInferred: flag(b.asOfInferred),
+        hlc: text(b.hlc),
+        rows: holdings
+          .filter((h) => h.instrumentId === b.instrumentId)
+          .map((h) => ({
+            identity: String(h.identity),
+            identityKind: String(h.identityKind) as "ISIN" | "TICKER",
+            name: String(h.name),
+            weight: String(h.weight),
+          })),
+      })),
       identities: this.all(
         `SELECT * FROM "SecurityIdentity" ORDER BY "identity"`,
       ).map((i) => ({
@@ -399,7 +397,7 @@ class SqliteSyncTx implements SyncTx {
         exposureLeafId: text(current.exposureLeafId),
         ter: text(current.ter),
         hedgedToBase: flag(current.hedgedToBase),
-        thesis: String(current.thesis),
+        thesis: text(current.thesis),
         ...patch,
       });
       const columns = Object.keys(patch);
@@ -434,15 +432,37 @@ class SqliteSyncTx implements SyncTx {
       this.insert("LedgerEntry", {
         ...data,
         ts: toDbInstant(data.ts),
+        hlc: row.hlc,
         createdAt: now,
       });
     }
-    for (const key of plan.ledger.markInKind) {
+    for (const { key, patch } of plan.ledger.rewrite) {
       const [source, externalId] = splitKey(key);
+      const columns = Object.keys(patch);
       this.run(
-        `UPDATE "LedgerEntry" SET "funding" = 'IN_KIND' WHERE "source" = ? AND "externalId" = ? AND "funding" = 'CASH'`,
+        `UPDATE "LedgerEntry" SET ${columns.map((c) => `"${c}" = ?`).join(", ")} WHERE "source" = ? AND "externalId" = ?`,
+        ...columns.map((c) => (patch as SqlRow)[c]),
         source,
         externalId,
+      );
+    }
+    for (const row of plan.ledger.replace) {
+      const { id: _id, ...data } = eventToCreateData(
+        rowToEvent({ ...row, id: "replacement", ts: new Date(row.ts) }),
+      );
+      const values: SqlRow = {
+        ...data,
+        ts: toDbInstant(data.ts),
+        hlc: row.hlc,
+      };
+      const columns = Object.keys(values).filter(
+        (c) => c !== "source" && c !== "externalId",
+      );
+      this.run(
+        `UPDATE "LedgerEntry" SET ${columns.map((c) => `"${c}" = ?`).join(", ")} WHERE "source" = ? AND "externalId" = ?`,
+        ...columns.map((c) => values[c]),
+        row.source,
+        row.externalId,
       );
     }
 
@@ -521,6 +541,19 @@ class SqliteSyncTx implements SyncTx {
             hlc: fresh(),
           });
           break;
+        case "ledger": {
+          const mark = fresh();
+          for (const key of restamp.keys) {
+            const [source, externalId] = splitKey(key);
+            this.run(
+              `UPDATE "LedgerEntry" SET "hlc" = ? WHERE "source" = ? AND "externalId" = ?`,
+              mark,
+              source,
+              externalId,
+            );
+          }
+          break;
+        }
         case "reissue": {
           const mark = fresh();
           this.insert("SyncTombstone", {

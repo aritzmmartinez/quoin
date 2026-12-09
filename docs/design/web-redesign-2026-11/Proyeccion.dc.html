@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Quoin · Proyección</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0a0a0b}
+a{color:#c9c9cf;text-decoration:none}a:hover{color:#ffffff}
+.mono{font-family:'Geist Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.muted{color:#8b8b93}.pos{color:#00d68f}.neg{color:#ff4757}.r{text-align:right}
+.card{border-top:1px solid #1f1f24;padding:22px 0 0;box-sizing:border-box;min-width:0;display:flex;flex-direction:column;gap:18px}
+.h2{margin:0;font-size:18px;font-weight:500}
+.pill{height:36px;padding:0 16px;border-radius:999px;border:1px solid #26262a;background:transparent;color:#c9c9cf;font:inherit;font-size:13px;display:inline-flex;align-items:center;gap:8px;box-sizing:border-box}
+.pill-on{background:#f2f2f4;color:#0a0a0b;border-color:#f2f2f4;font-weight:500}
+.seg{display:inline-flex;padding:4px;border-radius:999px;background:#0a0a0b;border:1px solid #1f1f24}
+.seg button{height:30px;padding:0 13px;border-radius:999px;border:none;background:transparent;color:#8b8b93;font:inherit;font-size:13px}
+.seg .on{background:#f2f2f4;color:#0a0a0b;font-weight:500}
+.hatch{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 1px,transparent 1px 8px)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{font-weight:400;font-size:12px;color:#8b8b93;text-align:left;padding:8px 14px 8px 0}
+.tbl td{border-top:1px solid #1f1f24;padding:13px 14px 13px 0}
+.av{width:36px;height:36px;border-radius:999px;background:#1a1a1e;border:1px solid #26262a;display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:#c9c9cf;flex:none}
+.lbl{font-size:12px;color:#8b8b93}
+.tile{border-radius:12px}
+.cols{display:flex;flex-wrap:wrap;gap:44px 48px}.cols>*{flex:1 1 300px;min-width:0}.cols>.s2{flex:2 1 620px}.cols>.s3{flex:1 1 100%}
+.cols4{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:32px 40px}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0a0a0b; color: #ffffff; font-family: 'Geist', ui-sans-serif, system-ui, sans-serif; display: flex; flex-wrap: wrap">
+<dc-import name="Sidebar" active="proyeccion" hint-size="264px,900px"></dc-import>
+<main style="flex: 999 1 560px; min-width: 0; padding: 28px 40px 48px 32px; box-sizing: border-box">
+<div style="max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 44px">
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-size: 28px; font-weight: 400; letter-spacing: -0.01em">Proyección</h1><span class="muted" style="font-size: 13px">Simulación con la historia real de tus activos, no con una rentabilidad fija</span></div>
+<a href="Objetivo.dc.html" class="pill">Simula tu plan actual</a>
+</header>
+
+<div class="cols">
+<section class="card" aria-label="Parámetros" style="gap: 20px">
+<h2 class="h2">Parámetros</h2>
+<label style="display: flex; flex-direction: column; gap: 8px"><span class="lbl">Horizonte (años)</span><span style="display: flex; align-items: center; height: 48px; padding: 0 18px; border-radius: 999px; background: #0a0a0b; border: 1px solid #26262a"><input value="20" class="mono" style="flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: #ffffff; font-size: 16px"><span class="muted" style="font-size: 13px">años</span></span></label>
+<label style="display: flex; flex-direction: column; gap: 8px"><span class="lbl">Aportación mensual</span><span style="display: flex; align-items: center; height: 48px; padding: 0 18px; border-radius: 999px; background: #0a0a0b; border: 1px solid #26262a"><input value="800" class="mono" style="flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: #ffffff; font-size: 16px"><span class="muted" style="font-size: 13px">€</span></span></label>
+<label style="display: flex; flex-direction: column; gap: 8px"><span class="lbl">Objetivo (opcional)</span><span style="display: flex; align-items: center; height: 48px; padding: 0 18px; border-radius: 999px; background: #0a0a0b; border: 1px solid #26262a"><input value="500.000" class="mono" style="flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: #ffffff; font-size: 16px"><span class="muted" style="font-size: 13px">€</span></span></label>
+<button class="pill pill-on" style="height: 48px; justify-content: center; font-size: 14px">Proyectar</button>
+</section>
+
+<section class="card s2" aria-label="Resultado" style="">
+<div class="cols">
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Escenario mediano a 20 años</span><span class="mono" style="font-size: 32px; font-weight: 300">517.383 €</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Rango probable (p10–p90)</span><span class="mono" style="font-size: 20px; padding-top: 10px; color: #c9c9cf">327.032 – 837.944 €</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Probabilidad de llegar al objetivo</span><span class="mono" style="font-size: 32px; font-weight: 300">54 %</span></div>
+</div>
+<div class="hatch" style="position: relative; height: 300px; border-radius: 18px; overflow: hidden">
+<svg viewBox="0 0 800 240" preserveAspectRatio="none" style="position: absolute; left: 0; top: 30px; width: 100%; height: 260px" role="img" aria-label="Abanico de escenarios: a 20 años, entre 327 mil y 838 mil euros, con la mediana en 517 mil">
+<path d="M0.0 226.8 L40.0 222.9 L80.0 218.5 L120.0 213.7 L160.0 208.5 L200.0 202.8 L240.0 196.5 L280.0 189.7 L320.0 182.1 L360.0 173.9 L400.0 164.9 L440.0 155.1 L480.0 144.2 L520.0 132.4 L560.0 119.5 L600.0 105.3 L640.0 89.8 L680.0 72.8 L720.0 54.1 L760.0 33.8 L800.0 11.4 L800.0 150.8 L760.0 155.6 L720.0 160.2 L680.0 164.7 L640.0 169.1 L600.0 173.5 L560.0 177.7 L520.0 181.8 L480.0 185.8 L440.0 189.7 L400.0 193.5 L360.0 197.2 L320.0 200.8 L280.0 204.4 L240.0 207.8 L200.0 211.2 L160.0 214.5 L120.0 217.7 L80.0 220.8 L40.0 223.9 L0.0 226.8 Z" fill="#f2f2f4" fill-opacity=".10"/>
+<path d="M0.0 226.8 L40.0 224.2 L80.0 221.6 L120.0 219.0 L160.0 216.4 L200.0 213.8 L240.0 211.1 L280.0 208.5 L320.0 205.9 L360.0 203.3 L400.0 200.7 L440.0 198.0 L480.0 195.4 L520.0 192.8 L560.0 190.2 L600.0 187.6 L640.0 184.9 L680.0 182.3 L720.0 179.7 L760.0 177.1 L800.0 174.5" fill="none" stroke="#69696c" stroke-width="1.5" stroke-dasharray="5 5" vector-effect="non-scaling-stroke"/>
+<path d="M0.0 226.8 L40.0 223.4 L80.0 219.7 L120.0 215.8 L160.0 211.6 L200.0 207.2 L240.0 202.6 L280.0 197.6 L320.0 192.4 L360.0 186.9 L400.0 181.0 L440.0 174.8 L480.0 168.2 L520.0 161.2 L560.0 153.7 L600.0 145.9 L640.0 137.5 L680.0 128.7 L720.0 119.3 L760.0 109.4 L800.0 98.9" fill="none" stroke="#f2f2f4" stroke-width="2" vector-effect="non-scaling-stroke"/>
+<line x1="0" y1="103.6" x2="800" y2="103.6" stroke="#8b8b93" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/>
+</svg>
+<div class="mono" aria-hidden="true" style="position: absolute; inset: 30px 12px 0 auto; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; font-size: 11px; color: #8b8b93"><span>900.000 €</span><span>600.000 €</span><span>300.000 €</span><span>0 €</span></div>
+<span class="mono" style="position: absolute; left: 14px; top: 132px; font-size: 11px; color: #8b8b93; background: #0a0a0b; padding: 2px 8px; border-radius: 999px">Objetivo 500.000 €</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px">
+<div class="muted" style="display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px"><span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 2px; background: #f2f2f4"></span>Mediana</span><span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 10px; border-radius: 3px; background: rgba(242,242,244,.18)"></span>p10–p90</span><span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; border-top: 2px dashed #69696c"></span>Lo que aportas</span></div>
+<div class="mono" style="display: flex; gap: 40px; font-size: 11px; color: #8b8b93"><span>2026</span><span>2031</span><span>2036</span><span>2041</span><span>2046</span></div>
+</div>
+</section>
+
+<section class="card s3" aria-label="Cómo se ha calculado" style="flex-direction: row; flex-wrap: wrap; gap: 32px">
+<div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 8px"><h2 class="h2">Cómo se ha calculado</h2><p class="muted" style="margin: 0; font-size: 13px; line-height: 1.6">Se sortean meses reales de la historia de tus activos, con los pesos de tu plan, miles de veces. Cada camino es un futuro posible; el abanico muestra dónde cae la mayoría.</p></div>
+<div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 6px"><span class="lbl">Aportarás</span><span class="mono" style="font-size: 20px">192.000 €</span></div>
+<div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 6px"><span class="lbl">Ventana de historia usada</span><span class="mono" style="font-size: 20px">2006–2026</span></div>
+<div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 6px"><span class="lbl">Caminos simulados</span><span class="mono" style="font-size: 20px">10.000</span></div>
+</section>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

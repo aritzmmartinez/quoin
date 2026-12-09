@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import { Info } from "lucide-react";
+import type { ReactNode } from "react";
 import { Form, useSearchParams } from "react-router";
 
 import {
@@ -17,14 +17,17 @@ import {
 } from "~/lib";
 import type { ProjectionResult } from "~/core/projections";
 
-import { Card } from "../ui/Card";
-import { Checkbox } from "../ui/Checkbox";
-import { Hint } from "../ui/Hint";
-import { NoteLink } from "../ui/NoteLink";
 import { Button } from "../ui/Button";
+import { Hint } from "../ui/Hint";
+import { Icon } from "../ui/icons";
+import { NoteLink } from "../ui/NoteLink";
+import { Section } from "../ui/Section";
+import { Switch } from "../ui/Switch";
 
 const FIELD =
-  "rounded-md border border-border bg-surface px-2 py-1.5 text-[13px] tabular-nums";
+  "h-9 w-full rounded-full border border-border bg-transparent px-4 font-mono text-[14px] text-text outline-none focus:border-muted";
+
+const LABEL = "flex flex-col gap-1.5 text-[12px] text-muted";
 
 const OWNED: readonly string[] = [
   HORIZON_PARAM,
@@ -33,99 +36,107 @@ const OWNED: readonly string[] = [
   DETAIL_PARAM,
 ];
 
-export function ProjectionPanel({ view }: { view: ProjectionView }) {
+export function ProjectionPanel({
+  view,
+  chart,
+}: {
+  view: ProjectionView;
+  chart?: ReactNode;
+}) {
   const t = useCopy();
   const copy = t.projection;
   const [params] = useSearchParams();
 
+  if (view.problem === "no-target") {
+    return <p className="text-[14px] text-muted">{copy.noTarget}</p>;
+  }
+
   return (
-    <div className="flex flex-col gap-4">
-      <Card className="min-w-0 p-6">
-        <h2 className="mb-1 text-[14px] font-semibold">{copy.title}</h2>
-        <p className="mb-4 text-[12.5px] leading-[1.6] text-muted">
-          {copy.intro}
-        </p>
+    <>
+      <div className="flex flex-wrap gap-x-12 gap-y-11">
+        <Section
+          title={copy.form.title}
+          label={copy.form.title}
+          className="min-w-0 flex-[1_1_260px]"
+        >
+          <Form method="get" className="flex flex-col gap-4">
+            {carriedParams(params, OWNED).map(([key, value], index) => (
+              <input key={index} type="hidden" name={key} value={value} />
+            ))}
+            <label className={LABEL}>
+              {copy.form.horizon}
+              <input
+                name={HORIZON_PARAM}
+                type="number"
+                min="1"
+                max={MAX_HORIZON_YEARS}
+                step="1"
+                autoComplete="off"
+                defaultValue={view.horizonYears}
+                className={FIELD}
+              />
+            </label>
+            <label className={LABEL}>
+              {copy.form.contribution}
+              <input
+                name={CONTRIBUTION_PARAM}
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                defaultValue={view.contribution}
+                className={FIELD}
+              />
+            </label>
+            <label className={LABEL}>
+              {copy.form.goal}
+              <input
+                name={GOAL_PARAM}
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                defaultValue={view.goal ?? ""}
+                placeholder={copy.form.goalPlaceholder}
+                className={FIELD}
+              />
+            </label>
+            <div className="flex items-center gap-1.5">
+              <Switch name={DETAIL_PARAM} defaultChecked={view.extended}>
+                {copy.form.detail}
+              </Switch>
+              <Hint
+                label={copy.form.detailHint}
+                name={copy.form.detail}
+                className="shrink-0 text-muted"
+              >
+                <Icon.info size={16} />
+              </Hint>
+            </div>
+            <Button type="submit" variant="primary" className="self-start">
+              {copy.form.submit}
+            </Button>
+          </Form>
+        </Section>
 
-        {view.problem === "no-target" ? (
-          <p className="text-[13px] text-muted">{copy.noTarget}</p>
-        ) : (
-          <>
-            <Form method="get" className="mb-5 flex flex-wrap items-end gap-3">
-              {carriedParams(params, OWNED).map(([key, value], index) => (
-                <input key={index} type="hidden" name={key} value={value} />
-              ))}
-              <label className="grid gap-1 text-[12px] text-muted">
-                {copy.form.horizon}
-                <input
-                  name={HORIZON_PARAM}
-                  type="number"
-                  min="1"
-                  max={MAX_HORIZON_YEARS}
-                  step="1"
-                  autoComplete="off"
-                  defaultValue={view.horizonYears}
-                  className={`${FIELD} w-24`}
-                />
-              </label>
-              <label className="grid gap-1 text-[12px] text-muted">
-                {copy.form.contribution}
-                <input
-                  name={CONTRIBUTION_PARAM}
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  defaultValue={view.contribution}
-                  className={`${FIELD} w-40`}
-                />
-              </label>
-              <label className="grid gap-1 text-[12px] text-muted">
-                {copy.form.goal}
-                <input
-                  name={GOAL_PARAM}
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  defaultValue={view.goal ?? ""}
-                  placeholder={copy.form.goalPlaceholder}
-                  className={`${FIELD} w-44`}
-                />
-              </label>
-              <Button type="submit" variant="primary">
-                {copy.form.submit}
-              </Button>
-              <div className="flex items-center gap-1.5">
-                <Checkbox name={DETAIL_PARAM} defaultChecked={view.extended}>
-                  {copy.form.detail}
-                </Checkbox>
-                <Hint
-                  label={copy.form.detailHint}
-                  name={copy.form.detail}
-                  className="shrink-0 text-muted"
-                >
-                  <Info size={12} strokeWidth={1.75} aria-hidden />
-                </Hint>
-              </div>
-            </Form>
+        <div className="flex min-w-0 flex-[2_1_620px] flex-col gap-11">
+          {view.problem === "thin-window" ? (
+            <ThinWindow view={view} />
+          ) : view.problem !== null || view.result === null ? (
+            <p className="border-t border-border-subtle pt-6 text-[14px] text-negative">
+              {view.problem === "no-history" ? copy.noHistory : copy.noWindow}
+            </p>
+          ) : (
+            <Result view={view} result={view.result} chart={chart} />
+          )}
+          {view.result !== null && view.goalAnswer !== null && (
+            <GoalCard view={view} />
+          )}
+          <Warnings view={view} />
+        </div>
+      </div>
 
-            {view.problem === "thin-window" ? (
-              <ThinWindow view={view} />
-            ) : view.problem !== null || view.result === null ? (
-              <p className="text-[13px] text-negative">
-                {view.problem === "no-history" ? copy.noHistory : copy.noWindow}
-              </p>
-            ) : (
-              <Bands view={view} />
-            )}
-
-            <Notes view={view} />
-          </>
-        )}
-      </Card>
-
-      {view.result !== null && view.goalAnswer !== null && (
-        <GoalCard view={view} />
-      )}
-    </div>
+      {view.result !== null && <How view={view} result={view.result} />}
+      <p className="text-[12px] text-muted">{copy.hypothesis}</p>
+    </>
   );
 }
 
@@ -134,9 +145,9 @@ function ThinWindow({ view }: { view: ProjectionView }) {
   const copy = t.projection.thinWindow;
 
   return (
-    <div className="rounded-md border border-border bg-surface-2 px-4 py-3.5">
-      <h3 className="text-[13px] font-semibold">{copy.title}</h3>
-      <div className="mt-2 flex flex-col gap-2 text-[12.5px] leading-[1.6] text-muted">
+    <div className="flex flex-col gap-3 rounded-[18px] bg-surface-2 px-5 py-4">
+      <h3 className="text-[15px]">{copy.title}</h3>
+      <div className="flex flex-col gap-2 text-[13px] leading-relaxed text-muted">
         <p>
           {copy.body(view.windowMonths, MIN_WINDOW_MONTHS, view.limitingName)}
         </p>
@@ -147,146 +158,194 @@ function ThinWindow({ view }: { view: ProjectionView }) {
   );
 }
 
-function Bands({ view }: { view: ProjectionView }) {
-  const { formatMoney } = useFormat();
-  const t = useCopy();
-  const copy = t.projection;
-  const result = view.result;
-  if (result === null) return null;
-
-  const bands = [
-    {
-      label: copy.bands.p10,
-      hint: copy.bands.p10Hint,
-      value: result.p10,
-      real: result.p10Real,
-      strong: false,
-    },
-    ...(view.extended
-      ? [
-          {
-            label: copy.bands.p25,
-            hint: copy.bands.p25Hint,
-            value: result.p25,
-            real: result.p25Real,
-            strong: false,
-          },
-        ]
-      : []),
-    {
-      label: copy.bands.p50,
-      hint: copy.bands.p50Hint,
-      value: result.p50,
-      real: result.p50Real,
-      strong: true,
-    },
-    ...(view.extended
-      ? [
-          {
-            label: copy.bands.p75,
-            hint: copy.bands.p75Hint,
-            value: result.p75,
-            real: result.p75Real,
-            strong: false,
-          },
-        ]
-      : []),
-    {
-      label: copy.bands.p90,
-      hint: copy.bands.p90Hint,
-      value: result.p90,
-      real: result.p90Real,
-      strong: false,
-    },
-  ];
-
+function Figure({
+  label,
+  hint,
+  strong = false,
+  children,
+  secondary,
+}: {
+  label: string;
+  hint: string;
+  strong?: boolean;
+  children: ReactNode;
+  secondary?: string;
+}) {
   return (
-    <div>
-      <div className="mb-3 text-[11px] uppercase tracking-[0.08em] text-muted">
-        {copy.bands.title(view.horizonYears)}
-      </div>
-
+    <div className="row-span-3 grid grid-rows-subgrid gap-y-2">
+      <Hint
+        label={hint}
+        className="w-fit text-[12px] text-muted underline decoration-dotted underline-offset-2"
+      >
+        {label}
+      </Hint>
       <div
-        className={`grid gap-3 sm:grid-cols-3 ${
-          view.extended ? "lg:grid-cols-5" : ""
+        className={`self-end font-mono leading-none tracking-tight ${
+          strong ? "text-[36px] font-light" : "text-[20px] text-body"
         }`}
       >
-        {bands.map((band) => (
-          <div
-            key={band.label}
-            className="rounded-md border border-border px-4 py-3.5"
-          >
-            <Hint
-              label={band.hint}
-              className="text-[11px] text-muted underline decoration-dotted underline-offset-2"
-            >
-              {band.label}
-            </Hint>
-            <div
-              className={`mt-1 tabular-nums tracking-tight ${
-                band.strong
-                  ? "text-[22px] font-semibold"
-                  : "text-[18px] font-medium text-muted"
-              }`}
-            >
-              {formatMoney(band.value)}
-            </div>
-            <div className="mt-0.5 text-[11px] text-muted">
-              {band.real === null
-                ? copy.bands.noReal
-                : copy.bands.real(formatMoney(band.real))}
-            </div>
-          </div>
-        ))}
+        {children}
       </div>
-
-      <p className="mt-3 text-[12px] leading-[1.6] text-muted">
-        {copy.contributed(formatMoney(result.contributed))}
-      </p>
+      <div className="text-[12px] text-muted">{secondary}</div>
     </div>
   );
 }
 
-function Notes({ view }: { view: ProjectionView }) {
+function Result({
+  view,
+  result,
+  chart,
+}: {
+  view: ProjectionView;
+  result: ProjectionResult;
+  chart: ReactNode;
+}) {
   const { formatMoney, formatPercent } = useFormat();
   const t = useCopy();
-  const copy = t.projection;
-  const unsimulatedTotal = view.unsimulated.reduce(
-    (sum, row) => sum.plus(new Decimal(row.value)),
-    new Decimal(0),
-  );
+  const copy = t.projection.figures;
+  const money = (value: string) => formatMoney(value, 0);
+  const realRange = (low: string | null, high: string | null) =>
+    low === null || high === null
+      ? copy.noReal
+      : copy.realRange(money(low), money(high));
 
   return (
-    <div className="mt-4 flex flex-col gap-2 text-[12px] leading-[1.6]">
+    <Section label={copy.median(view.horizonYears)}>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] gap-x-10 gap-y-6">
+        <Figure
+          label={copy.median(view.horizonYears)}
+          hint={copy.medianHint}
+          strong
+          secondary={
+            result.p50Real === null
+              ? copy.noReal
+              : copy.real(money(result.p50Real))
+          }
+        >
+          {money(result.p50)}
+        </Figure>
+        <Figure
+          label={copy.range}
+          hint={copy.rangeHint}
+          secondary={realRange(result.p10Real, result.p90Real)}
+        >
+          {money(result.p10)} – {money(result.p90)}
+        </Figure>
+        {view.extended && (
+          <Figure
+            label={copy.quartiles}
+            hint={copy.quartilesHint}
+            secondary={realRange(result.p25Real, result.p75Real)}
+          >
+            {money(result.p25)} – {money(result.p75)}
+          </Figure>
+        )}
+        {view.goal !== null && result.goalProbability !== null && (
+          <Figure
+            label={copy.probability}
+            hint={copy.probabilityHint(money(view.goal))}
+            strong
+          >
+            {formatPercent(result.goalProbability, 0)}
+          </Figure>
+        )}
+      </div>
+      {chart}
+      <OffPlan view={view} result={result} />
+    </Section>
+  );
+}
+
+function OffPlan({
+  view,
+  result,
+}: {
+  view: ProjectionView;
+  result: ProjectionResult;
+}) {
+  const { formatMoney } = useFormat();
+  const t = useCopy();
+  const copy = t.projection;
+  if (view.offPlan.length === 0) return null;
+
+  const total = view.offPlan.reduce(
+    (sum, row) => sum.plus(row.value),
+    new Decimal(0),
+  );
+  const unsimulatedTotal = view.unsimulated.reduce(
+    (sum, row) => sum.plus(row.value),
+    new Decimal(0),
+  );
+  const state = offPlanState(result);
+
+  return (
+    <details className="group text-[13px]">
+      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-1.5 text-muted marker:hidden hover:text-text">
+        <span className="font-mono">
+          {copy.offPlan.summary(
+            formatMoney(total.toFixed(2), 0),
+            view.offPlan.length,
+          )}
+        </span>
+        <span aria-hidden>·</span>
+        <span className="underline decoration-dotted underline-offset-2">
+          {copy.offPlan.show}
+        </span>
+        <Icon.chevronDown
+          size={14}
+          className="transition-transform group-open:rotate-180"
+        />
+      </summary>
+      <div className="flex flex-col gap-3 pt-3">
+        <ul className="flex flex-col">
+          {view.offPlan.map((row) => (
+            <li
+              key={row.instrumentId}
+              className="flex justify-between gap-4 border-t border-border-subtle py-2 first:border-t-0"
+            >
+              <span className="truncate text-body">{row.name}</span>
+              <span className="font-mono text-body">
+                {formatMoney(row.value)}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="leading-relaxed text-muted">
+          {state === "simulated"
+            ? copy.method.twoPots(formatMoney(result.offPlanValue))
+            : state === "all-excluded"
+              ? copy.method.allOffPlanExcluded
+              : copy.method.noOffPlan}
+        </p>
+        {view.unsimulated.length > 0 && (
+          <p className="leading-relaxed text-muted">
+            {copy.unsimulated(
+              view.unsimulated.map((row) => row.name).join(", "),
+              formatMoney(unsimulatedTotal.toFixed(2)),
+            )}
+          </p>
+        )}
+      </div>
+    </details>
+  );
+}
+
+function Warnings({ view }: { view: ProjectionView }) {
+  const { formatPercent } = useFormat();
+  const copy = useCopy().projection;
+  if (view.excluded.length === 0 && view.unpricedCount === 0) return null;
+
+  return (
+    <div className="flex flex-col gap-2 text-[12px] leading-relaxed text-negative">
       {view.excluded.length > 0 && (
-        <p className="text-negative">
+        <p>
           {copy.excluded(
             view.excluded.map((line) => line.name).join(", "),
             formatPercent(view.coverage, 1),
           )}
         </p>
       )}
-      {view.unsimulated.length > 0 && (
-        <p className="text-muted">
-          {copy.unsimulated(
-            view.unsimulated.map((row) => row.name).join(", "),
-            formatMoney(unsimulatedTotal.toFixed(2)),
-          )}
-        </p>
-      )}
-      {view.unpricedCount > 0 && (
-        <p className="text-negative">{copy.unpriced(view.unpricedCount)}</p>
-      )}
-      {view.result !== null && (
-        <p className="text-muted">
-          {copy.method.tailNoise(
-            view.result.simulations,
-            view.result.windowMonths,
-          )}
-        </p>
-      )}
-      <p className="text-muted">{copy.hypothesis}</p>
-      {view.result !== null && <MethodDialog view={view} />}
+      {view.unpricedCount > 0 && <p>{copy.unpriced(view.unpricedCount)}</p>}
     </div>
   );
 }
@@ -299,12 +358,11 @@ function GoalCard({ view }: { view: ProjectionView }) {
   if (answer === null) return null;
 
   return (
-    <Card className="min-w-0 p-6">
-      <h2 className="mb-3 text-[14px] font-semibold">
-        {copy.title(formatMoney(answer.amount))}
-      </h2>
-
-      <ul className="flex flex-col gap-2 text-[13px] leading-[1.6]">
+    <Section
+      title={copy.title(formatMoney(answer.amount))}
+      label={copy.title(formatMoney(answer.amount))}
+    >
+      <ul className="flex flex-col gap-2 text-[14px] leading-relaxed text-body">
         <li>
           {answer.monthlyContribution === null
             ? copy.contributionUnreachable
@@ -325,49 +383,94 @@ function GoalCard({ view }: { view: ProjectionView }) {
         </li>
       </ul>
 
-      <p className="mt-3 text-[12px] leading-[1.6] text-muted">{copy.caveat}</p>
-    </Card>
+      <p className="text-[12px] leading-relaxed text-muted">{copy.caveat}</p>
+    </Section>
   );
 }
 
-function offPlanNote(result: ProjectionResult): string {
-  const { formatMoney } = useFormat();
+function How({
+  view,
+  result,
+}: {
+  view: ProjectionView;
+  result: ProjectionResult;
+}) {
+  const { formatMoney, formatPercent, formatQuantity } = useFormat();
   const t = useCopy();
-  const copy = t.projection.method;
-  switch (offPlanState(result)) {
-    case "simulated":
-      return copy.twoPots(formatMoney(result.offPlanValue));
-    case "all-excluded":
-      return copy.allOffPlanExcluded;
-    case "none":
-      return copy.noOffPlan;
-  }
-}
-
-function MethodDialog({ view }: { view: ProjectionView }) {
-  const { formatPercent } = useFormat();
-  const t = useCopy();
-  const copy = t.projection.method;
-  const result = view.result;
-  if (result === null) return null;
+  const copy = t.projection;
+  const method = copy.method;
+  const years =
+    view.windowFrom === null || view.windowTo === null
+      ? "—"
+      : `${view.windowFrom.slice(0, 4)}–${view.windowTo.slice(0, 4)}`;
 
   return (
-    <NoteLink title={copy.title} className="self-start">
-      <ul className="flex flex-col gap-2 py-4 text-[12px] leading-[1.6] text-muted">
-        <li>{copy.window(result.windowMonths, view.limitingName)}</li>
-        <li>
-          {copy.drift(
-            formatPercent(result.impliedAnnualReturn, 2),
-            view.horizonYears,
-          )}
-        </li>
-        <li>{copy.simulations(result.simulations, result.seed)}</li>
-        {view.annualInflation !== null && (
-          <li>{copy.inflation(formatPercent(view.annualInflation, 2))}</li>
-        )}
-        <li>{copy.fixedWeights}</li>
-        <li>{offPlanNote(result)}</li>
-      </ul>
-    </NoteLink>
+    <Section label={method.title}>
+      <div className="flex flex-wrap gap-x-12 gap-y-6">
+        <div className="flex min-w-0 flex-[1_1_280px] flex-col items-start gap-2">
+          <h2 className="text-[18px] font-medium tracking-tight">
+            {method.title}
+          </h2>
+          <p className="text-[13px] leading-relaxed text-muted">
+            {copy.how.body}
+          </p>
+          <NoteLink title={copy.how.more} dialogTitle={method.title}>
+            <ul className="flex flex-col gap-2 text-[14px] leading-relaxed text-body">
+              <li>{method.resample}</li>
+              <li>{method.window(result.windowMonths, view.limitingName)}</li>
+              <li>
+                {method.drift(
+                  formatPercent(result.impliedAnnualReturn, 2),
+                  view.horizonYears,
+                )}
+              </li>
+              <li>{method.simulations(result.simulations, result.seed)}</li>
+              {view.annualInflation !== null && (
+                <li>
+                  {method.inflation(formatPercent(view.annualInflation, 2))}
+                </li>
+              )}
+              <li>{method.fixedWeights}</li>
+              <li>
+                {method.tailNoise(result.simulations, result.windowMonths)}
+              </li>
+            </ul>
+          </NoteLink>
+        </div>
+        <HowFigure label={copy.how.contributed} hint={copy.how.contributedHint}>
+          {formatMoney(result.contributed, 0)}
+        </HowFigure>
+        <HowFigure label={copy.how.window}>{years}</HowFigure>
+        <HowFigure label={copy.how.paths}>
+          {formatQuantity(String(result.simulations), 0)}
+        </HowFigure>
+      </div>
+    </Section>
+  );
+}
+
+function HowFigure({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex min-w-0 flex-[1_1_180px] flex-col gap-1.5">
+      {hint === undefined ? (
+        <span className="text-[12px] text-muted">{label}</span>
+      ) : (
+        <Hint
+          label={hint}
+          className="w-fit text-[12px] text-muted underline decoration-dotted underline-offset-2"
+        >
+          {label}
+        </Hint>
+      )}
+      <span className="font-mono text-[20px]">{children}</span>
+    </div>
   );
 }

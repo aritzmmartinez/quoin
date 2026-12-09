@@ -18,7 +18,10 @@ import { assignQuoteSymbol, clearQuoteSymbol } from "./quote-symbol";
 const MADRID = "Europe/Madrid";
 
 const NOW = new Date("2026-10-08T15:00:00Z");
-const NO_RATES: EnsureRates = async () => ({ book: new Map(), unavailable: [] });
+const NO_RATES: EnsureRates = async () => ({
+  book: new Map(),
+  unavailable: [],
+});
 
 const INSTRUMENT: Instrument = {
   id: "XS00TEST0003",
@@ -82,9 +85,7 @@ function fakes(stored: Instrument | null, history: PriceSnapshot[] = []) {
       snapshots: readonly PriceSnapshot[],
       options: ReplaceHistoryOptions = {},
     ) => {
-      calls.push(
-        `replace:${snapshots.length}:${String(options.quoteSymbol)}`,
-      );
+      calls.push(`replace:${snapshots.length}:${String(options.quoteSymbol)}`);
       return history.length;
     },
   } as unknown as PriceRepository;
@@ -147,7 +148,7 @@ describe("assignQuoteSymbol", () => {
       MADRID,
     );
 
-    expect(result).toEqual({ ok: true });
+    expect(result).toEqual({ ok: true, rateConflicts: [] });
     expect(calls).toEqual(["set:NEW.DE"]);
   });
 
@@ -206,7 +207,7 @@ describe("assignQuoteSymbol", () => {
       MADRID,
     );
 
-    expect(result).toEqual({ ok: true });
+    expect(result).toEqual({ ok: true, rateConflicts: [] });
     expect(calls).toEqual([]);
   });
 
@@ -217,7 +218,13 @@ describe("assignQuoteSymbol", () => {
       asked.push(...needs);
       return {
         book: rateBookFrom([
-          { source: "ECB", base: "EUR", quote: "USD", day: "2026-10-07", rate: "1.1" },
+          {
+            source: "ECB",
+            base: "EUR",
+            quote: "USD",
+            day: "2026-10-07",
+            rate: "1.1",
+          },
         ]),
         unavailable: [],
       };
@@ -234,9 +241,44 @@ describe("assignQuoteSymbol", () => {
       NOW,
     );
 
-    expect(result).toEqual({ ok: true });
+    expect(result).toEqual({ ok: true, rateConflicts: [] });
     expect(asked).toEqual([["USD", "2026-09-08"]]);
     expect(calls).toEqual(["set:AAA"]);
+  });
+
+  it("carries a rate conflict to the result, as the import does", async () => {
+    const { instruments, prices } = fakes(INSTRUMENT);
+    const conflict = {
+      currency: "USD",
+      day: "2026-04-02",
+      stored: "1.2002",
+      incoming: "1.2003",
+    };
+
+    const result = await assignQuoteSymbol(
+      instruments,
+      prices,
+      quoting("USD"),
+      INSTRUMENT.id,
+      "AAA",
+      async () => ({
+        book: rateBookFrom([
+          {
+            source: "ECB",
+            base: "EUR",
+            quote: "USD",
+            day: "2026-10-07",
+            rate: "1.1",
+          },
+        ]),
+        unavailable: [],
+        conflicts: [conflict],
+      }),
+      MADRID,
+      NOW,
+    );
+
+    expect(result).toEqual({ ok: true, rateConflicts: [conflict] });
   });
 
   it("refuses a symbol in a currency the ECB publishes no rates for, whoever calls it", async () => {

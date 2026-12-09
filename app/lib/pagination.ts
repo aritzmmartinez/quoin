@@ -1,6 +1,38 @@
-export const PAGE_SIZE = 50;
+import { readCookie } from "./cookie";
+
+export const PAGE_SIZE = 10;
 
 export const PAGE_PARAM = "page";
+
+export const PAGE_SIZES = [10, 25, 50, 100] as const;
+
+export const SIZE_PARAM = "size";
+
+export const PAGE_SIZE_COOKIE = "quoin-page-size";
+
+function offeredSize(raw: string | null): number | null {
+  if (raw === null) return null;
+  const size = Number(raw);
+  return (PAGE_SIZES as readonly number[]).includes(size) ? size : null;
+}
+
+export function parsePageSize(
+  params: URLSearchParams,
+  cookieHeader: string | null = null,
+): number {
+  return (
+    offeredSize(params.get(SIZE_PARAM)) ??
+    offeredSize(readCookie(cookieHeader, PAGE_SIZE_COOKIE)) ??
+    PAGE_SIZE
+  );
+}
+
+export function pageSizeHref(params: URLSearchParams, size: number): string {
+  const next = new URLSearchParams(params);
+  next.delete(PAGE_PARAM);
+  next.set(SIZE_PARAM, String(size));
+  return `?${next.toString()}`;
+}
 
 export interface PageInfo {
   page: number;
@@ -8,6 +40,7 @@ export interface PageInfo {
   from: number;
   to: number;
   total: number;
+  size: number;
 }
 
 export function pageCount(total: number, size: number = PAGE_SIZE): number {
@@ -40,6 +73,7 @@ export function paginate<T>(
       from: total === 0 ? 0 : start + 1,
       to: start + slice.length,
       total,
+      size,
     },
   };
 }

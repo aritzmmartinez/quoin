@@ -27,46 +27,32 @@ import {
 } from "~/adapters/persistence";
 import {
   copyFor,
+  createFormat,
   describeRow,
   discardGroups,
   earliestUnpriced,
   fileErrorMessage,
   mergeRetry,
+  nestedRowLabel,
   noticeGroups,
   rangeSince,
   unpricedAssetIds,
   unpricedEntries,
 } from "~/lib";
-import type { RateConflict } from "~/lib/fx-sync";
 import { ensureRatesNow } from "~/lib/fx-sync.server";
 import { planWithRates } from "~/lib/ingest-rates";
 import { fillPrices } from "~/lib/ingest.server";
 import { loadRateBook } from "~/lib/rate-book.server";
 
-import { announceDatabase } from "./lib/db-target";
+import { openDatabase } from "./lib/open-database";
+import { printRateConflicts } from "./lib/rate-conflicts";
 import { loadResidence } from "~/lib/residence.server";
 
 const USAGE = `Usage: pnpm ingest --broker=<${BROKERS.join("|")}> <file.csv> [--yes]`;
 
 const t = copyFor("en");
 const copy = t.ingest.summary;
-
-function printRateConflicts(conflicts: readonly RateConflict[]): void {
-  if (conflicts.length === 0) return;
-  const currencies = [...new Set(conflicts.map((c) => c.currency))];
-  console.log(
-    `
-ECB rates differ from the stored ones; ${currencies.join(", ")} not updated`,
-  );
-  for (const c of conflicts) {
-    console.log(
-      `  ${c.currency} ${c.day}: stored ${c.stored}, ECB now ${c.incoming}`,
-    );
-  }
-  console.log(
-    "  Rows in that currency on a day with no stored rate are set aside (no ECB rate).",
-  );
-}
+let f = createFormat("en", "UTC");
 
 let broker: Broker | null = null;
 
@@ -78,6 +64,9 @@ function printSummary(title: string, summary: ImportSummary): void {
   console.log(`  to import (new)    : ${summary.imported}`);
   if (summary.completed > 0) {
     console.log(`  completed          : ${summary.completed}`);
+  }
+  if (summary.corrected > 0) {
+    console.log(`  corrected          : ${summary.corrected}`);
   }
   console.log(`  duplicates (skip)  : ${summary.duplicates}`);
   console.log(`  discarded          : ${discarded || "none"}`);
@@ -110,11 +99,11 @@ function printSummary(title: string, summary: ImportSummary): void {
   console.log(`  errors             : ${summary.failed || "none"}`);
   for (const error of summary.errors) {
     console.log(
-      `  !     ${copy.rowErrors[error.reason]}: ${describeRow(t, broker, error)}`,
+      `  !     ${copy.rowErrors[error.reason]}: ${describeRow(t, f, broker, error)}`,
     );
     for (const other of error.rows ?? []) {
       console.log(
-        `          ${copy.sameOperation}: ${describeRow(t, broker, other)}`,
+        `          ${nestedRowLabel(t, error)}: ${describeRow(t, f, broker, other)}`,
       );
     }
   }
@@ -170,7 +159,6 @@ async function retryUnpriced(
     );
   }
   const retried = await persistBatch(
-    instruments,
     ledger,
     (await planWithRates(() => adapter.plan(csv), ensureRatesNow)).batch,
   );
@@ -180,7 +168,7 @@ async function retryUnpriced(
 }
 
 async function main(): Promise<void> {
-  announceDatabase();
+  await openDatabase();
   const { values, positionals } = parseArgs({
     args: argv.slice(2),
     options: {
@@ -201,7 +189,8 @@ async function main(): Promise<void> {
 
   const instruments = new PrismaInstrumentRepository();
   const ledger = new PrismaLedgerRepository();
-  const { calendarZone } = await loadResidence();
+  const { calendarZone, displayZone } = await loadResidence();
+  f = createFormat("en", displayZone);
   const adapter =
     broker === "kraken"
       ? new KrakenCsvAdapter(
@@ -211,12 +200,7 @@ async function main(): Promise<void> {
           new PrismaPriceRepository(),
           loadRateBook,
         )
-      : new TradeRepublicCsvAdapter(
-          instruments,
-          ledger,
-          calendarZone,
-          loadRateBook,
-        );
+      : new TradeRepublicCsvAdapter(ledger, calendarZone, loadRateBook);
 
   const csv = decodeCsv(readFileSync(resolve(file)));
 
@@ -226,7 +210,10 @@ async function main(): Promise<void> {
   );
   const preview = await previewBatch(ledger, batch);
   printSummary(`Preview (${broker})`, preview);
-  printRateConflicts(rateConflicts);
+  printRateConflicts(
+    rateConflicts,
+    "Rows in that currency on a day with no stored rate are set aside (no ECB rate).",
+  );
 
   if (!writesLedger(preview) && unpricedEntries(preview) === 0) {
     console.log(
@@ -242,7 +229,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  const result = await persistBatch(instruments, ledger, batch);
+  const result = await persistBatch(ledger, batch);
   printSummary("Imported", result);
   await retryUnpriced(adapter, instruments, ledger, csv, result, values.yes);
 }
@@ -252,7 +239,7 @@ main()
     console.error(
       "\nImport failed:",
       error instanceof CsvFileError
-        ? fileErrorMessage(t, broker, error)
+        ? fileErrorMessage(t, f, broker, error)
         : error instanceof Error
           ? error.message
           : error,

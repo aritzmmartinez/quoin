@@ -78,10 +78,16 @@ describe("carriedParams", () => {
 
   it("carries every param the form does not own, not a hand-kept list", () => {
     const carried = carriedParams(
-      new URLSearchParams("view=rebalance&threshold=20&futuro=x&contribution=500"),
+      new URLSearchParams(
+        "view=rebalance&threshold=20&futuro=x&contribution=500",
+      ),
     );
 
-    expect(carried.map(([key]) => key)).toEqual(["view", "threshold", "futuro"]);
+    expect(carried.map(([key]) => key)).toEqual([
+      "view",
+      "threshold",
+      "futuro",
+    ]);
   });
 
   it("drops the fields the form renders itself, so they are not submitted twice", () => {
@@ -178,7 +184,13 @@ describe("buildRebalancePlan", () => {
     );
 
     expect(plan.offPlan).toEqual([
-      { instrumentId: "OLD", name: "Fondo retirado", value: "250.00" },
+      {
+        instrumentId: "OLD",
+        name: "Fondo retirado",
+        type: "ETF",
+        exposureKind: null,
+        value: "250.00",
+      },
     ]);
     expect(plan.rows.map((r) => r.instrumentId)).toEqual(["A"]);
   });

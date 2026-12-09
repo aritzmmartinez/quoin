@@ -33,7 +33,7 @@ export const instrumentSchema = z.object({
   exposureLeafId: z.string().nullish(),
   ter: decimalString.nullish(),
   hedgedToBase: z.boolean().optional(),
-  thesis: thesisSchema.default("CORE"),
+  thesis: thesisSchema.nullable().default(null),
 });
 export type Instrument = z.infer<typeof instrumentSchema>;
 
@@ -224,6 +224,8 @@ export const ledgerEventWriteSchema = ledgerEventSchema.superRefine(
 
 /** The source Trade Republic's adapter stamps on every row it maps. */
 export const TRADE_REPUBLIC_SOURCE = "TR_CSV";
+
+export const KRAKEN_SOURCE = "KRAKEN_CSV";
 
 export function isInKind(event: LedgerEvent): boolean {
   return "funding" in event && event.funding === "IN_KIND";

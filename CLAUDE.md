@@ -14,7 +14,7 @@ Two consequences shape everything below:
   projection is ambiguous, the ambiguity gets resolved and documented, not averaged over.
 - **The repository is public; the portfolio is not.** Code, architecture and reasoning are
   meant to be read. Holdings, symbols, quantities and broker exports are not, and never
-  enter version control (see *Privacy*).
+  enter version control (see _Privacy_).
 
 License: AGPL-3.0-only.
 
@@ -27,6 +27,8 @@ License: AGPL-3.0-only.
 - **Copy lives in `app/lib/i18n/`** — `es.ts`, `en.ts`, `index.ts`. Components read it
   with `useCopy()`; everything else (pure helpers, loaders, actions, `*.server.ts`)
   takes a `Copy` argument. Route `meta` uses `copyFromMatches(matches)`.
+- **`es.ts` and `en.ts` may change in several commits of one branch.** Each commit adds
+  the keys it uses, in both catalogues, so every commit typechecks on its own.
 - Formatting goes through `useFormat()` in a component, `createFormat(locale, zone)` anywhere
   else (`formatMoney`, `formatQuantity`, `formatSignedMoney`, `formatPercent`,
   `formatCalendarDate`, `formatInstant`, `formatPeriod`, `formatTimeTick`, `formatRelativeTime`, `formatClock`).
@@ -40,8 +42,10 @@ License: AGPL-3.0-only.
   and throws on anything else); `formatInstant` takes an ISO instant or epoch ms and shows
   its day in the display zone. `activeFrom`, a rate day, a closing day and the repurchase
   window's end are days; a trade's `ts`, a price's `asOf` and a check time are instants.
-- Note on es-ES: CLDR `min2` means 4-digit numbers carry **no** thousands separator
-  (`1234,56 €`). This is correct output, not a bug. English is **en-GB**, not en-US:
+- Note on es-ES: CLDR's `min2` would leave 4-digit numbers with **no** thousands
+  separator (`1234,56 €`), so one column mixed `2723,89` and `26.763,80`. Every number
+  formatter (`Money.format`, `createFormat`) passes `useGrouping: "always"`; a new one
+  must too. English is **en-GB**, not en-US:
   the app is euro-denominated and day-first, so `€1,234.56` and `14/09/2026` are the
   pair that matches what the Spanish side shows.
 
@@ -55,7 +59,8 @@ pnpm lint                         # eslint
 pnpm test                         # vitest, unit
 pnpm test:watch
 pnpm test:integration             # migrate deploy against a temp sqlite db
-pnpm verify                       # lint + typecheck + build + test (the four unit-level checks)
+pnpm verify                       # format:check + lint + typecheck + build + test (the unit-level checks)
+pnpm format                       # prettier --write over the repo
 pnpm verify:full                  # verify + test:integration — the full CI gate, run before a tag
 pnpm db:generate                  # prisma generate
 pnpm db:migrate                   # prisma migrate dev — development only, refuses the ledger
@@ -158,9 +163,10 @@ piece of the contract with the mobile client, which must assign the same days.
   `Z` or an offset (`z.iso.datetime({ offset: true })`); without one `new Date` reads
   the process's zone and the same row is two instants in Docker and in Madrid. Kraken's
   `time` has none and is UTC by definition (`parseTime` appends `Z`).
-- **Golden cases live in `test/contract/*.json`**, read through `loadContract(name,
-  schema)`. All but `calendar` (written by hand) come from `test/contract/<name>-contract.ts`
-  (`pnpm tsx test/contract/<name>-contract.ts`), and a test fails while a file and its
+- **Golden cases live in `test/contract/*.json`**, read through
+  `loadContract(name, schema)`. All but `calendar` (written by hand) come from
+  `test/contract/<name>-contract.ts` (`pnpm tsx test/contract/<name>-contract.ts`), and a
+  test fails while a file and its
   generator disagree. They are shared with the mobile client, which compares amounts
   as text: change a case only together with the implementation that reproduces it on both
   sides, and never reformat the files (`.prettierignore`, `eol=lf`).
@@ -186,9 +192,13 @@ piece of the contract with the mobile client, which must assign the same days.
     derived from `Instrument.type` (`effectiveExposure`), else none.
   - `kraken` — Kraken's OHLC and Trades answers read into quotes, the pair suggested
     for a crypto code and `quoteSourceOf`.
+  - `fx-schedule` — when to ask the ECB for a currency: the newest day out at an instant,
+    the first day to ask for (or nothing), and the hold after an answer that lacks it.
+  - `ledger-rewrites` — the rewrite registry as the merge and the import read it, and
+    `operationKeyOf`.
 
   Except `ingest`, `sync` and `sync-pairing`, results come from the core, and `byHand` figures in some
-  cases (a dotted path into `expect` for the last eight), worked out by hand and checked
+  cases (a dotted path into `expect` for the last ten), worked out by hand and checked
   against the core, are what stop a regenerated file from blessing a regression.
   **Any sort whose ties could reach a contract states its tie-break**: Dart's `List.sort`
   is not stable, so an order left to the engine is one the mobile client cannot reproduce
@@ -219,7 +229,7 @@ file at once vs. a preview, a commit and two follow-up steps).
   for any one of them.
 - **A destructive option stays CLI-only.** `ipc:sync --force-rebase` replaces a series
   wholesale, so `scripts/ipc-sync.ts` owns the flag and `syncInflation` cannot rebase at
-  all: it *reports* `rebaseBlocked`, and the endpoint names the affected series without
+  all: it _reports_ `rebaseBlocked`, and the endpoint names the affected series without
   acting. A button is one click; a flag is a decision. Same reasoning as `db-guard`.
   Replacing an instrument's price history **is** on a button, and that is not an
   exception: it downloads before it deletes, refuses when nothing arrives, and can be
@@ -261,6 +271,12 @@ This has caused misdirected generation more than once:
   above is across processes only, and the cost of a long transaction is latency for the
   whole server, sync port included. Never `await` the network or anything slow inside
   `fn`: with the lock taken at open, every sync would answer 503 while it lasted.
+- **A read outside a transaction waits for the one in progress.** The adapter has one
+  connection, and a read sent down it while an interactive transaction was open saw that
+  transaction's uncommitted writes, rolled back or not. `queryRaw` and `executeRaw`
+  outside a transaction wait at a gate that reopens on commit or rollback; reads through
+  `tx` do not. A read through `prisma` inside a `$transaction` body therefore waits for
+  its own transaction until Prisma's timeout: inside `fn`, read through `tx` as well.
 
 ## Market data invariants
 
@@ -355,8 +371,8 @@ This has caused misdirected generation more than once:
 - **Once a day has its candle, that candle is the day's only row** (`planDailyWrite`, applied
   by `PriceRepository.saveDaily` in one transaction). Any other row that Madrid day is
   deleted by id, `YAHOO` or `YAHOO_LIVE`; a candle on an `asOf` already stored updates it.
-  Each candle is *inserted* (its day had no candle, even if a live or old `YAHOO` row is
-  replaced), *corrected* (same `asOf`, new price) or *unchanged* (not written). Only
+  Each candle is _inserted_ (its day had no candle, even if a live or old `YAHOO` row is
+  replaced), _corrected_ (same `asOf`, new price) or _unchanged_ (not written). Only
   inserted ones are "recovered" on screen: the overlap re-reads a week every time, so a
   count of candles written would claim recoveries on every click.
 - **A candle Yahoo has not consolidated arrives dated correctly with `close: null`**, and
@@ -440,10 +456,10 @@ Three defences, and it is worth knowing which one actually carries the weight:
    mistyped path, or a snapshot under `data/backups/` — every one a file nobody chose to
    destroy. It also **fails closed**: unset, in-memory or non-`file:` refuses too,
    because a guard that passes when it cannot tell what it is guarding is not a guard.
-   Run it as the *first* link of a destructive chain (`scripts/db-guard.ts`), never the
+   Run it as the _first_ link of a destructive chain (`scripts/db-guard.ts`), never the
    second — `db:seed` used to run `prisma migrate deploy` before the guard spoke.
 3. **The deny-list in `.claude/settings.json` — a speed bump, not a barrier.** Do not
-   rely on it and do not describe it as protection. It matches *invocation patterns*, so
+   rely on it and do not describe it as protection. It matches _invocation patterns_, so
    it catches `pnpm prisma migrate reset` and misses a wrapper script, an unlisted
    package.json alias, or three lines of TypeScript calling `fs.unlink`. Its job is to
    make the obvious destructive command require a deliberate second step.
@@ -480,9 +496,11 @@ ledger while that rule is in force. Useful, but do not mistake it for a sandbox.
   `backupDatabase` as `db:backup`), `migrate` refuses the ledger. It spawns Prisma as
   `node_modules/prisma/build/index.js` under `process.execPath`, never through a shell:
   the checkout path has a space in it.
-- The seed is **synthetic and stays synthetic** — same reason fixtures are (see *Privacy*).
+- The seed is **synthetic and stays synthetic** — same reason fixtures are (see _Privacy_).
   It encodes the shapes that have caused bugs: `fees ≠ 0`, an unpriced position, a fund
   with no holdings, two funds sharing constituents, a partial sell.
+- **Designs and screenshots are always made over the synthetic seed**, never over the
+  ledger: a screenshot of a real screen publishes the portfolio as surely as a fixture.
 - **`db:seed:showcase` does not exist, and `data/showcase.sqlite` is what it left behind.**
   The command was written locally, documented in the v0.8.0 docs pass, and deleted without
   ever being committed — git has no trace of it, there is no `package.json` entry, and the
@@ -499,7 +517,7 @@ ledger while that rule is in force. Useful, but do not mistake it for a sandbox.
 
 Two installations (and, next, the mobile app) merge by exchanging **whole user states**,
 never operation logs. `core/sync` holds what the mobile client reproduces in Dart: the
-format (`exchange.ts`, `schemaVersion: 1`, Zod both ways), `merge(local, incoming,
+format (`exchange.ts`, `schemaVersion: 2`, Zod both ways), `merge(local, incoming,
 resolutions)` and `applyPlan`, pure. `app/lib/sync.ts` runs them over `SqliteSyncStore`;
 the scripts only parse and print.
 
@@ -529,8 +547,28 @@ the scripts only parse and print.
   seen, so it decides nothing; do not "fix" it by adopting marks on equal values. The
   three-device scenarios in `test/contract/sync.json` pin it through `end`, each device's
   whole final state, and a row is set aside only against a peer whose version differs.
-- **Copying the `.sqlite` copies `SyncDevice.deviceId`**, and an import refuses a file
-  carrying its own id. Restore a backup on another machine and it is the same device.
+- **The device identity is claimed at start, from a file no copy of the database
+  carries.** `data/sync/<database file>.install-id` (`quoin.sqlite.install-id`, one per
+  database because the ledger and `dev.sqlite` share `data/`) holds
+  `{ deviceId, highWater }`: the identity this installation claimed and the newest mark
+  it handed out under it. `claimDevice` rotates when the file is missing, names another
+  id, or the database's `lastHlc` is behind `highWater`: a backup restored, here or on
+  another computer, would hand out marks other devices already hold, and the merge would
+  drop their changes as its own. Rotating gives a fresh UUID, keeps the old id as a
+  `SyncPeer` seen up to `lastHlc` (so what others hold of it comes back as news) and
+  keeps `lastHlc` as the clock's floor. The file is written after the commit; a crash in
+  between rotates again on the next start, one peer more, nothing lost. The first start
+  after updating rotates once.
+- **Nothing stamps before the claim.** `root.tsx`'s middleware holds every request until
+  it ends and answers 503 `device-unclaimed` if it fails, the sync listener starts after
+  it, and every script that stamps or syncs opens through `openDatabase()`
+  (`scripts/lib/open-database.ts`); read-only ones and `db-*` keep `announceDatabase()`.
+- **Every export raises `highWater` before it answers** (`GET /v1/sync`, `sync:export`):
+  commit, then the file (tmp + rename, reread, a few attempts, never lower), then the
+  response or the `.quoin.json`. A record that cannot be written sends nothing. Copying
+  `data/` or the volume whole copies the file too and cannot be detected: two computers
+  then share one identity, and an import refuses a file carrying its own id
+  (`SameDeviceError`).
 - **An open conflict writes nothing; a resolved one applies the whole plan.** Every
   conflict but the ledger's has a key (`conflictKey`) and takes `keep` or `take`
   (`sync:import --keep/--take <key>`). `take` adopts the value with its origin's mark;
@@ -548,19 +586,25 @@ the scripts only parse and print.
   date" and writes only the seen marks, and only if they moved: the backup window holds 30
   and the mobile app syncs often. The marks still matter — a stale `seen` lets an equal
   value with a newer mark read as news, and the next local change becomes a false conflict.
-- **The ledger has no marks.** Union by `(source, externalId)` — which is why
-  `ledgerEventWriteSchema` refuses an entry without an `externalId` and the migration gave
-  every old one `local:<id>`. `funding` only moves CASH → IN_KIND; any other difference
-  sets the row aside (`plan.setAside`): each side keeps its own, the rest applies, `seen`
-  still advances, and it is reported on every sync — up to date and dry run included —
-  until both rows agree. A linked operation is set aside whole, by the link on either
-  side. A row set aside has no way out yet (no row replacement exists), which is the case
-  of a Kraken reward valued from two price histories or a rate the ECB revised.
+- **The ledger is a union by `(source, externalId)`, and a stored row changes per
+  operation** (`operationKeyOf`: the legs of a link, a reward's `refid` and
+  `refid:income`). `ledgerEventWriteSchema` refuses an entry without an `externalId`; the
+  migration gave every old one `local:<id>`. A difference along the rewrite registry joins
+  with no mark (`plan.ledger.rewrite`). A row's `hlc` is the mark of a replacement, null
+  as imported: one new to a side replaces the operation's differing rows
+  (`plan.ledger.replace`). Anything else sets the operation aside (`plan.setAside`): each
+  side keeps its own, the rest applies, `seen` advances, and it is reported on every sync
+  — up to date and dry run included — until `ledger:<operation>` is resolved. `take` and
+  `keep` both restamp every local row of the operation, so the choice reaches a device
+  that never saw the other version.
 - **A composition is one `EtfHoldingBlock`**, the only place its day lives. `asOfInferred`
   means the file stated no unambiguous date and the day is the drop's; between two blocks
   changed on both sides only a day read from a file decides.
-- **`schemaVersion` is bumped for anything a v1 reader would misread**, e.g. deleting a
-  composition, which today has no caller and so no tombstone.
+- **`schemaVersion` is bumped for anything an older reader would misread**, e.g. deleting
+  a composition, which today has no caller and so no tombstone. Each side reads exactly
+  one version and names the side to update. **Version 2 is not published yet:** a format
+  change before the release that publishes it goes into 2, never a 3. A nullable
+  `thesis` («Sin tesis», `null` when omitted, any unknown value `invalid`) is one.
 
 ## Sync server
 
@@ -625,8 +669,8 @@ no data. A refusal is a 403 `{ error: "forbidden-host" | "cross-site" }` and a
 - **The Host header decides, on every method, reads included.** DNS rebinding makes
   `evil.com` same-origin for the browser, so `Sec-Fetch-Site` cannot see it; only `Host`
   does. Allowed: `localhost`, any IP literal (rebinding needs a name), and the names in
-  `QUOIN_ALLOWED_HOSTS`. The port is ignored: it varies legitimately (`-p 8080:3000`,
-  5173) and an attacker gains nothing from it. No normalisation: `localhost.` is refused.
+  `QUOIN_ALLOWED_HOSTS`. The port is ignored: it varies legitimately
+  (`-p 8080:3000`, 5173) and an attacker gains nothing from it. No normalisation: `localhost.` is refused.
   Read the header itself, never `request.url`'s host or `X-Forwarded-Host`, which a
   same-origin page can set.
 - **A write refuses `Sec-Fetch-Site` `cross-site` and `same-site`**: on localhost every
@@ -646,7 +690,7 @@ exports — this repo is public and that data would publish the author's portfol
 `*.csv` is gitignored, and so is `*.quoin.json`, the only name `sync:export` writes.
 
 **Test fixtures are synthetic, always.** This bites in a non-obvious place: the set of funds
-whose compositions get imported *is* the portfolio. A parser test using the real Vanguard
+whose compositions get imported _is_ the portfolio. A parser test using the real Vanguard
 and Amundi exports would disclose which funds are held, as surely as committing a
 `quoteSymbol` would. Copy the shape, invent the data.
 
@@ -668,7 +712,10 @@ overwrite. If you widen that type, a re-import silently destroys hand-set mappin
 it.** It is the only one of them the UI writes as an enum, and `rowToInstrument` throws on
 a value the domain cannot read while `list()` maps every row — so an unexpected string
 inserts cleanly and then takes down every screen that lists instruments, far from the write
-that caused it. Same failure mode as `LedgerEntry.type`, same defence.
+that caused it. Same failure mode as `LedgerEntry.type`, same defence. It is nullable: a new
+instrument has no thesis until someone chooses one, which is no pending item and no chip
+(CORE has none either). The rows from before stayed as they were, because a CORE chosen by
+hand cannot be told from the old default.
 
 ## Yahoo symbol mapping traps
 
@@ -719,7 +766,7 @@ picks up that currency's moves), and always sanity-check the price magnitude.
 - **`Instrument.type` cannot classify a fund.** Trade Republic maps both `FUND` and
   `SYNTHETIC` to `"ETF"`, so a physical-gold ETC is stored as an ETF and is
   indistinguishable from an index fund. The information is not in the CSV — a human sets it
-  once via `exposure:map`. Never infer it from the instrument name: an ETF of gold *miners*
+  once via `exposure:map`. Never infer it from the instrument name: an ETF of gold _miners_
   has "Gold" in its name and resolves to companies, not to metal.
 - **`computeExposures` takes `Map<instrumentId, WeightedLeaf[]>`** — an array, always. That
   seam paid off exactly as intended: when look-through landed, a fund went from one leaf to
@@ -771,10 +818,20 @@ no code; if you find yourself adding `if (issuer === ...)`, the design has faile
   issuer writing `FR`. A two-letter value goes through it only if `Intl.DisplayNames`
   names it in some locale, because Bloomberg exchange codes share the space with ISO:
   `CT` (Toronto) and `JT` (Tokyo) are also retired CLDR codes for Kiribati and US
-  minor islands, unnamed, so they stay as written. Known gap: `BU` is named (Myanmar)
-  and may be Bloomberg's code for Bulgaria; an exchange column carrying it would be
-  rewritten to `MM`. A test pins every rewrite ICU makes, so a Node upgrade that
-  changes the table fails there.
+  minor islands, unnamed, so they stay as written. A test pins every rewrite ICU
+  makes, so a Node upgrade that changes the table fails there.
+- **A column named for a market is read column by column** (`venueReader`): exchange,
+  bolsa, venue or plaza, and not region, country, location or país. It is Bloomberg's
+  when it holds a code of `BLOOMBERG_EXCHANGE` that is no ISO 3166 country (`LN`,
+  `FP`, `JT`); then every code of the table becomes its country (`SM` → `ES`, `CH` →
+  `CN`) and any other two-letter code stays literal. With no such code, every
+  two-letter code in it stays literal, because `CH` is Switzerland in ISO and China in
+  Bloomberg. Literal is `~` plus the code (`ABC.~CH`): never canonicalised, never
+  merged with a country's key, and no currency, since `toExchangeCode` finds nothing
+  for it. Full names read as before. **This is the only place the table is
+  inverted** (`fromExchangeCode`): everywhere else a wrong entry only fails to narrow,
+  here it puts a holding in the wrong country, so a test pins every inverted entry.
+  Holdings stored before keep their keys until the file is dropped again.
 - **The "obsolete country codes" notice on Instruments is temporary.** Holdings stored
   before the fix keep keys like `SAN.FX`; `hasObsoleteVenue` flags the fund at read and
   the notice clears when its file is dropped again (`EtfHolding` is replace-only).
@@ -825,7 +882,7 @@ manual aliasing was abandoned — 726 confirmations is not a system.
 ## Currency exposure
 
 - **OpenFIGI's `/mapping` response has no `currency` field.** `currency` is a request
-  *filter* only. The response carries `figi`, `securityType`, `marketSector`, `exchCode`,
+  _filter_ only. The response carries `figi`, `securityType`, `marketSector`, `exchCode`,
   `securityType2`, `ticker`, `name`, `shareClassFIGI`, `compositeFIGI`,
   `securityDescription`. Checked against the official docs; do not go looking for it again.
 - **OpenFIGI does not say which listing is primary, and no rule over that payload can.**
@@ -876,6 +933,13 @@ manual aliasing was abandoned — 726 confirmations is not a system.
   around 16:00 Madrid, so a sync in the morning finds none for D; restarting from the
   last day in `FxRate`, never from the last check in `FxSync`, is what asks for D again.
   A rate that arrives different for a stored day refuses the whole batch.
+- **Ask the ECB only for what it may have published** (`core/fx/ecb-schedule.ts`, the
+  mobile client's rule, pinned by `fx-schedule.json`). `latestEcbDay` is today from 16:30
+  on Frankfurt clocks, else yesterday, then back over weekends and TARGET closings;
+  `ecbFetchFrom` is null, ask nothing, when the stored series holds that day and reaches
+  back to the first use. An answer without the expected day holds the currency for 15
+  minutes (`EcbHold`, in the server process, passed only to `ensureRates`); an unanswered
+  request holds nothing, and Refresh rates and `pnpm fx:sync` are never held.
 - **A series starts a week before its currency was first used, never in 1999.** First
   use is the earliest `LedgerEntry.ts` or `PriceSnapshot.asOf` in that currency; the
   week covers a closing as long as Easter. A cold ECB query costs about 1.4 s per year
@@ -896,9 +960,9 @@ manual aliasing was abandoned — 726 confirmations is not a system.
   **FIFO** exists only for foral tax (`computeTaxHistory`, over the `walkFifo` fold in
   `core/tax/`) and is a **separate** projection. Do not merge them.
 - **Two money-in figures, both with fees included, and they are not interchangeable.**
-  *Cost of what you hold* ("Coste de lo que tienes") is the AVCO cost of the open
+  _Cost of what you hold_ ("Coste de lo que tienes") is the AVCO cost of the open
   positions — `computePositions.costBasis`, `computeCostBasisTimeline`, the chart's cost
-  line, and `PortfolioSummary.openCost` (priced or not). *Total contributed* ("Total
+  line, and `PortfolioSummary.openCost` (priced or not). _Total contributed_ ("Total
   aportado") is the money that left the bank: every purchase paid in cash, sold ones
   included — `computeReturns.totalInvested` and `computeTotalContributed`, which in real mode
   restates each purchase at its own month. The XIRR flows use the same per-trade amounts.
@@ -906,7 +970,7 @@ manual aliasing was abandoned — 726 confirmations is not a system.
   value, and excluding them flatters returns.
 - **An `IN_KIND` purchase is cost but not contribution.** A Kraken reward or a Trade
   Republic saveback is `funding: "IN_KIND"`: it enters AVCO and FIFO at its market value on
-  receipt, and stays out of *Total contributed*, the contribution count, the average and
+  receipt, and stays out of _Total contributed_, the contribution count, the average and
   the XIRR flows (`isInKind`), on both sides of the opportunity cost too. **TWR keeps it**:
   `portfolioFlows` carries every trade and only the MWR list filters, because value
   arriving with no flow behind it is booked by TWR as return. `since` comes from the full
@@ -928,7 +992,7 @@ manual aliasing was abandoned — 726 confirmations is not a system.
   link by itself, and the series is the **merged** portfolio, so a small denominator means
   the whole portfolio was small — usually at the head of the series.
 - **An extreme link has two possible causes and they need opposite fixes.** A real move on a
-  position of pennies is a denominator problem; a bad `PriceSnapshot` is a *data* problem,
+  position of pennies is a denominator problem; a bad `PriceSnapshot` is a _data_ problem,
   and a floor applied over it hides the symptom while the wrong price still feeds every
   valuation. `--around=<date>` prints each instrument's **implied price** (value ÷ quantity)
   at both ends plus the raw snapshots either side, flagging any close ≥2× the previous one.
@@ -936,8 +1000,8 @@ manual aliasing was abandoned — 726 confirmations is not a system.
   5.5× the right one.
 - **`computeRebalance` has no "surplus" phase and cannot have one.** The two-phase
   waterfall (fill the deficits, then spread the leftover by target weight) is a natural
-  design and its second phase is unreachable: weights sum to 1, so `Σ ideal =
-  totalValue + contribution` and `Σ (ideal − value) = contribution` exactly, while
+  design and its second phase is unreachable: weights sum to 1, so
+  `Σ ideal = totalValue + contribution` and `Σ (ideal − value) = contribution` exactly, while
   clamping each term at zero can only raise the sum. The total deficit is therefore
   always ≥ the contribution. A contribution big enough to fill every deficit is one
   that lands every line exactly on its ideal with nothing left over.
@@ -984,7 +1048,7 @@ manual aliasing was abandoned — 726 confirmations is not a system.
   once: reading only the first and last row makes the verdict a coin toss, because each
   spread is itself an estimate; and at 8 seeds the fitted exponent for p90 read `-0.26`
   where 16, 24 and 48 seeds read `-0.43`, `-0.46`, `-0.52`. The script printed
-  *window-limited* on the strength of that noise. Hence `--seeds` defaults to 24 and the
+  _window-limited_ on the strength of that noise. Hence `--seeds` defaults to 24 and the
   verdict is withheld below 16. **On this plan nothing is window-limited.** Widening the
   window (`pnpm prices:backfill` on the limiting instrument) is still the lever that
   matters, but for **accuracy**, not for seed-to-seed steadiness. Do not conflate the two.
@@ -1018,7 +1082,7 @@ manual aliasing was abandoned — 726 confirmations is not a system.
   Today's value uses the last rate published, at most a week old; each past close uses its
   own day's (`valuationRate`). A position whose currency has no rate in that week is left
   unvalued exactly like an unpriced one and named. A fund named "USD Acc" states the fund's
-  *denomination* currency, not the currency of the line being bought — a euro line of it
+  _denomination_ currency, not the currency of the line being bought — a euro line of it
   needs no conversion.
 - Positions without a usable price are excluded from **both** `totalValue` and
   `totalInvested` (= `pricedCost`, what `returnPct` and the all-time hero change measure
@@ -1053,7 +1117,7 @@ manual aliasing was abandoned — 726 confirmations is not a system.
   each contribution's date, value at each price mark's — because restating one turns plain
   inflation into a gap between them.
 - **The month of a trade is Madrid's, never UTC's.** `periodOf` reads it in the calendar
-  zone (*Calendar and zones*). Spain is +1 in winter and +2 in summer, so the last hour(s) of
+  zone (_Calendar and zones_). Spain is +1 in winter and +2 in summer, so the last hour(s) of
   every month are already the next month locally, by a different amount either side of the
   DST switch — a fixed offset does not fix it. Any test touching periods must include a
   month boundary in both March/October, or the bug is invisible.
@@ -1081,7 +1145,7 @@ manual aliasing was abandoned — 726 confirmations is not a system.
   than it with no level is a hole, and a hole disables real mode for the whole view and
   names the months. Same rule as `UNRESOLVED` and a missing candle: reported, never spread.
 - **`latestPeriod()` and `lastSyncedAt` are different questions and both are shown.**
-  `latestPeriod()` is the newest month INE has published — what the euros on screen *mean*.
+  `latestPeriod()` is the newest month INE has published — what the euros on screen _mean_.
   `lastSyncedAt` is when we last asked — whether anybody has checked for a newer one. A
   fresh sync of a month-old index is normal; a stale sync of the same index is not, and one
   timestamp cannot say which is the case. Do not collapse them into "updated".
@@ -1120,8 +1184,8 @@ manual aliasing was abandoned — 726 confirmations is not a system.
   same convention `impliedAnnualReturn` annualises with.
 - **The fee-free twin shares the drawn month and the loop, and the cost is per path.** Both
   pots get a twin — off-plan money is in real funds paying real fees. Two runs on the same
-  seed would agree on the draws too, but subtracting p90 from p90 subtracts two *order
-  statistics*: the ninetieth-worst fee bill is not the fee bill of the ninetieth-worst path
+  seed would agree on the draws too, but subtracting p90 from p90 subtracts two _order
+  statistics_: the ninetieth-worst fee bill is not the fee bill of the ninetieth-worst path
   unless the ranks line up, which is a coincidence, not a rule. `simulate` therefore
   accumulates both and diffs before sorting.
 - **`terCost` is opt-in.** A goal solve re-runs the whole simulation about sixty times and
@@ -1134,8 +1198,8 @@ manual aliasing was abandoned — 726 confirmations is not a system.
 
 ## Portfolio target (the savings plan)
 
-- **Versions are resolved by `activeFrom`, never by `createdAt`.** `getActiveTarget(targets,
-  day)` picks the latest `activeFrom <= day` — the same rule that makes `latest()` order
+- **Versions are resolved by `activeFrom`, never by `createdAt`.**
+  `getActiveTarget(targets, day)` picks the latest `activeFrom <= day` — the same rule that makes `latest()` order
   prices by `asOf`. A plan recorded late belongs to the past it was written for.
 - **`activeFrom` is a calendar day (`YYYY-MM-DD`), one version per day.** It was an instant,
   and a version recorded at 00:00Z took over at 01:00 Madrid. Callers pass
@@ -1167,9 +1231,12 @@ manual aliasing was abandoned — 726 confirmations is not a system.
 
 ## Fiscal
 
-Two territories, chosen by the residence: the **Bizkaia foral regime** (NF 13/2013) and
-**régimen común** (Ley 35/2006, LIRPF), which covers the peninsula, the Balearic Islands,
-Ceuta, Melilla and, in its own zone, the Canary Islands. There is no autonomous community:
+Five territories, chosen by the residence: the Basque foral regimes of **Bizkaia** (NF
+13/2013), **Gipuzkoa** (NF 3/2014) and **Álava** (NF 33/2013), the **Navarra** foral regime
+(DFLeg 4/2008) and **régimen común** (Ley 35/2006, LIRPF), which covers the peninsula, the
+Balearic Islands, Ceuta, Melilla and, in its own zone, the Canary Islands. Gipuzkoa and
+Álava are Bizkaia with their own citations; Navarra crosses its pools at 25% like común and
+has no repurchase rule for crypto, no dividend exemption and no coefficients. There is no autonomous community:
 the savings scale does not depend on one. Every rule, citation and text that differs
 between them comes from `TerritoryRules` (`citations` for what the screens and
 `tax:explain` cite) or from a `Record<Territory, …>` in the copy, never from an
@@ -1185,9 +1252,22 @@ between them comes from `TerritoryRules` (`citations` for what the screens and
   (art. 37.1.h, V0999-18). No dividend exemption. The Ceuta and Melilla deduction (art.
   68.4) is not calculated, and Settings says so.
 
+- **Updating coefficients (art. 45.2 of the Basque norms) multiply each lot's cost in
+  `walkFifo`**, gross plus fees, by the table of the sale's fiscal year at the lot's fiscal
+  year, never rounded. They apply at a loss too, to crypto, to in-kind units and to swaps,
+  and the repurchase rule reads the updated result: a deferred loss is computed once, at the
+  sale, and integrates as it was. The earliest year in a table covers the years before it,
+  and a purchase on 31 December 1994 takes 1995's. A sale year with no table is computed
+  with no coefficient and named (`CostUpdate.source` null), never with another year's table.
+  Tables are on file for sales from 2021, so only a sale before 2021 is computed without
+  one, and its loss, carried four years, no longer reaches 2025.
+  **Each December, add the next year's sales tables for `bizkaia`, `gipuzkoa` and `alava`**,
+  each with its own decree, even when they agree, before the January release and beside
+  the scales. Until a year's table is on file, a sale in that year is computed with no
+  coefficient and the tax view says so.
 - **Never cite an NF 13/2013 article number without a verifiable source for it.** Two
-  were fabricated during initial development (`Art. 47.2` for the wash-sale rule, `Art.
-  71` for carryforward — both plausible chapter-adjacent numbers, both wrong; correct are
+  were fabricated during initial development (`Art. 47.2` for the wash-sale rule,
+  `Art. 71` for carryforward — both plausible chapter-adjacent numbers, both wrong; correct are
   Art. 43 and Art. 66). The wash-sale citation was the invention, not the number: since
   NF 6/2025 (12 December, BOB 15/12/2025, effective 1 January 2025) `Art. 47.2` exists
   with other content — FIFO for fungible crypto-assets of the same type (NF 13/2013
@@ -1272,8 +1352,8 @@ between them comes from `TerritoryRules` (`citations` for what the screens and
   payment on 1 January belongs to the year before. A rule of the tax calculation, by
   `source` (`TRADE_REPUBLIC_SOURCE`); the stored `ts` is never moved. The current year's
   income block says so.
-- **Dividends are exempt up to `dividendExemption.limit` a year** (1500 €, Art. 9.24 NF
-  13/2013; none in régimen común since 2015), gross in euros, before the income pool.
+- **Dividends are exempt up to `dividendExemption.limit` a year** (1500 €, Art. 9.24 of the
+  three Basque norms; none in Navarra, nor in régimen común since 2015), gross in euros, before the income pool.
   Never an ETF's (`isCollectiveInvestment`: Trade Republic stores funds as ETF), nor an
   instrument missing from the list. Their withholdings still count: they pay on account.
   **Known limitation:** the exemption does not reach shares bought in the two months
@@ -1284,8 +1364,8 @@ between them comes from `TerritoryRules` (`citations` for what the screens and
   of the savings quota. `withholdingsOf` adds those recorded on the year's savings income,
   with no split by origin: Trade Republic's single `tax` column cannot tell Spanish from
   foreign. Interest carries `taxWithheld` only since it got its own schema; rows stored
-  before say 0 and nothing rewrites them (that would be a second `markInKind`, and the
-  sync's ledger merge sets any other difference aside). A year with Trade Republic interest at
+  before say 0 until the file is imported again: the rewrite registry moves Trade
+  Republic interest from 0 to the file's withholding, and the sync carries it. A year with Trade Republic interest at
   0 shows a notice, and that test decides no figure; interest at 0 from any other source is
   legitimate and raises nothing.
 - **The fiscal year is the calendar year in the residence's zone** (`fiscalYearOf`, Madrid
@@ -1299,7 +1379,7 @@ between them comes from `TerritoryRules` (`citations` for what the screens and
   its day and marked `valuationSource: "kraken-amountusd"`. Only a row with no `amountusd`
   falls back to the price history at the moment of receipt, injected as `PriceAt` —
   `mapGroup` stays pure and never fetches — and is marked `"yahoo"`. Zero cost hid the
-  income *and* inflated every future realised gain by the whole value of the units.
+  income _and_ inflated every future realised gain by the whole value of the units.
 - **No value from either source means discard (`reward-unpriced`), never zero.** A discard is
   counted and printed; a zero is a wrong number that looks like data. Fix by running
   `prices:backfill` and importing again — dedup by `refid` makes re-import safe. The
@@ -1308,7 +1388,7 @@ between them comes from `TerritoryRules` (`citations` for what the screens and
   after its price step and `pnpm ingest` offers to, both merging the two writes with
   `mergeRewardRetry`. An unpriced reward still carries its instrument, so a file of nothing
   but rewards creates it and the mapping step can reach it.
-- **The lookup never reaches forward.** `priceLookupFrom` takes the last price *known* at or
+- **The lookup never reaches forward.** `priceLookupFrom` takes the last price _known_ at or
   before the timestamp, within 7 days: a daily candle counts from 24 h after its date,
   because Yahoo dates it at the session open and fills it with the close, and a live row
   from its own time (`snapshotKnownAt` in `core/prices`). Keyed by the candle's date, a
@@ -1320,7 +1400,7 @@ between them comes from `TerritoryRules` (`citations` for what the screens and
   `app/adapters/README.md`. **A discard is classified by what it does to a modelled
   position, not by asset.** `swap-unpriced` (a `stable_coin` is crypto, not fiat),
   `crypto-transfer` (on-chain in or out), `fx-unavailable` (a row in another currency
-  with no ECB rate for its day, from any adapter, see *CSV ingestion*), `reward-unpriced`,
+  with no ECB rate for its day, from any adapter, see _CSV ingestion_), `reward-unpriced`,
   `earn-return-unverified` and `invalid-crypto-code` each leave a position wrong, and `AFFECTS_POSITION` flags
   them so the wizard and `pnpm ingest` warn. Every Kraken discard
   carries a per-group detail (date, type, subtype, asset or pair — never amounts).
@@ -1363,14 +1443,17 @@ amount alone decides there.
   `TRADE_REPUBLIC_SOURCE`) enters the income pool at its value on receipt with its
   withholding, and the Art. 9.24 exemption never reaches it. Only the classification moves:
   the rows stay `IN_KIND`, out of contributions.
-- **The only write that changes a stored ledger row is `markInKind`.** Saveback rows were
-  discarded before this existed, so past purchases sit in the ledger as `CASH` and only a
-  re-import can mark them; `append` skips existing rows, so `persistBatch` calls
-  `markInKind` after it. It flips `funding` from `CASH` to `IN_KIND` on rows matching an
-  `IN_KIND` event by `(source, externalId)` — never the reverse, never another column. Not
-  the reverse because an export that cuts a pair in half maps the purchase as `CASH`, and
-  re-importing it must not undo a pair an earlier file found. An integration test pins that
-  no other column moves. Every other ledger write is append-only.
+- **A stored ledger row changes in two ways only: the rewrite registry and a replacement
+  with its mark** (_Sync_). `LEDGER_REWRITES` (`core/domain/ledger-rewrites.ts`) declares,
+  as data, which field may move, on which rows, from what to what: `funding` CASH →
+  IN_KIND on any row, `taxWithheld` 0 → a positive amount on Trade Republic `INTEREST`.
+  Each moves one way only, so devices that merge in any order end on the same value with
+  no mark, and one that does not know a rule sets the row aside until it does. The import
+  applies it in `importBatch` (`importRewrite`), the merge in `reconcileLedgerRows`.
+  Saveback purchases stored as `CASH` before pairing existed are marked by a re-import;
+  never the reverse, because an export that cuts a pair in half maps the purchase as
+  `CASH`. A new rewrite is a rule and a case in `ledger-rewrites.json`, never a new write
+  path. Every other ledger write is append-only.
 
 ## Ledger entry types
 
@@ -1392,6 +1475,13 @@ adding it in **both** places, in the same change.
   is the measured case: `migrate dev` generated a rebuild for a plain new column, so it was
   written with `--create-only` as `ADD COLUMN`. `funding` has its own CHECK
   (`CASH | IN_KIND`), same reason as `type`.
+- **A migration of more than one statement goes between `BEGIN;` and `COMMIT;`.**
+  Prisma does not wrap a SQLite migration in a transaction (measured): one that fails
+  halfway stays halfway, as the thesis one would have with its column dropped and the
+  values only in a copy. The migrations applied before that rule are left as they are.
+- **Dropping NOT NULL, a DEFAULT or a CHECK needs no rebuild**: copy the column aside,
+  `DROP COLUMN`, `ADD COLUMN` it again and copy back (`instrument_thesis_nullable`). The
+  column moves to the end of the table, and `DROP COLUMN` refuses a column with an index.
 - **Which `fxSource` fits which row is the domain's rule, checked at write, and never a
   database CHECK.** `ledgerEventWriteSchema` (called by `eventToCreateData`, the only
   ledger write path) allows `IDENTITY` only for a row in EUR with no `fxRate`,
@@ -1426,6 +1516,7 @@ adding it in **both** places, in the same change.
   `pnpm tax:explain` through `taxExclusions`, because a holding missing from a tax
   report in silence is the worst place for it; Movements keeps the row with "—" and
   "No exchange rate" instead of an amount, and leaves it out of the net cash flow.
+
 ## CSV ingestion
 
 **The broker is detected from the header row, never from the filename and never by
@@ -1448,7 +1539,8 @@ for an unknown broker. Bytes reach text only through `decodeCsv`, strict UTF-8
 (`invalid-encoding`), in the wizard and in `pnpm ingest`; the server receives text.
 
 **A row is never an anonymous error and never a 500.** A row the file cannot describe is a
-`RowError` named by its `externalId`, date and type as written — by its position among
+`RowError` named by its `externalId`, the instant read (`RowRef.at`, shown in the display
+zone; the text as written only when it could not be read) and type — by its position among
 non-empty records only when it has no id — with a typed reason; the rest imports. A file
 that cannot be imported at all is a `CsvFileError` (`invalid-encoding`, `unparseable`,
 `missing-column`, or a Kraken row: every Kraken row is needed for the balance check, so
@@ -1457,7 +1549,14 @@ Trade Republic sends that Quoin does not read is a discard, `unsupported-asset-c
 never a guessed type; `DiscardDetail.affectsPosition` overrides `AFFECTS_POSITION` per
 row (a trade warns, a dividend does not) and a group warns if any row does.
 
-Append is idempotent: dedup by `source` + `externalId`.
+**An import is one transaction** (`LedgerRepository.importBatch`): instruments, the rows
+already stored, the new ones and the rewrites the registry allows, or none of it. It
+carries its own timeout, `IMPORT_TRANSACTION_TIMEOUT_MS` (60 s): its body awaits only
+Prisma, so Prisma's 5 s timer cannot fire inside it (30 000 rows took 24.6 s). Dedup by
+`source` + `externalId`, looked up source by source, `STORED_LOOKUP_CHUNK` (500) ids at a
+time: one `OR` of pairs crossed SQLite's 999 bound parameters at 499 rows. Trade Republic
+rows repeated under one `transaction_id` are read once when identical, and are one
+`duplicate-id` row error when any differs.
 
 **`BatchBuilder` converts and applies `ledgerEventWriteSchema` while planning, for every
 adapter.** An event in another currency with no conversion gets the ECB rate of its Madrid
@@ -1483,6 +1582,11 @@ Sort order (`/portfolio`), chart range (`/`), page (`/movements`), the rebalance
 (`/projection`, `?detail=1`) live in **URL search params**, written by the UI and read by
 the **loader**.
 
+**The page size is both.** `?size=` (10, 25, 50, 100) wins; without it the loader reads
+the `quoin-page-size` cookie, written when a size is picked, and falls back to 10
+(`parsePageSize`). A list paginated in the browser reads the same value from its loader,
+so nothing changes the URL or loads twice. `Pagination` hides itself at 10 rows or fewer.
+
 **A preference is not view state.** The concentration threshold and the benchmark are
 cookies set only from `/settings` (`quoin-threshold`, `quoin-benchmark`), parsed by the
 loaders that use them. The threshold used to be `?threshold=` plus a slider on
@@ -1501,8 +1605,13 @@ read from the URL, never a hand-kept list** (`carriedParams`). The list version 
 a smaller version of this: it works until someone adds a param elsewhere on the page and
 never thinks about that form, which is exactly how submitting the rebalance split started
 throwing the user back to the exposure tab. No context, no state lifting, and the view stays
-shareable. A route opts into the header's range selector with `handle = { range: true }`;
-`handle.title` sets the header title and is a `(t: Copy, data) => string`, not a string.
+shareable.
+
+**The page header is drawn by the shell from the route's `handle`** (`nav/AppHeader`):
+`title` and `subtitle` are `(t: Copy, data, f?) => string`, `actions` is a component that
+receives the loader data, `basis: true` adds the nominal/real toggle and `parent` the back
+link. A route renders no `<h1>` of its own. Controls that belong to one block (a chart's
+range, a table's filters) live in that block, not in the header.
 
 ## Route modules
 
@@ -1519,8 +1628,8 @@ shareable. A route opts into the header's range selector with `handle = { range:
   exports through their own chunk. Write a bespoke one only when it says something the
   generic card cannot; `instrument.tsx` is the only case (it distinguishes a 404 and
   offers the way back).
-- **The error arrives as a prop, never from `useRouteError()`.** `{ error }:
-  Route.ErrorBoundaryProps` is the Framework Mode signature; the hook is Data Mode's and
+- **The error arrives as a prop, never from `useRouteError()`.**
+  `{ error }: Route.ErrorBoundaryProps` is the Framework Mode signature; the hook is Data Mode's and
   works here only by compatibility. The shared component cannot use that type at all —
   `params` and `loaderData` are generated per route, so a component with no route has no
   `Route` namespace to import. It takes `{ error }: { error: unknown }` and reads one
@@ -1533,20 +1642,39 @@ shareable. A route opts into the header's range selector with `handle = { range:
 unknown token and raises nothing, so **typecheck, lint and build all pass** and the element
 simply renders unstyled. Check `app/app.css` for the real tokens before inventing one:
 
-- surfaces — `--color-bg`, `--color-surface`, `--color-surface-2`
+- surfaces — `--color-bg`, `--color-surface`, `--color-surface-2`, `--color-panel` (menu
+  and dialogs), `--color-tooltip` / `--color-tooltip-border`
 - lines — `--color-border`, `--color-border-subtle`
-- text, lightest to faintest — `--color-text`, `--color-body`, `--color-muted`,
-  `--color-faint`
+- text, lightest to faintest — `--color-text`, `--color-body`, `--color-muted`. **`--color-faint`
+  is decorative only** (a rail, a disabled glyph): it is under 3:1 in both themes, so it is
+  never text and never a chart mark
 - the inverted pair — `--color-accent` and `--color-on-accent`, always together: accent is
   near-white on dark and near-black on light, so anything painted `bg-accent` needs
   `text-on-accent` or it disappears in one theme
 - signals — `--color-positive`, `--color-negative`
-- the ramp — `--color-dn-1..5`
+- the ramp — `--color-dn-1..5`, and the `hatch` utility
 - non-colour — `--font-sans`, `--font-mono`, `--spacing-gutter`, `--spacing-row`,
-  `--spacing-header`, `--radius-card`
+  `--spacing-header`, `--radius-card`, `--radius-tile`, `--radius-chart`,
+  `--radius-dialog`, `--radius-panel`. No shadows anywhere: depth is a
+  border, never a `shadow-*`
 
 `dn-1..5` is a **greyscale ramp**, not a categorical palette. The design is monochrome and
-green/red are reserved as semantic signals — a category is not a warning.
+green/red are reserved as semantic signals — a category is not a warning. `dn-1..4` each
+clear 3:1 on `bg` in both themes (WCAG for graphics), and `dn-3`/`dn-4` are too close to
+tell apart by tone, so the fourth category is drawn **hatched** (`categoryFill` in
+`charts/palette.ts`). The light theme's `positive` and `negative` are darker than the
+dark theme's because small text needs 4.5:1 on a light background.
+
+**No boxes.** A screen is open sections (`ui/Section`: a fine `border-subtle` rule above,
+`gap-12` between blocks from the shell). A surface with a background survives only where
+it means something: a chart area (hatched), a control, a drop zone, a dialog. Buttons,
+segmented controls, fields and chips are pills; dialogs and panels use `--radius-dialog`.
+
+**Icons come from `ui/icons` and nowhere else** — Hugeicons stroke rounded, the set
+quoin-mobile uses. ESLint refuses `@hugeicons/*` outside that module. A primitive's icon
+prop is typed `IconComponent`, structural, so it never names the package. An instrument's
+mark is `ui/InstrumentMark`, the same rule as `instrumentMark` on mobile: a stock is a
+circle with its initial, a crypto a coin, a fund a tile with its effective category.
 
 **Every figure carries `font-mono`** (Geist Mono, `TABLE_NUM` in `app/components/ui/table.ts`
 for table cells). Amounts are read down a column, and a proportional face makes the digits
@@ -1619,10 +1747,10 @@ agree on both and nothing catches it when they drift:
 
 - `px-gutter` (`--spacing-gutter`, 20px) — horizontal inset of any band, row or panel
   inside a card. One number, so a card header lines up with the column beneath it.
-- `py-row` (`--spacing-row`, 10px) — vertical padding of a data-table row and of the
-  header above it. 10px is not `py-2.5` under another name: it is a **decision** that these
-  tables are read daily on a desktop with dozens of rows on screen, so density beats air.
-  Right-aligned numeric columns are what carry scannability here, not row height.
+- `py-row` (`--spacing-row`, 13px) — vertical padding of a data-table row. 13px is a
+  **decision** of the 2026-11 redesign: rows carry an instrument mark and the tables sit in
+  open sections, not cards. It was 10px before, when density beat air; change it here and
+  every table follows. Right-aligned numeric columns still carry scannability.
 
 Drift in these two is not cosmetic — it is a misalignment bug that passes typecheck, lint
 and build, exactly like an unknown Tailwind class. It has happened twice: `TaxSaleItem`
@@ -1639,12 +1767,17 @@ built for generality rather than for a second real case. Revisit when a tenth ta
 something the ninth already has — not before, and not as a tidy-up.
 
 **What they do share is a stylesheet, not a component: `app/components/ui/table.ts`.**
-`TABLE_SCROLL`, `TABLE_HEAD`, `TABLE_CELLS`, `TABLE_DIVIDER`, `TABLE_ROW` (cells +
-divider) and `TABLE_NUM` are class strings every table imports. Compose them with the
-route's own grid template — `` `${TABLE_ROW} ${GRID}` `` — and add the row height there,
-since it is the one thing that legitimately differs per table. This is the spacing fix the
-tokens above started: a header and its body rows cannot drift when both read the same
-constant. Add a class string here before adding a prop to a component that does not exist.
+Every table imports its class strings and composes them with its own grid template —
+`` `${TABLE_ROW} ${GRID}` ``. They fix the row height (`min-h-16`), the cell padding
+(`px-3`) and the column gap (`gap-x-5`) for every table, so a header and its rows cannot
+drift. `TABLE_SCROLL` is `-mx-3` plus `overflow-x-auto`: the text lines up with the
+section and `TABLE_HOVER`'s background (a clickable row: divider on the `li`, cells and
+hover on the link or button) reaches past it without being clipped. Every grid has a
+`min-w-*` worked out from its fixed tracks, the gaps and the padding, and scrolls below
+it instead of clipping. `TABLE_NUM` is right-aligned with tabular figures; a date or an
+id is `TABLE_MONO`. A text column after a number takes `TABLE_AFTER_NUM`. The two real
+`<table>`s use `TABLE_TH` and `TABLE_TD`. Add a class string here before adding a prop
+to a component that does not exist.
 
 Also declare `color-scheme` when adding native controls, so the OS draws the popup in the
 right theme. The app currently has **no native `<select>` left** (`ui/Select.tsx`) and no
@@ -1669,9 +1802,9 @@ build and 904 green tests; it took `curl` against `pnpm dev` to see the `<title>
 change to copy, formatting or the shell, hit the routes and read the output — a green suite
 is not evidence that a screen renders.
 
-CI (GitHub Actions) runs lint + typecheck + build + test + test:integration on every push
-and PR — the same five `pnpm verify:full` runs locally. All five must pass. `pnpm verify`
-is the first four alone (no integration); `verify:full` is the gate to run before tagging
+CI (GitHub Actions) runs format:check + lint + typecheck + build + test + test:integration on
+every push and PR — the same six `pnpm verify:full` runs locally. All six must pass.
+`pnpm verify` is the first five alone (no integration); `verify:full` is the gate to run before tagging
 a release.
 
 ## Workflow
@@ -1716,6 +1849,14 @@ The image is **public**. Everything below was found by running it, not by readin
 - **`prisma` and `tsx` are `dependencies`, not `devDependencies`.** The runtime stage installs
   `--prod`, and it needs `prisma migrate deploy` and `tsx` for `db-backup`. Move either back
   and the image builds fine and fails at start.
+- **The icon set is a `devDependency` bundled into the server** (`ssr.noExternal` in
+  `vite.config.ts`). Vite leaves every other package external, so the server imports it at
+  run time and the image must install it; `@hugeicons/core-free-icons` alone is about
+  80 MB. A package moved to `devDependencies` without its `noExternal` entry builds fine
+  and fails at start — the Docker smoke step is what catches it. papaparse, recharts,
+  sonner, uqr, xlsx and zod are bundled the same way, but for the build only
+  (`BUILD_ONLY`): in `pnpm dev`, Vite's module runner evaluates an inlined UMD package
+  (papaparse) as ESM and fails on `this`, while the build bundles it fine.
 - **`*.sh` is forced to LF by `.gitattributes`.** With `core.autocrlf=true` a Windows
   checkout hands `sh` a `\r` on every line.
 - **arm64 builds on a native runner (`ubuntu-24.04-arm`), never under QEMU.** Emulated on

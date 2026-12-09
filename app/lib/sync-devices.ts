@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { PairedDevice } from "~/adapters/persistence";
+
 import type { Copy } from "./i18n";
 import type { PairingState } from "./sync-pairing";
 
@@ -12,7 +14,28 @@ export interface DeviceView {
   lastSyncAt: string | null;
   lastAddress: string | null;
   lastCounts: string | null;
-  revokedAt: string | null;
+}
+
+export function deviceViews(devices: readonly PairedDevice[]): DeviceView[] {
+  return devices
+    .filter((device) => device.revokedAt === null)
+    .map((device) => ({
+      deviceId: device.deviceId,
+      name: device.name,
+      pairedAt: device.pairedAt.toISOString(),
+      lastSyncAt: device.lastSyncAt?.toISOString() ?? null,
+      lastAddress: device.lastAddress,
+      lastCounts: device.lastCounts,
+    }));
+}
+
+export function lastPhoneSync(devices: readonly PairedDevice[]): string | null {
+  let last: Date | null = null;
+  for (const device of devices) {
+    if (device.revokedAt !== null || device.lastSyncAt === null) continue;
+    if (last === null || device.lastSyncAt > last) last = device.lastSyncAt;
+  }
+  return last?.toISOString() ?? null;
 }
 
 export interface DevicesView {
@@ -129,6 +152,8 @@ const count = z.number().int().nonnegative().catch(0).default(0);
 const lastCountsSchema = z.object({
   ledger: count,
   inKind: count,
+  corrected: count,
+  replaced: count,
   setAside: count,
   newInstruments: count,
   changedInstruments: count,
@@ -166,7 +191,8 @@ export function summarizeLastSync(
   const part = (n: number, text: (n: number) => string) =>
     n > 0 ? [text(n)] : [];
   const changes = [
-    ...part(counts.ledger + counts.inKind, copy.ledger),
+    ...part(counts.ledger + counts.inKind + counts.corrected, copy.ledger),
+    ...part(counts.replaced, copy.replaced),
     ...part(
       counts.newInstruments + counts.changedInstruments,
       copy.instruments,

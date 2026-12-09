@@ -255,7 +255,12 @@ const merges = [
     }),
     expected: {
       setAside: [
-        { kind: "ledger", key: "TR_CSV::t-1", fields: ["grossAmount"] },
+        {
+          kind: "ledger",
+          key: "TR_CSV::t-1",
+          operation: "TR_CSV::t-1",
+          fields: ["grossAmount"],
+        },
       ],
       apply: { ledger: { insert: [buy("t-2")] } },
     },
@@ -275,9 +280,15 @@ const merges = [
         {
           kind: "ledger",
           key: "KRAKEN_CSV::R2",
+          operation: "KRAKEN_CSV::R2",
           fields: ["price", "grossAmount"],
         },
-        { kind: "ledger", key: "KRAKEN_CSV::R2:income", fields: ["grossAmount"] },
+        {
+          kind: "ledger",
+          key: "KRAKEN_CSV::R2:income",
+          operation: "KRAKEN_CSV::R2",
+          fields: ["grossAmount"],
+        },
       ],
     },
   },
@@ -288,7 +299,13 @@ const merges = [
       instruments: [fund()],
       ledger: [buy("t-1", { funding: "IN_KIND" })],
     }),
-    expected: { apply: { ledger: { markInKind: ["TR_CSV::t-1"] } } },
+    expected: {
+      apply: {
+        ledger: {
+          rewrite: [{ key: "TR_CSV::t-1", patch: { funding: "IN_KIND" } }],
+        },
+      },
+    },
   },
   {
     name: "IN_KIND here, CASH there: it stays IN_KIND",
@@ -384,7 +401,12 @@ const merges = [
     }),
     expected: {
       setAside: [
-        { kind: "ledger", key: "KRAKEN_CSV::S1:sell", fields: ["grossAmount"] },
+        {
+          kind: "ledger",
+          key: "KRAKEN_CSV::S1:sell",
+          operation: "KRAKEN_CSV::S1",
+          fields: ["grossAmount"],
+        },
       ],
     },
   },
@@ -407,6 +429,7 @@ const merges = [
         {
           kind: "ledger",
           key: "KRAKEN_CSV::S1:sell",
+          operation: "KRAKEN_CSV::S1",
           fields: ["linkId", "linkKind"],
         },
       ],
@@ -887,6 +910,251 @@ const merges = [
       ],
     },
   },
+  {
+    name: "An instrument with no thesis enters with none",
+    local: local(),
+    incoming: incoming({ instruments: [fund()] }),
+    expected: { apply: { instruments: { insert: [fund({ thesis: null })] } } },
+  },
+  {
+    name: "A thesis cleared there is taken, with its origin's mark",
+    local: local({
+      instruments: [fund({ thesis: "CORE", thesisHlc: m(A, T - 10 * MIN) })],
+    }),
+    incoming: incoming({
+      instruments: [fund({ thesis: null, thesisHlc: m(B, T + 5 * MIN) })],
+    }),
+    expected: {
+      apply: {
+        instruments: {
+          update: [
+            {
+              id: FUND,
+              patch: { thesis: null, thesisHlc: m(B, T + 5 * MIN) },
+            },
+          ],
+        },
+      },
+    },
+  },
+  {
+    name: "CORE with no mark against no thesis with no mark is a conflict",
+    local: local({ instruments: [fund({ thesis: "CORE" })] }),
+    incoming: incoming({ instruments: [fund()] }),
+    expected: {
+      conflicts: [
+        {
+          kind: "field",
+          entity: "instrument",
+          key: FUND,
+          field: "thesis",
+          local: "CORE",
+          incoming: null,
+        },
+      ],
+    },
+  },
+];
+
+const interest = (taxWithheld: string, extra: Row = {}) =>
+  buy("i-1", {
+    type: "INTEREST",
+    instrumentId: null,
+    quantity: null,
+    price: null,
+    grossAmount: "4.20",
+    taxWithheld,
+    ...extra,
+  });
+const marked = (rows: Row[], hlc: string) => rows.map((row) => ({ ...row, hlc }));
+const r2v1 = [reward("R2", "2.10", "1.05"), rewardIncome("R2", "1.05")];
+const r2v2 = [reward("R2", "2.12", "1.06"), rewardIncome("R2", "1.06")];
+const R2_ROWS = ["KRAKEN_CSV::R2", "KRAKEN_CSV::R2:income"];
+const r2Apart = (fieldsBuy: string[], fieldsIncome: string[]) => [
+  {
+    kind: "ledger",
+    key: "KRAKEN_CSV::R2",
+    operation: "KRAKEN_CSV::R2",
+    fields: fieldsBuy,
+  },
+  {
+    kind: "ledger",
+    key: "KRAKEN_CSV::R2:income",
+    operation: "KRAKEN_CSV::R2",
+    fields: fieldsIncome,
+  },
+];
+
+const ledgerMerges = [
+  {
+    name: "Trade Republic interest stored here without its withholding, there with it: the withholding is adopted",
+    local: local({ ledger: [interest("0")] }),
+    incoming: incoming({ ledger: [interest("0.80")] }),
+    expected: {
+      apply: {
+        ledger: {
+          rewrite: [{ key: "TR_CSV::i-1", patch: { taxWithheld: "0.80" } }],
+        },
+      },
+    },
+  },
+  {
+    name: "Trade Republic interest with its withholding here, without it there: it is kept",
+    local: local({ ledger: [interest("0.80")] }),
+    incoming: incoming({ ledger: [interest("0")] }),
+    expected: {},
+  },
+  {
+    name: "A withholding to adopt beside an amount that differs: the row is set aside and nothing is adopted",
+    local: local({ ledger: [interest("0")] }),
+    incoming: incoming({ ledger: [interest("0.80", { grossAmount: "4.25" })] }),
+    expected: {
+      setAside: [
+        {
+          kind: "ledger",
+          key: "TR_CSV::i-1",
+          operation: "TR_CSV::i-1",
+          fields: ["grossAmount"],
+        },
+      ],
+    },
+  },
+  {
+    name: "A replacement made there and new here is taken, the reward's two rows together, with its mark",
+    local: local({ instruments: [coin()], ledger: r2v1 }),
+    incoming: incoming({
+      instruments: [coin()],
+      ledger: marked(r2v2, m(B, T + MIN)),
+    }),
+    expected: {
+      apply: { ledger: { replace: marked(r2v2, m(B, T + MIN)) } },
+    },
+  },
+  {
+    name: "A replacement made here that the other side has not seen is kept, and nothing is set aside",
+    local: local({
+      instruments: [coin()],
+      ledger: marked(r2v1, m(A, T + MIN)),
+    }),
+    incoming: incoming({ instruments: [coin()], ledger: r2v2 }),
+    expected: {},
+  },
+  {
+    name: "A replacement made here that the other side has already seen is not taken back from its older version",
+    local: local({
+      instruments: [coin()],
+      ledger: marked(r2v1, m(A, T - MIN)),
+    }),
+    incoming: incoming({ instruments: [coin()], ledger: r2v2 }),
+    expected: { setAside: r2Apart(["price", "grossAmount"], ["grossAmount"]) },
+  },
+  {
+    name: "Two replacements of one operation, each new to the other side: set aside",
+    local: local({
+      instruments: [coin()],
+      ledger: marked(r2v1, m(A, T + MIN)),
+    }),
+    incoming: incoming({
+      instruments: [coin()],
+      ledger: marked(r2v2, m(B, T + MIN)),
+    }),
+    expected: { setAside: r2Apart(["price", "grossAmount"], ["grossAmount"]) },
+  },
+  {
+    name: "A replaced row both sides have seen, moved forward by a rule on one of them: joined",
+    local: local({
+      instruments: [fund()],
+      ledger: [buy("t-1", { hlc: m(B, T - MIN) })],
+    }),
+    incoming: incoming({
+      instruments: [fund()],
+      ledger: [buy("t-1", { funding: "IN_KIND", hlc: m(B, T - MIN) })],
+    }),
+    expected: {
+      apply: {
+        ledger: {
+          rewrite: [{ key: "TR_CSV::t-1", patch: { funding: "IN_KIND" } }],
+        },
+      },
+    },
+  },
+  {
+    name: "The same version with different marks: nothing to do",
+    local: local({
+      instruments: [coin()],
+      ledger: marked(r2v2, m(A, T + MIN)),
+    }),
+    incoming: incoming({ instruments: [coin()], ledger: r2v2 }),
+    expected: {},
+  },
+];
+
+const ledgerResolutions = [
+  {
+    name: "take: a set-aside operation adopts the rows there, the reward's two rows together, under a fresh mark here",
+    local: local({ instruments: [coin()], ledger: r2v1 }),
+    incoming: incoming({ instruments: [coin()], ledger: r2v2 }),
+    resolutions: { "ledger:KRAKEN_CSV::R2": "take" },
+    expected: {
+      apply: {
+        ledger: { replace: r2v2 },
+        restamp: [
+          { kind: "ledger", operation: "KRAKEN_CSV::R2", keys: R2_ROWS },
+        ],
+      },
+    },
+  },
+  {
+    name: "keep: a set-aside operation keeps the rows here and marks them afresh",
+    local: local({ instruments: [coin()], ledger: r2v1 }),
+    incoming: incoming({ instruments: [coin()], ledger: r2v2 }),
+    resolutions: { "ledger:KRAKEN_CSV::R2": "keep" },
+    expected: {
+      apply: {
+        restamp: [
+          { kind: "ledger", operation: "KRAKEN_CSV::R2", keys: R2_ROWS },
+        ],
+      },
+    },
+  },
+  {
+    name: "take: a swap is replaced by its link, both legs",
+    local: local({
+      instruments: [coin(), stock()],
+      ledger: [swapLeg("S1:sell", "S1", "SELL"), swapLeg("S1:buy", "S1")],
+    }),
+    incoming: incoming({
+      instruments: [coin(), stock()],
+      ledger: [
+        swapLeg("S1:sell", "S1", "SELL"),
+        { ...swapLeg("S1:buy", "S1"), grossAmount: "99", price: "99" },
+      ],
+    }),
+    resolutions: { "ledger:KRAKEN_CSV::S1": "take" },
+    expected: {
+      apply: {
+        ledger: {
+          replace: [
+            { ...swapLeg("S1:buy", "S1"), grossAmount: "99", price: "99" },
+          ],
+        },
+        restamp: [
+          {
+            kind: "ledger",
+            operation: "KRAKEN_CSV::S1",
+            keys: ["KRAKEN_CSV::S1:buy", "KRAKEN_CSV::S1:sell"],
+          },
+        ],
+      },
+    },
+  },
+  {
+    name: "A ledger resolution for an operation that is not set aside is refused",
+    local: local({ instruments: [coin()], ledger: r2v2 }),
+    incoming: incoming({ instruments: [coin()], ledger: r2v2 }),
+    resolutions: { "ledger:KRAKEN_CSV::R2": "take" },
+    expected: { error: "unknown-resolution" },
+  },
 ];
 
 const terHere = fund({ ter: "0.0025", terHlc: m(A, T + 5 * MIN) });
@@ -1090,6 +1358,28 @@ const resolutions = [
     incoming: incoming({ instruments: [fund()] }),
     resolutions: { "settings:residence": "keep" },
     expected: { error: "unknown-resolution" },
+  },
+  {
+    name: "take: no thesis there replaces an unmarked CORE here",
+    local: local({ instruments: [fund({ thesis: "CORE" })] }),
+    incoming: incoming({ instruments: [fund()] }),
+    resolutions: { [`instrument:${FUND}:thesis`]: "take" },
+    expected: {
+      apply: {
+        instruments: {
+          update: [{ id: FUND, patch: { thesis: null, thesisHlc: null } }],
+        },
+      },
+    },
+  },
+  {
+    name: "keep: an unmarked CORE here is kept and marked afresh",
+    local: local({ instruments: [fund({ thesis: "CORE" })] }),
+    incoming: incoming({ instruments: [fund()] }),
+    resolutions: { [`instrument:${FUND}:thesis`]: "keep" },
+    expected: {
+      apply: { restamp: [{ kind: "instrument", id: FUND, field: "thesis" }] },
+    },
   },
 ];
 
@@ -1529,6 +1819,103 @@ const threeDevices = [
   },
 ];
 
+const holder = (deviceId: string, state: Row) => ({
+  lastHlc: m(deviceId, T + 5 * MIN),
+  state: { deviceId, ...state },
+});
+const replacedEverywhere = marked(r2v2, m(C, at(30)));
+
+const ledgerScenarios = [
+  {
+    name: "Three devices: the phone resolves a reward set aside between two PCs, and the choice reaches the PC that never saw the other version",
+    devices: {
+      [A]: holder(A, { instruments: [coin()], ledger: r2v1 }),
+      [B]: holder(B, { instruments: [coin()], ledger: r2v2 }),
+      [C]: holder(C, { instruments: [coin()] }),
+    },
+    steps: [
+      { from: A, to: C, nowMs: at(10), status: "applied" },
+      {
+        from: B,
+        to: C,
+        nowMs: at(20),
+        status: "up-to-date",
+        setAside: R2_ROWS,
+      },
+      {
+        from: B,
+        to: C,
+        nowMs: at(30),
+        resolutions: { "ledger:KRAKEN_CSV::R2": "take" },
+        status: "applied",
+      },
+      { from: C, to: B, nowMs: at(40), status: "up-to-date" },
+      {
+        from: C,
+        to: A,
+        nowMs: at(50),
+        status: "applied",
+        apply: { ledger: { replace: replacedEverywhere } },
+      },
+      { from: A, to: C, nowMs: at(60), status: "up-to-date" },
+    ],
+    end: {
+      [A]: {
+        setAside: { [C]: [] },
+        state: {
+          deviceId: A,
+          peers: peers({ [B]: m(B, at(30)), [C]: m(C, at(50)) }),
+          instruments: [coin()],
+          ledger: replacedEverywhere,
+        },
+      },
+      [B]: {
+        setAside: { [C]: [] },
+        state: {
+          deviceId: B,
+          peers: peers({ [A]: m(A, at(10)), [C]: m(C, at(40)) }),
+          instruments: [coin()],
+          ledger: r2v2,
+        },
+      },
+      [C]: {
+        setAside: { [A]: [], [B]: [] },
+        state: {
+          deviceId: C,
+          peers: peers({ [A]: m(A, at(60)), [B]: m(B, at(30)) }),
+          instruments: [coin()],
+          ledger: replacedEverywhere,
+        },
+      },
+    },
+  },
+  {
+    name: "Three devices: a withholding imported on one PC reaches the other through the phone, with no mark",
+    devices: {
+      [A]: holder(A, { ledger: [interest("0")] }),
+      [B]: holder(B, { ledger: [interest("0.80")] }),
+      [C]: holder(C, {}),
+    },
+    steps: [
+      { from: A, to: C, nowMs: at(10), status: "applied" },
+      {
+        from: B,
+        to: C,
+        nowMs: at(20),
+        status: "applied",
+        apply: {
+          ledger: {
+            rewrite: [{ key: "TR_CSV::i-1", patch: { taxWithheld: "0.80" } }],
+          },
+        },
+      },
+      { from: C, to: A, nowMs: at(30), status: "applied" },
+      { from: A, to: B, nowMs: at(40), status: "up-to-date" },
+    ],
+    converged: true,
+  },
+];
+
 const scenarios = [
   {
     name: "A field resolved once stays resolved: the next syncs both ways are up to date",
@@ -1639,10 +2026,49 @@ const scenarios = [
     ],
     converged: false,
   },
+  {
+    name: "A thesis cleared on one side reaches the other and both converge",
+    devices: {
+      [A]: device(A, B, {
+        instruments: [fund({ thesis: "CONVICTION", thesisHlc: m(A, T) })],
+      }),
+      [B]: device(B, A, {
+        instruments: [fund({ thesis: "CONVICTION", thesisHlc: m(A, T) })],
+      }),
+    },
+    steps: [
+      {
+        edit: A,
+        nowMs: at(10),
+        apply: {
+          instruments: { update: [{ id: FUND, patch: { thesis: null } }] },
+          restamp: [{ kind: "instrument", id: FUND, field: "thesis" }],
+        },
+      },
+      {
+        from: A,
+        to: B,
+        nowMs: at(11),
+        status: "applied",
+        apply: {
+          instruments: {
+            update: [
+              {
+                id: FUND,
+                patch: { thesis: null, thesisHlc: m(A, at(10)) },
+              },
+            ],
+          },
+        },
+      },
+      { from: B, to: A, nowMs: at(12), status: "up-to-date" },
+    ],
+    converged: true,
+  },
 ];
 
 const valid = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   deviceId: B,
   exportHlc: m(B, T),
   settings: { residence: "bizkaia", residenceHlc: null },
@@ -1650,7 +2076,12 @@ const valid = {
 const refusals = [
   {
     name: "A schemaVersion this version does not read",
-    file: { ...valid, schemaVersion: 2 },
+    file: { ...valid, schemaVersion: 3 },
+    error: "unsupported-schema-version",
+  },
+  {
+    name: "A schemaVersion 1 file, written before a ledger row could be replaced",
+    file: { ...valid, schemaVersion: 1 },
     error: "unsupported-schema-version",
   },
   {
@@ -1692,6 +2123,11 @@ const refusals = [
     file: { ...valid, holdings: [block("2026-09-30", false, null)] },
     error: "invalid",
   },
+  {
+    name: "A thesis this version does not know",
+    file: { ...valid, instruments: [fund({ thesis: "SPECULATIVE" })] },
+    error: "invalid",
+  },
 ];
 
 export const SYNC_CONTRACT_FILE = fileURLToPath(
@@ -1704,9 +2140,9 @@ export function syncContractJson(): string {
       contract: "sync",
       version: 1,
       description:
-        'How two devices\' user states merge, and which exchange files are refused. Shared with the mobile client: both implementations must reproduce every case. Omitted in a case: empty collections, peers [], settings { residence: bizkaia, residenceHlc: null }, schemaVersion 1 and deviceName null on the incoming file, and every optional row column (null; fees and taxWithheld "0", fxSource IDENTITY, funding CASH, hedgedToBase false, thesis CORE). A merge may carry resolutions, keyed by conflictKey; an expected error means merge throws. An expected plan compares apply and effects only when it lists no conflicts, unless compareApply is true; apply.peers is compared only when the case lists it; setAside is always compared. A scenario replays syncs between devices: each step exports `from` at nowMs (exportDevice), merges it into `to` with the step\'s resolutions, and then: with conflicts nothing changes; with no data to change (changesData false) only the peers are written and the status is up-to-date; otherwise applyPlan at nowMs. converged: the two user states (all but deviceId and peers) end equal. A scenario may hold more than two devices and three optional keys. A step { edit, nowMs, apply } is a change made on that device: applyPlan of that plan at nowMs with the device\'s peers left as they are, so a value in a patch gets its mark from a restamp. A sync step may carry apply, the plan merge must return, compared like a merge\'s expected.apply (whole, and peers only when listed). end gives, per device, its whole final state, peers included, and setAside: per peer it merged from, the ledger keys set aside in the last merge from that peer; a scenario with end states no converged. Devices that converge hold the same values, deletions and rows set aside; a mark may differ only on a field whose value is the same (after a keep, the device the kept value came from keeps its own older mark, which decides nothing). A row is set aside only against a peer whose version differs, so a device whose only peer holds its own version never lists it.',
-      merges: [...merges, ...resolutions],
-      scenarios: [...scenarios, ...threeDevices],
+        'How two devices\' user states merge, and which exchange files are refused. Shared with the mobile client: both implementations must reproduce every case. Omitted in a case: empty collections, peers [], settings { residence: bizkaia, residenceHlc: null }, schemaVersion 2 and deviceName null on the incoming file, and every optional row column (null, the hlc of a ledger row included; fees and taxWithheld "0", fxSource IDENTITY, funding CASH, hedgedToBase false). The ledger, by operation (operationKeyOf in ledger-rewrites.json): an operation whose rows differ on the two sides is decided first by the newest hlc of its rows, as a field is: a mark new to this side replaces the differing rows (apply.ledger.replace, the rows of the other side as they are), one new only to the other side keeps them. When no mark decides, the differences are joined along the rewrite registry (apply.ledger.rewrite, key and patch) if a rule covers every one; otherwise each differing row is set aside with operation and the fields no rule covers (ts first when it differs), unless ledger:<operation> is resolved: take replaces the differing rows with those of the other side and keep leaves them, and either way a restamp { kind: ledger, operation, keys } marks every local row of the operation with one fresh mark. A ledger resolution never blocks: an unresolved operation is only set aside. Rows that differ only in hlc are the same. A merge may carry resolutions, keyed by conflictKey; an expected error means merge throws. An expected plan compares apply and effects only when it lists no conflicts, unless compareApply is true; apply.peers is compared only when the case lists it; setAside is always compared. A scenario replays syncs between devices: each step exports `from` at nowMs (exportDevice), merges it into `to` with the step\'s resolutions, and then: with conflicts nothing changes; with no data to change (changesData false) only the peers are written and the status is up-to-date; otherwise applyPlan at nowMs. converged: the two user states (all but deviceId and peers) end equal. A scenario may hold more than two devices and three optional keys. A step { edit, nowMs, apply } is a change made on that device: applyPlan of that plan at nowMs with the device\'s peers left as they are, so a value in a patch gets its mark from a restamp. A sync step may carry apply, the plan merge must return, compared like a merge\'s expected.apply (whole, and peers only when listed). end gives, per device, its whole final state, peers included, and setAside: per peer it merged from, the ledger keys set aside in the last merge from that peer; a scenario with end states no converged. Devices that converge hold the same values, deletions and rows set aside; a mark may differ only on a field whose value is the same (after a keep, the device the kept value came from keeps its own older mark, which decides nothing). A row is set aside only against a peer whose version differs, so a device whose only peer holds its own version never lists it.',
+      merges: [...merges, ...ledgerMerges, ...resolutions, ...ledgerResolutions],
+      scenarios: [...scenarios, ...threeDevices, ...ledgerScenarios],
       refusals,
     },
     null,

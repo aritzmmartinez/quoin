@@ -19,6 +19,7 @@ import type {
   IngestResult,
   PriceFillResult,
 } from "~/lib/ingest";
+import type { RateConflict } from "~/lib/fx-sync";
 import type { ReplaceOutcome } from "~/lib/price-history";
 import type { SymbolCheck } from "~/lib/symbol-check";
 
@@ -41,7 +42,12 @@ export type IngestResponse =
   | ({ ok: true; step: "preview" } & IngestPreview)
   | ({ ok: true; step: "commit" } & IngestResult)
   | { ok: true; step: "check"; check: SymbolCheck }
-  | { ok: true; step: "map"; instrumentId: string }
+  | {
+      ok: true;
+      step: "map";
+      instrumentId: string;
+      rateConflicts: RateConflict[];
+    }
   | ({ step: "replace" } & Extract<ReplaceOutcome, { ok: true }>)
   | ({ ok: true; step: "fill" } & PriceFillResult)
   | { ok: false; error: string };
@@ -53,7 +59,8 @@ function fail(error: string, status = 400): Response {
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  const t = copyFor(parseLocale(request.headers.get("Cookie")));
+  const locale = parseLocale(request.headers.get("Cookie"));
+  const t = copyFor(locale);
   const form = Object.fromEntries(await request.formData());
 
   try {
@@ -61,7 +68,7 @@ export async function action({ request }: Route.ActionArgs) {
       case "preview": {
         const parsed = csvForm.safeParse(form);
         if (!parsed.success) return fail(t.ingest.unreadable);
-        const preview = await previewIngest(t, parsed.data.csv);
+        const preview = await previewIngest(locale, parsed.data.csv);
         return Response.json({
           ok: true,
           step: "preview",
@@ -72,7 +79,7 @@ export async function action({ request }: Route.ActionArgs) {
       case "commit": {
         const parsed = csvForm.safeParse(form);
         if (!parsed.success) return fail(t.ingest.unreadable);
-        const result = await commitIngest(t, parsed.data.csv);
+        const result = await commitIngest(locale, parsed.data.csv);
         return Response.json({
           ok: true,
           step: "commit",
@@ -98,11 +105,16 @@ export async function action({ request }: Route.ActionArgs) {
       case "map": {
         const parsed = symbolForm.safeParse(form);
         if (!parsed.success) return fail(t.ingest.map.invalid);
-        await mapQuoteSymbol(t, parsed.data.instrumentId, parsed.data.symbol);
+        const rateConflicts = await mapQuoteSymbol(
+          t,
+          parsed.data.instrumentId,
+          parsed.data.symbol,
+        );
         return Response.json({
           ok: true,
           step: "map",
           instrumentId: parsed.data.instrumentId,
+          rateConflicts,
         } satisfies IngestResponse);
       }
 
