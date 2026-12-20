@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A chart's last value no longer covers the label of its highest point when the two fall side by side: it moves below its point, or keeps only the dot when below would cover the lowest point's label or leave the chart. Every point label now has a halo of the background colour and sits beside its point instead of over it, so the line no longer cuts through the figure.
+- The rates of the savings scale are written through one formatter: no decimal when the rate is whole, one when it is not (19 %, 25,5 %).
+
+### Documentation
+
+- Moving from `docker run` to Compose uses a `compose.override.yaml` that marks the old `quoin-data` volume as external, so Compose neither warns about it nor deletes it, not even with `docker compose down -v`.
+
 ## [0.18.0] - 2026-12-09
 
 ### Upgrading

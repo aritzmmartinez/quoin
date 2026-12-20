@@ -133,15 +133,32 @@ with `docker exec quoin db-backup` and copy the snapshots off the volume:
 `docker cp quoin:/app/data/backups ./quoin-backups`. Pass the OpenFIGI key and other
 names with `-e OPENFIGI_API_KEY=…` and `-e QUOIN_ALLOWED_HOSTS=…`.
 
-**Moving from `docker run` to Compose** keeps the same ledger. In the folder with
-`compose.yaml` and `backups` (on Linux, owned by uid 1000 as above):
+**Moving from `docker run` to Compose** keeps the same ledger. Compose names its own
+volume `quoin_quoin-data`; the one `docker run` created is `quoin-data`, and Compose is
+told to use that one as it is. In the folder with `compose.yaml` and `backups` (on Linux,
+owned by uid 1000 as above):
 
 1. Copy the snapshots out of the volume, because `backups/` takes the place of
    `data/backups/` and hides what is there: `docker cp quoin:/app/data/backups/. ./backups`.
    On Linux, then `sudo chown -R 1000:1000 backups`.
 2. Remove the old container: `docker rm -f quoin`. The volume stays.
-3. Point Compose at the old volume with a `.env` line: `QUOIN_DATA_VOLUME=quoin-data`.
+3. Create `compose.override.yaml` beside `compose.yaml`. Compose reads it on its own, and
+   `data` is the same key `compose.yaml` gives the volume:
+
+   ```yaml
+   volumes:
+     data:
+       name: quoin-data
+       external: true
+   ```
+
 4. `docker compose up -d`.
+
+An `external` volume belongs to you, not to Compose: Compose never creates it and never
+deletes it, not even with `docker compose down -v`. If `up` says it cannot find
+`quoin-data`, check the name with `docker volume ls` before anything else: Compose does
+not create an external volume, so it refuses rather than start on an empty one. Deleting
+it is `docker volume rm quoin-data`, and only that.
 
 ### From source
 
@@ -452,7 +469,7 @@ SQLite would replay it over the restored copy: that is what the `rm` is for.
 
 With Docker Compose, the snapshots are in `backups/` beside `compose.yaml`. Stop and start
 with `docker compose stop` and `docker compose start`, and give the one-off containers the
-volume, `quoin_quoin-data` (or your `QUOIN_DATA_VOLUME`), and that folder, from the same
+volume, `quoin_quoin-data` (or your `QUOIN_DATA_VOLUME`, or `quoin-data` after moving from `docker run`), and that folder, from the same
 place:
 
 ```bash
