@@ -7,10 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-21
+
 ### Fixed
 
 - A chart's last value no longer covers the label of its highest point when the two fall side by side: it moves below its point, or keeps only the dot when below would cover the lowest point's label or leave the chart. Every point label now has a halo of the background colour and sits beside its point instead of over it, so the line no longer cuts through the figure.
 - The rates of the savings scale are written through one formatter: no decimal when the rate is whole, one when it is not (19 %, 25,5 %).
+- The English text is British throughout: the Realised view, its page and tab titles, the residence setting and the glossary no longer say "Realized", and the TER hint says "annual per cent".
 
 ### Documentation
 
@@ -746,7 +749,8 @@ fund holdings must be supplied as CSV rather than the Excel most issuers publish
 Design rationale lives beside the code it explains, in `docs/ARCHITECTURE.md` and in the
 commit history — not here.
 
-[Unreleased]: https://github.com/aritzmmartinez/quoin/compare/v0.18.0...HEAD
+[Unreleased]: https://github.com/aritzmmartinez/quoin/compare/v0.18.1...HEAD
+[0.18.1]: https://github.com/aritzmmartinez/quoin/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/aritzmmartinez/quoin/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/aritzmmartinez/quoin/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/aritzmmartinez/quoin/compare/v0.15.2...v0.16.0
