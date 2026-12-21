@@ -215,7 +215,7 @@ export const en: Copy = {
     },
     tax: {
       title: "Tax",
-      desc: "Which income tax rules the Tax view of Realized applies.",
+      desc: "Which income tax rules the Tax view of Realised applies.",
       residence: {
         label: "Tax residence",
         options: {
@@ -449,8 +449,8 @@ export const en: Copy = {
     places: {
       summary: "Summary",
       portfolio: "Portfolio",
-      realized: "Realized",
-      tax: "Realized · Tax",
+      realized: "Realised",
+      tax: "Realised · Tax",
       allocation: "Allocation",
       rebalance: "Allocation · Rebalancing",
       currency: "Allocation · Currency",
@@ -502,7 +502,7 @@ export const en: Copy = {
         short:
           "Weighted average cost: your average purchase price, recomputed every time you buy more.",
         detail:
-          "If you buy 10 shares at €100 and then 10 more at €120, your AVCO is €110. On a sale, Quoin uses that average cost to work out the gain, and it is the basis of your portfolio view and of Realized. It is not the one the tax return requires.",
+          "If you buy 10 shares at €100 and then 10 more at €120, your AVCO is €110. On a sale, Quoin uses that average cost to work out the gain, and it is the basis of your portfolio view and of Realised. It is not the one the tax return requires.",
       },
       {
         term: "FIFO",
@@ -575,7 +575,7 @@ export const en: Copy = {
         short:
           "The part of income tax where what you gain by selling and what your savings yield are taxed.",
         detail:
-          "Gains and losses on sales and income from movable capital (interest, dividends and the saveback) are taxed in the savings base, on a scale of their own and apart from your salary. Each kind of income has its pool, and what one pool loses can offset the other only within your territory's limits; what is not offset carries forward to the following years. The scale, the limits and the periods depend on where you live: the tax view in Realized applies them and cites the rule for each.",
+          "Gains and losses on sales and income from movable capital (interest, dividends and the saveback) are taxed in the savings base, on a scale of their own and apart from your salary. Each kind of income has its pool, and what one pool loses can offset the other only within your territory's limits; what is not offset carries forward to the following years. The scale, the limits and the periods depend on where you live: the tax view in Realised applies them and cites the rule for each.",
         topic: "tax",
         where: ["tax", "summary"],
       },
@@ -584,7 +584,7 @@ export const en: Copy = {
         short:
           "If you buy back what you sold at a loss shortly before or after the sale, that loss is deferred.",
         detail:
-          "Selling at a loss and buying the same security, or a homogeneous one, within a period around the sale keeps that loss from being offset yet. It is not lost: it is deferred in proportion to what was bought back and stays on the units that acted as the repurchase, until they are sold with no new repurchase. The period and which assets it reaches depend on your territory and the kind of asset; the tax view in Realized applies the rule sale by sale and shows what is still pending.",
+          "Selling at a loss and buying the same security, or a homogeneous one, within a period around the sale keeps that loss from being offset yet. It is not lost: it is deferred in proportion to what was bought back and stays on the units that acted as the repurchase, until they are sold with no new repurchase. The period and which assets it reaches depend on your territory and the kind of asset; the tax view in Realised applies the rule sale by sale and shows what is still pending.",
         topic: "tax",
         where: ["tax"],
       },
@@ -593,7 +593,7 @@ export const en: Copy = {
         short:
           "In Bizkaia, Gipuzkoa and Álava, the cost of what you sell is updated for the year you bought it.",
         detail:
-          "Every year each Diputación approves a table that multiplies the acquisition cost (price plus purchase costs) by a coefficient for the year of purchase. What was bought years ago costs, for tax, somewhat more than you paid, and the gain shrinks; if the sale is at a loss, the loss grows. The tax view in Realized shows, for each sale, the cost before and after the update and each lot's coefficient. If Quoin has no table for the year of the sale, the cost is not updated and it says so. Navarre and the common regime have no coefficients. It has nothing to do with the nominal and real switch.",
+          "Every year each Diputación approves a table that multiplies the acquisition cost (price plus purchase costs) by a coefficient for the year of purchase. What was bought years ago costs, for tax, somewhat more than you paid, and the gain shrinks; if the sale is at a loss, the loss grows. The tax view in Realised shows, for each sale, the cost before and after the update and each lot's coefficient. If Quoin has no table for the year of the sale, the cost is not updated and it says so. Navarre and the common regime have no coefficients. It has nothing to do with the nominal and real switch.",
         topic: "tax",
         where: ["tax"],
       },
@@ -1279,7 +1279,7 @@ export const en: Copy = {
     leafPlaceholder: "XAU, BTC…",
     leafRequired: "This kind needs a leaf (e.g. XAU).",
     terInvalid:
-      "The TER goes in annual percent, between 0 and 5. A 0.22% is written 0.22.",
+      "The TER goes in annual per cent, between 0 and 5. A 0.22% is written 0.22.",
     invalid: "Invalid data.",
     save: "Save",
     saving: "…",
@@ -1709,7 +1709,7 @@ export const en: Copy = {
     },
   },
   realized: {
-    title: "Realized",
+    title: "Realised",
     about: "About the realised result",
     views: {
       label: "View",
@@ -2184,7 +2184,7 @@ export const en: Copy = {
       description: "Your full trade ledger",
     },
     realized: {
-      title: "Realized · Quoin",
+      title: "Realised · Quoin",
       description: "The result of your closed sales",
     },
     opportunity: {

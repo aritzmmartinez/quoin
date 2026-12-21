@@ -500,7 +500,7 @@ function ScaleBar({
   brackets: readonly TaxBracket[];
   base: string;
 }) {
-  const { formatMoney, formatPercent } = useFormat();
+  const { formatMoney, formatRate } = useFormat();
   const copy = useCopy().realized.fiscal.summary;
   const segments = scaleLayout(brackets, base);
   const last = segments.length - 1;
@@ -530,7 +530,7 @@ function ScaleBar({
                 segment.fill >= 0.5 ? "text-on-accent" : "text-muted"
               }`}
             >
-              {formatPercent(segment.rate, 1).replace(/[.,]0(?=\s?%)/, "")}
+              {formatRate(segment.rate)}
             </span>
             {segment.broken && (
               <span

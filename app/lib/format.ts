@@ -36,6 +36,7 @@ export interface Format {
     maximumFractionDigits?: number,
     options?: { floorNonZero?: boolean; signed?: boolean },
   ) => string;
+  formatRate: (fraction: string) => string;
   formatRelativeTime: (iso: string, now?: Date) => string;
   formatClock: (now?: Date) => string;
   tag: string;
@@ -188,6 +189,15 @@ export function createFormat(locale: Locale, zone: string): Format {
       .join("");
   }
 
+  function formatRate(fraction: string): string {
+    return new Intl.NumberFormat(tag, {
+      style: "percent",
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 1,
+      ...GROUPED,
+    }).format(new Decimal(fraction).toNumber());
+  }
+
   /**
    * Human relative time, e.g. "hace 5 minutos" / "5 minutes ago".
    * `now` is injectable for deterministic tests.
@@ -226,6 +236,7 @@ export function createFormat(locale: Locale, zone: string): Format {
     formatTimeTick,
     formatPeriod,
     formatPercent,
+    formatRate,
     formatRelativeTime,
     formatClock,
     tag,

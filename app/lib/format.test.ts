@@ -156,6 +156,17 @@ describe("formatCalendarDate", () => {
   });
 });
 
+describe("formatRate", () => {
+  it("shows a whole rate with no decimal and a half point with one, in both locales", () => {
+    const es = createFormat("es", MADRID);
+    const en = createFormat("en", MADRID);
+    expect(norm(es.formatRate("0.19"))).toBe("19 %");
+    expect(norm(es.formatRate("0.255"))).toBe("25,5 %");
+    expect(en.formatRate("0.19")).toBe("19%");
+    expect(en.formatRate("0.265")).toBe("26.5%");
+  });
+});
+
 describe("formatPercent", () => {
   it("renders a 0..1 fraction as a percentage with one decimal", () => {
     expect(norm(formatPercent("0.1732"))).toContain("17,3");
